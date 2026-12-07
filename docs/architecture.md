@@ -2,11 +2,11 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.10 |
+| 文档版本 | v0.3.12 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
 | 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [数据权限拦截](./data-permission-intercept.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
-| 参考（只读） | 既有单机实现铁律：`Stabx/v-c++/mystabx/_docs/architecture.md`；外部工程风险摘要：[微信文章](https://mp.weixin.qq.com/s/ilaiLHhTQ02IZscygPS5Ew)（见备忘，**非**产品对标）；CLI11 用法灵感：[微信文章](https://mp.weixin.qq.com/s/v2TFhr-TQqKNG8nefVBOZw)（见 [cli-config.md](./cli-config.md)，**非** ctporder 对标） |
+| 外部参考 | CTP 异步风险摘要：[微信文章](https://mp.weixin.qq.com/s/ilaiLHhTQ02IZscygPS5Ew)（见备忘，**非**产品对标）；CLI11 用法灵感：[微信文章](https://mp.weixin.qq.com/s/v2TFhr-TQqKNG8nefVBOZw)（见 [cli-config.md](./cli-config.md)，**非**工具产品对标） |
 
 > 本文描述目标架构与工程约定，不包含实现代码。  
 > 修订时必须抬版本号并更新文末变更记录。  
@@ -30,7 +30,7 @@
 在 **Python 研究层 + C++ 核心**（计算引擎与 CTP Gateway 同属 C++、模块严格分离）前提下，保证：  
 **行情与交易权威清晰、回调不堵、研究/前端崩溃不影响资金、回测无未来函数、风控不依赖不可信上层、前端高数据量交互可保持流畅。**
 
-### 1.2 铁律（继承并扩展）
+### 1.2 铁律
 
 | # | 原则 | 含义 | 违反后果 |
 |---|---|---|---|
@@ -53,14 +53,14 @@
 
 ## 2. 逻辑分层
 
-根 README 可读图：[分层架构总览 SVG](./assets/architecture-overview.svg)（UI · research/FastAPI · platform/gateway · SQLite/Parquet/SHM）。
+根 README 可读图：[分层架构总览 SVG](./assets/architecture-overview.svg)（UI · studio/FastAPI · platform/gateway · SQLite/Parquet/SHM）。
 
 ```mermaid
 flowchart TB
   subgraph UX["体验层"]
     UI[Vue 3 前端]
     NB[Notebook / CLI]
-    PY[Python 研究 SDK]
+    PY[Python studio SDK]
   end
 
   subgraph CPP["C++ 核心"]
@@ -162,7 +162,7 @@ flowchart TB
 
 | 领域 | 建议 | 备注 |
 |---|---|---|
-| Python↔C++ | **nanobind**（唯一绑定栈） | 发布 `research._engine`；**不**并行维护 pybind11 |
+| Python↔C++ | **nanobind**（唯一绑定栈） | 发布 `studio._engine`；**不**并行维护 pybind11 |
 | 列存 | Apache Arrow C++ / Parquet | 因子出入参优先 RecordBatch |
 | 研究 DF | Polars（主）/ pandas（兼容） | |
 | IDL | FlatBuffers（热路径） | 控制面可用 JSON |
@@ -184,11 +184,11 @@ flowchart TB
 |---|---|---|
 | `mystabx-gateway` | C++ | **唯一**允许连 CTP 前置 |
 | `mystabx-runtime` | C++ | 策略、风控、IPC 客户端、Monitor API；写审计 |
-| 研究扩展 | Python 进程加载 C++ `research._engine` | 无 CTP 网权；可只读数据 |
+| 研究扩展 | Python 进程加载 C++ `studio._engine` | 无 CTP 网权；可只读数据 |
 | `factor-worker`（可选） | C++ 可执行文件 | CPU 密集批任务；无 CTP 网权 |
 | `strategy-worker` | 受控 Python 沙箱进程 | 加载用户策略 revision；只回连本机 API；**无 CTP 网权** |
 | 平台工具 CLI（规划） | C++（CLI11） | 运维/联调入口：`doctor`、`query_*`、可选受控仿真意图子命令；**不**替代 Runtime 单写者；见 [cli-config.md](./cli-config.md) |
-| Vue 前端 | 浏览器静态资源 | 只访问 Monitor/研究 API（本机或反向代理）；含 Monaco，不执行策略 |
+| Vue 前端 | 浏览器静态资源 | 只访问 Monitor / Studio API（本机或反向代理）；含 Monaco，不执行策略 |
 
 开发期允许 Runtime 内嵌 **mock gateway**；CI 须有真进程拆分冒烟。  
 C++ 二进制参数面统一走 CLI11（CLI > env > 默认；口令禁止推荐 argv），与 `start.sh` 邻接脚本用退出码协作。
@@ -200,12 +200,12 @@ localhost
 ├── mystabx-gateway        ↔ SimNow
 ├── mystabx-runtime        ↔ shm://md + uds://control
 │     └── Monitor :8787      ↔ Vue DevServer / 静态托管
-├── Python research 包 + research._engine
+├── Python studio 包 + studio._engine
 ├── ui/（Vite 构建产物）
 └── data/                  （含 platform.db：catalog / sys_* RBAC·菜单 / 流水）
 ```
 
-单机默认仍用同一套 `sys_*` 表：种子 `local-owner`（`is_local_owner=1`）绑定 `owner`（及 researcher/trader）角色与 Monitor/Research/System 菜单；不必先配多角色，但鉴权路径与机构相同（见 §8.7）。
+单机默认仍用同一套 `sys_*` 表：种子 `local-owner`（`is_local_owner=1`）绑定 `owner`（及 researcher/trader）角色与 Monitor/Studio/System 菜单；不必先配多角色，但鉴权路径与机构相同（见 §8.7）。
 
 ### 4.3 机构试点拓扑（Phase 3）
 
@@ -255,26 +255,26 @@ Jupyter/SDK/Vue ──API──► runtime + guardian
 
 ### 6.1 包结构（建议）
 
-顶层 `research/` **本身就是 Python 包根**，不再套一层与仓库同名的 `mystabx/` 包裹。导入形如：
+顶层 `studio/` **本身就是 Python 包根**，不再套一层与仓库同名的 `mystabx/` 包裹。导入形如：
 
 ```python
-from research.auth import ...
-from research.settings import ...
-from research.factor import ...
-from research.strategy import Strategy  # 用户策略基类
+from studio.auth import ...
+from studio.settings import ...
+from studio.factor import ...
+from studio.strategy import Strategy  # 用户策略基类
 ```
 
 子包按**用户侧基础功能**划分，不把一切塞进笼统包名：
 
 ```text
-research/
+studio/
   __init__.py
   auth/          # 身份与权限（RBAC 客户端）；不另拆 permission/
   settings/      # 系统/用户设置（客户端）
   data/          # 数据访问：Catalog、历史读取、缺口
   factor/        # 因子定义 → 编译为引擎计划
   strategy/      # 策略基类、校验、版本客户端（供 UI/Notebook 共用）
-  experiment/    # 实验管理、快照（避免再套一层 research/）
+  experiment/    # 实验管理、快照（避免再套一层 studio/）
   backtest/      # 回测编排、取报告
   sim/           # 仿真只读状态、受控发单意图（经 Runtime API）
 ```
@@ -284,28 +284,28 @@ research/
 | `auth` | 登录身份、角色、权限检查 | 选用 `auth/` 同时覆盖身份与权限，避免再拆 `permission/` 出现两套入口 |
 | `settings` | 系统与用户设置 | 工作区、默认数据根、Monitor 地址、界面偏好等 |
 | `data` | 数据访问 | 只读 Catalog/历史；摄入编排走此包，不直写交易态 |
-| `factor` | 因子定义与提交计算 | 计划编译后交给 `platform/engine`（扩展模块 `research._engine`） |
+| `factor` | 因子定义与提交计算 | 计划编译后交给 `platform/engine`（扩展模块 `studio._engine`） |
 | `strategy` | 可运行策略定义 | 统一 `Strategy` API、源码校验提示、版本元数据客户端 |
 | `experiment` | 实验管理 | 元数据、快照、产物索引 |
 | `backtest` | 回测编排 | 提交任务、取报告；热路径在 `platform/backtest` |
 | `sim` | 仿真交互 | 只读状态与受控意图，仍经 Guardian |
 
-**与 `platform/` 的边界：** `research.auth`、`research.settings`、`research.strategy` 是**用户侧 API**（供 Notebook、脚本、以及 `ui/` 间接使用同一套契约）。身份映射、RBAC 强制、配置与风控参数、策略正文落库的**权威实现**仍在 `platform/`（Runtime / Monitor）。研究进程不得无审计地改 Guardian 阈值（R5）；权限判断以服务端为准，客户端只作展示与预检。
+**与 `platform/` 的边界：** `studio.auth`、`studio.settings`、`studio.strategy` 是**用户侧 API**（供 Notebook、脚本、以及 `ui/` 间接使用同一套契约）。身份映射、RBAC 强制、配置与风控参数、策略正文落库的**权威实现**仍在 `platform/`（Runtime / Monitor）。研究进程不得无审计地改 Guardian 阈值（R5）；权限判断以服务端为准，客户端只作展示与预检。
 
-C++ 绑定以扩展模块 `research._engine` 形式加载（由 `platform/bindings` 构建），不再使用 `mystabx._engine` 包名。
+C++ 绑定以扩展模块 `studio._engine` 形式加载（由 `platform/bindings` 构建），不再使用 `mystabx._engine` 包名。
 
 ### 6.1b 策略编辑与受控回测
 
 <a id="61b-策略编辑与受控回测"></a>
 
-与 Notebook / 本地 SDK **并存**：UI 负责编辑体验与可视化；执行路径与 `research.backtest` 一致，最终行情回放与撮合在 `platform/backtest`，遵守 PIT（R7）。
+与 Notebook / 本地 SDK **并存**：UI 负责编辑体验与可视化；执行路径与 `studio.backtest` 一致，最终行情回放与撮合在 `platform/backtest`，遵守 PIT（R7）。
 
 #### 策略接口（用户脚本必须遵守）
 
 用户脚本**不得**被当作任意主机程序执行。须子类化平台提供的基类（示意）：
 
 ```python
-from research.strategy import Strategy
+from studio.strategy import Strategy
 
 class MyStrategy(Strategy):
     def on_start(self, ctx): ...
@@ -330,7 +330,7 @@ class MyStrategy(Strategy):
 
 ```mermaid
 flowchart LR
-  UI[Vue Monaco 编辑器] -->|HTTP 研究 API| MON[Monitor / 研究网关]
+  UI[Vue Monaco 编辑器] -->|HTTP Studio API| MON[Monitor / Studio 网关]
   MON --> AUTH[RBAC]
   AUTH --> STORE[(策略版本库)]
   AUTH --> W[策略 Worker 沙箱进程]
@@ -353,7 +353,7 @@ Worker 要求（首期最低集）：独立进程、CPU/内存/时间限额、�
 ### 6.2 因子与实验
 
 - **已决：** 引擎快路径为声明式**表达式 + 白名单 UDF**；任意 Python 循环**不是**因子快路径。  
-- 完整 Python 用于策略编辑 / 研究慢路径（`research.strategy` + 沙箱 Worker）：编排信号与下单逻辑，回测与因子计算仍走 `platform` 并遵守 PIT。两条路径不得混为一谈。  
+- 完整 Python 用于策略编辑 / 研究慢路径（`studio.strategy` + 沙箱 Worker）：编排信号与下单逻辑，回测与因子计算仍走 `platform` 并遵守 PIT。两条路径不得混为一谈。  
 - 每个特征带 `asof_ts`；PIT 在引擎内强制。  
 - 实验记录：`experiment_id`、`code_hash`、`data_snapshot_id`、`params`、`engine_version`、`created_by/at`。
 
@@ -407,19 +407,19 @@ Python FactorSpec  --compile-->  C++ ExecutionPlan
 ## 8. 数据存储与数据交互
 
 > 本章给出可落地的存储分层、目录约定与端到端数据流。  
-> 与既有决策一致：行情 SHM、控制面 UDS、IDL 用 FlatBuffers（`schemas/`）；`research.data` / `research.auth` / `research.settings` 为用户侧 API，权威校验与持久化执行在 `platform/`；前端只连 Monitor/研究 API；禁未来函数、PIT、单写者、Gateway 回调零工作量。
+> 与既有决策一致：行情 SHM、控制面 UDS、IDL 用 FlatBuffers（`schemas/`）；`studio.data` / `studio.auth` / `studio.settings` 为用户侧 API，权威校验与持久化执行在 `platform/`；前端只连 Monitor / Studio API；禁未来函数、PIT、单写者、Gateway 回调零工作量。
 
 ### 8.1 数据分类与访问模式
 
 | 类别 ID | 数据 | 典型访问模式 | 写者（权威） | 读者 |
 |---|---|---|---|---|
-| D1 | 历史行情：Tick / K 线 / 盘口快照 | 按合约+日期（或时间范围）**顺序扫描**；偶发缺口报告；极少点查 | 摄入管道（校验后落盘） | `platform/engine`、`platform/backtest`、`research.data` |
+| D1 | 历史行情：Tick / K 线 / 盘口快照 | 按合约+日期（或时间范围）**顺序扫描**；偶发缺口报告；极少点查 | 摄入管道（校验后落盘） | `platform/engine`、`platform/backtest`、`studio.data` |
 | D2 | 合约/品种目录、交易日历、连续合约规则 | **按主键点查** + 全量小表缓存；变更低频 | `platform/catalog`（经受控写入） | 全栈只读 |
 | D3 | 实时行情（盘中） | **高频只读扇出**；内存热路径；可选异步落盘 | Gateway→SHM；Runtime 消费 | Runtime 策略、Monitor→`ui/`（抽样后） |
-| D4 | 因子与特征矩阵 | 批写后按实验/合约区间扫描；研究侧随机读切片 | `platform/engine` 写出；编排来自 `research.factor` | `research.experiment`、`ui/` 大表 |
+| D4 | 因子与特征矩阵 | 批写后按实验/合约区间扫描；研究侧随机读切片 | `platform/engine` 写出；编排来自 `studio.factor` | `studio.experiment`、`ui/` 大表 |
 | D5 | 实验与回测结果 | 按 `experiment_id` 点查元数据；报告/明细按需扫描 | Runtime/编排写产物；元数据进库 | 研究用户、`ui/` |
-| D6 | 仿真/交易流水：委托、成交、持仓、资金 | 按 `client_order_id`/账户**点查**；按时间范围审计扫描；盘中以内存为权威 | `platform/runtime`（单写者） | Monitor、`research.sim`、`ui/` |
-| D7 | 权限与系统设置 | 点查为主；变更低频、必须审计 | **权威在 `platform/`**：`sys_tenants` / `sys_depts` / `sys_users` / `sys_roles` / `sys_user_roles` / `sys_menus` / `sys_role_menus` / `sys_role_depts` + `settings`；`research.auth`/`settings` 只做客户端 API | 全栈 |
+| D6 | 仿真/交易流水：委托、成交、持仓、资金 | 按 `client_order_id`/账户**点查**；按时间范围审计扫描；盘中以内存为权威 | `platform/runtime`（单写者） | Monitor、`studio.sim`、`ui/` |
+| D7 | 权限与系统设置 | 点查为主；变更低频、必须审计 | **权威在 `platform/`**：`sys_tenants` / `sys_depts` / `sys_users` / `sys_roles` / `sys_user_roles` / `sys_menus` / `sys_role_menus` / `sys_role_depts` + `settings`；`studio.auth`/`settings` 只做客户端 API | 全栈 |
 | D8 | 审计日志 | **只追加**；按时间/`trace_id`/`actor`/`client_order_id` 检索；热路径仅入队 | Runtime / Monitor / Catalog / FastAPI 写（异步） | 合规查询、运维；细则见 [审计 / 风险日志](./audit-logging.md) |
 
 ### 8.2 存储选型与分层（少而明确）
@@ -442,7 +442,7 @@ Python FactorSpec  --compile-->  C++ ExecutionPlan
 | D4 因子 | **Parquet**（`data/factors/...`）+ 元数据行在 SQLite | 大矩阵列存；实验可复现 | 把因子矩阵塞进 SQLite BLOB |
 | D5 实验/回测 | 元数据 **SQLite**；大文件 **Parquet/JSON 报告** 落 `data/artifacts/` | 可检索 + 大对象外置 | 仅散落无索引的文件 |
 | D6 交易流水 | 盘中 **Runtime 内存权威**；落库 **SQLite**（或按日滚动）；导出 Parquet 供研究 | 满足单写者与对账；点查订单 | 多进程各写一套账 |
-| D7 权限/设置 | **SQLite**（`platform` 权威库；`sys_*` + `settings`） | API 在 `research.*`，存储与强制在 `platform/`；**租户谓词 + 菜单 RBAC + data_scope**，见 §8.7 | 仅放在前端 localStorage；独立 `sys_permissions` 表（首版不做）；云 SaaS 运营面 |
+| D7 权限/设置 | **SQLite**（`platform` 权威库；`sys_*` + `settings`） | API 在 `studio.*`，存储与强制在 `platform/`；**租户谓词 + 菜单 RBAC + data_scope**，见 §8.7 | 仅放在前端 localStorage；独立 `sys_permissions` 表（首版不做）；云 SaaS 运营面 |
 | D8 审计 | **只追加 JSONL**（按日切割）+ SQLite `audit_index`（可延迟） | 热路径 `try_push` 入有界环/队列；写线程批量落盘；交易风险类禁止静默丢 | 复杂 ELK 首期必选；见 [audit-logging.md](./audit-logging.md) |
 
 嵌入式库文件建议路径：`data/platform/platform.db`（catalog、RBAC、settings、订单流水、实验元数据分 schema/表前缀）。PII 主密钥、JWT 签名密钥与 CTP 账号**永不**入库明文；走本地密钥文件 / 环境变量（见 [认证与加密](./auth-security.md)）。
@@ -477,7 +477,7 @@ data/
     snapshot_<id>.json           # 文件清单 + 校验和 → data_snapshot_id
 ```
 
-`research.data` 只通过 Catalog API / 受控路径读上述布局，禁止策略代码随意拼绝对路径绕过清单。
+`studio.data` 只通过 Catalog API / 受控路径读上述布局，禁止策略代码随意拼绝对路径绕过清单。
 
 ### 8.4 端到端数据交互
 
@@ -487,7 +487,7 @@ data/
 flowchart TB
   subgraph ingest["摄入"]
     SRC[外部数据源/回补]
-    PYI[research.data 编排]
+    PYI[studio.data 编排]
     VAL[platform/catalog 校验写入]
   end
 
@@ -506,7 +506,7 @@ flowchart TB
   end
 
   subgraph users["用户侧"]
-    RAPI[research.* API]
+    RAPI[studio.* API]
     UI[ui Vue]
   end
 
@@ -528,7 +528,7 @@ flowchart TB
 
 #### 8.4.2 历史接入与入库
 
-1. `research.data` 编排供应商/文件源（Python）。  
+1. `studio.data` 编排供应商/文件源（Python）。  
 2. 调用 `platform/catalog`（或同进程库）做 schema/时间戳单调/合约合法性校验。  
 3. 写 Parquet 分区；更新 `manifests/` 与 SQLite 中的 dataset 版本。  
 4. 产出缺口报告；**默认禁止静默插值**（R8）。
@@ -537,10 +537,10 @@ flowchart TB
 
 #### 8.4.3 因子 / 回测如何读历史（零拷贝与 PIT）
 
-1. `research.factor` / `research.backtest` 提交计划（含合约、区间、`data_snapshot_id`、连续合约 `rule_id`）。  
+1. `studio.factor` / `studio.backtest` 提交计划（含合约、区间、`data_snapshot_id`、连续合约 `rule_id`）。  
 2. `platform/engine` 或 `backtest` 按 manifest **固定快照**打开 Parquet，内存映射或 Arrow 批量读入。  
 3. 计算仅使用 ≤ 事件时钟的样本（R7）；结果写 `data/factors/` 或回测产物，元数据进 SQLite。  
-4. Python 侧通过 `research._engine` 拿 Arrow 表；大块避免无谓 copy。
+4. Python 侧通过 `studio._engine` 拿 Arrow 表；大块避免无谓 copy。
 
 #### 8.4.4 实时行情路径
 
@@ -557,22 +557,22 @@ CTP → gateway（回调只入队）→ 编码 FlatBuffers → SHM
 
 | 需求 | API | 后端 |
 |---|---|---|
-| 读历史 / 缺口 | `research.data` | Parquet + Catalog |
-| 权限预检 | `research.auth` | 问 `platform` 权威（Monitor 或本地 RPC），不信任本机缓存做强制 |
-| 设置读写 | `research.settings` | 读可缓存；写必须经 platform 审计事务 |
-| 提交因子 | `research.factor` | `research._engine` → `platform/engine` |
-| 保存/加载策略 | `research.strategy` | platform 策略版本库 |
-| 提交策略回测 | `research.backtest` + strategy revision | `strategy-worker` → `platform/backtest` |
+| 读历史 / 缺口 | `studio.data` | Parquet + Catalog |
+| 权限预检 | `studio.auth` | 问 `platform` 权威（Monitor 或本地 RPC），不信任本机缓存做强制 |
+| 设置读写 | `studio.settings` | 读可缓存；写必须经 platform 审计事务 |
+| 提交因子 | `studio.factor` | `studio._engine` → `platform/engine` |
+| 保存/加载策略 | `studio.strategy` | platform 策略版本库 |
+| 提交策略回测 | `studio.backtest` + strategy revision | `strategy-worker` → `platform/backtest` |
 
 #### 8.4.6 前端大量数据交互
 
 衔接 §12：`ui/` ↔ Monitor（HTTP 快照 + WS 增量，可二进制/MessagePack；盘中行情帧可与 FlatBuffers 同源或转码）。  
-因子大表：经研究 API 拉 Arrow/Parquet 切片或分页，**虚拟滚动**；热 Tick 不进深层 `reactive`。
+因子大表：经 Studio API 拉 Arrow/Parquet 切片或分页，**虚拟滚动**；热 Tick 不进深层 `reactive`。
 
 #### 8.4.7 下单与回报
 
 ```text
-ui / research.sim → Monitor API（鉴权）→ runtime 意图
+ui / studio.sim → Monitor API（鉴权）→ runtime 意图
   → Guardian → UDS FlatBuffers → gateway → CTP
   → 回报回调入队 → UDS → runtime 状态机（单写者）→ SQLite 流水 + audit JSONL
   → Monitor WS 通知 ui
@@ -585,7 +585,7 @@ ui / research.sim → Monitor API（鉴权）→ runtime 意图
 | Gateway ↔ Runtime 行情 | **FlatBuffers over SHM** |
 | Gateway ↔ Runtime 订单/控制 | **FlatBuffers over UDS** |
 | Runtime ↔ 引擎内部、历史扫描 | Arrow / Parquet |
-| research ↔ engine | nanobind + Arrow |
+| studio ↔ engine | nanobind + Arrow |
 | ui ↔ Monitor | HTTP/JSON + WebSocket（可二进制）；管理类可用 JSON |
 | 权限/设置/实验元数据 | SQL（SQLite）经 platform API，**不是**前端直连 DB 文件 |
 
@@ -604,7 +604,7 @@ ui / research.sim → Monitor API（鉴权）→ runtime 意图
 
 边界保持用户已确认口径：
 
-- **用户侧**：`research.auth`、`research.settings`、以及 `ui` 上的登录态、菜单树展示与预检。  
+- **用户侧**：`studio.auth`、`studio.settings`、以及 `ui` 上的登录态、菜单树展示与预检。  
 - **权威**：`platform` 内 `sys_*` 租户/组织/RBAC/菜单表与强制点（Monitor handlers、写 Catalog、读敏感流水、改 settings、改角色菜单授权、改 data_scope）。  
 - **表级权威文档**：[数据库设计](./database-design.md)（DDL：`schemas/sql/platform_v1.sqlite.sql`，`schema_migrations.version = 4`）。  
 - **登录会话与静态加密**：[认证与加密](./auth-security.md)（JWT access + refresh；口令 Argon2id；PII 字段级 AES-GCM；Gateway 不验用户 JWT；会话须携带 `tenant_id`）。  
@@ -643,7 +643,7 @@ ui / research.sim → Monitor API（鉴权）→ runtime 意图
         └─► platform API：强制 tenant_id 谓词 + permission + 行级 data_scope
 ```
 
-写路径（租户、部门、用户、角色、菜单、授权、settings）一律经 `platform`，变更应进审计；`research.auth` 不得本地伪造授权结果充当强制。
+写路径（租户、部门、用户、角色、菜单、授权、settings）一律经 `platform`，变更应进审计；`studio.auth` 不得本地伪造授权结果充当强制。
 
 **行级拦截（摘要，细则见 [数据权限拦截](./data-permission-intercept.md)）：** 鉴权中间件绑定请求级 Principal（`tenant_id` / `user_id` / `dept_ids` / `effective_data_scope`）；功能 `permission` 在 API 层强制；`tenant_id` + `owner_dept_id`/`owner_user_id` 谓词在查询/Repository 层强制；部门子树闭包进程内缓存并在组织/角色变更时失效；默认拒绝；管理旁路不得跳过本租户谓词。
 
@@ -671,7 +671,7 @@ ui / research.sim → Monitor API（鉴权）→ runtime 意图
 
 | 阶段 | 存储与交互交付 |
 |---|---|
-| Phase 0–1 | `data/history` Parquet + manifests；SQLite 中 catalog/日历 + **`sys_*` 租户/部门/RBAC/菜单种子（rev4）**；`research.data` / `research.auth` 读路径；引擎扫 Parquet |
+| Phase 0–1 | `data/history` Parquet + manifests；SQLite 中 catalog/日历 + **`sys_*` 租户/部门/RBAC/菜单种子（rev4）**；`studio.data` / `studio.auth` 读路径；引擎扫 Parquet |
 | Phase 2 | Runtime 流水落 SQLite（带 `tenant_id`）；audit JSONL；Monitor 快照/WS；可选 `data/journal`；登录后按本租户菜单树裁剪前端路由 |
 | Phase 3 | 租户/部门/菜单权限管理面与多用户流程；`data_scope` 强制验收；实验 ACL；归档拷贝；Postgres/MySQL 可选迁移；多盘冷温分离演练 |
 
@@ -709,7 +709,7 @@ CTP 官方回调**不是**单线程顺序泵：行情 / 报单 / 成交 / 撤单
 |---|---|---|
 | Gateway | 吸收原生多线程：拷贝入队、编码、IPC；不跑策略 | 实现者；用户不可见 |
 | Runtime | 有序事件总线 / 核心订单线程消费队列；订单·持仓·资金**单写者**状态机 | 策略 API、Guardian、审计 |
-| research / UI | 只经研究 API / Monitor；**禁止** `dlopen` CTP 或直连前置 | 有序（或明确标注的）平台事件与快照 |
+| studio / UI | 只经 Studio API / Monitor；**禁止** `dlopen` CTP 或直连前置 | 有序（或明确标注的）平台事件与快照 |
 
 > 引擎（Gateway + Runtime）吸收异步；UI 与策略在合适路径上看到**有序语义**，而不是 CTP 线程时间线。
 
@@ -720,8 +720,6 @@ CTP 官方回调**不是**单线程顺序泵：行情 / 报单 / 成交 / 撤单
 | 前置 | 配置化（7×24 / 交易时段） | 配置化 |
 | 代码路径 | `channel=sim` | `channel=live` 同接口 |
 | 开源默认 | **仅 sim** | 需构建 flag + 本地准入文件 |
-
-只读参考：`/Users/x/Documents/Stabx/simnow-ctp`、`Stabx/v-c++/mystabx`（不迁入本仓）。
 
 ### 9.4 下单时序
 
@@ -847,13 +845,13 @@ ui/
   src/
     main.ts
     app/           # 壳、路由、布局
-    views/         # workbench / market / research / strategy / risk
+    views/         # workbench / market / studio / strategy / risk
     features/
       market/      # WS 客户端、环形缓冲、rAF 刷新
       grid/        # 表格封装
       chart/       # Lightweight Charts 封装
       strategy/    # Monaco 编辑器、版本列表、回测表单与报告
-    shared/api/    # Monitor/研究 API 类型
+    shared/api/    # Monitor / Studio API 类型
     shared/auth/
   public/
 ```
@@ -868,7 +866,7 @@ ui/
 | F2 | 10 万行因子表 | 虚拟滚动首屏可交互，无整表 DOM |
 | F3 | 断开 UI | Runtime 策略与风控仍按配置工作 |
 | F4 | 抓包/代码审 | 无 CTP 前置地址出现在前端配置默认值 |
-| F5 | 策略回测 | 仅经研究 API；Worker 沙箱外无用户代码；报告可打开 |
+| F5 | 策略回测 | 仅经 Studio API；Worker 沙箱外无用户代码；报告可打开 |
 
 ---
 
@@ -880,13 +878,13 @@ ui/
 
 ```mermaid
 flowchart LR
-  P[research.factor] -->|Plan| E[platform/engine]
+  P[studio.factor] -->|Plan| E[platform/engine]
   C[catalog + manifest] --> E
   H[(Parquet history)] --> E
   E -->|Arrow| P
   E --> F[(data/factors)]
   P --> X[(SQLite 实验元数据 + artifacts)]
-  X --> UI[ui 研究视图]
+  X --> UI[ui Studio 视图]
 ```
 
 ### 13.2 仿真盘中
@@ -942,7 +940,7 @@ Phase 1 默认单租户单用户（种子 `tenant-local` + 根部门 + `local-ow
 
 | 目录 | 功能 | 实现语言（仅作说明） |
 |---|---|---|
-| `research/` | 研究分析层：Python 包根（`research.auth` 等，无 `mystabx/` 包裹） | Python |
+| `studio/` | 研究分析层：Python 包根（`studio.auth` 等，无 `mystabx/` 包裹） | Python |
 | `platform/` | 因子引擎、回测、运行时、Gateway、IPC、catalog、bindings | C++ |
 | `ui/` | 研究浏览与盯盘前端 | Vue 3 |
 | `docs/` · `schemas/` · `data/` · `deploy/` · `examples/` · `tests/` | 已是功能名；`data/` 布局见 §8 | — |
@@ -963,7 +961,7 @@ mystabx/
 │   ├── audit-logging.md              # 通用审计 / 交易风险日志（异步写）
 │   ├── ctp-async-risks.md
 │   └── cli-config.md              # C++ 工具 CLI11 / 配置约定
-├── research/                    # Python 包根（无 mystabx/ 包裹层）
+├── studio/                    # Python 包根（无 mystabx/ 包裹层）
 │   ├── auth/                    # 身份与权限（用户侧 API）
 │   ├── settings/                # 系统/用户设置（用户侧 API）
 │   ├── data/
@@ -981,7 +979,7 @@ mystabx/
 │   ├── ipc/
 │   ├── gateway/                 # 唯一链 CTP
 │   │   └── third_party/ctp/     # 本地/私有路径，不强制再分发
-│   └── bindings/                # nanobind → research._engine
+│   └── bindings/                # nanobind → studio._engine
 ├── schemas/                     # FlatBuffers 等
 ├── ui/                          # Vue 3 + Vite（本仓首期）
 ├── data/                        # 见 §8：history/factors/artifacts/platform.db/audit…
@@ -1002,7 +1000,7 @@ mystabx/
 | Job | 内容 |
 |---|---|
 | `platform-test` | `platform/` 中 engine/backtest/runtime（无 CTP）单测 + PIT |
-| `research-smoke` | 构建 `platform/bindings` + import + hello_factor |
+| `studio-smoke` | 构建 `platform/bindings` + import + hello_factor |
 | `gateway` | `platform/gateway` mock 必编；真 CTP 可选 runner |
 | `ipc-contract` | schema 兼容 |
 | `ui-build` | `ui` lint + build |
@@ -1118,7 +1116,7 @@ flowchart TD
 | 大表组件 | 默认 **vxe-table** | AG Grid 仅在使用方自备许可时替换 |
 | 因子 DSL | 快路径 = 表达式 + 白名单 UDF | 任意 Python 只走策略/研究慢路径（§6.1b、§6.2） |
 | 进程间热路径 | **SHM 环 + UDS 控制面**，FlatBuffers | 首期消息总线即此方案，不再待决 |
-| 旧仓策略兼容 | **不**二进制兼容，**不**承诺源码可直接跑 | 只做概念映射，见 §22 |
+| 外部单机策略兼容 | **不**二进制兼容，**不**承诺外部单机/进程内 CTP 策略源码可直接跑 | 本仓多进程边界为准；见 §22 |
 | 策略沙箱 | 独立进程 + rlimit | 容器加强为 Phase 3 可选项（R13） |
 | IDL 格式 | FlatBuffers | 不并行引入 Cap’n Proto 作为第二热路径 |
 | Runtime 线程模型 | 核心订单线程同步 + 队列；外围可异步；**吸收 CTP 多线程回调为有序事件**（R14） | 见 §9.2.1 / §9.5；备忘 [ctp-async-risks.md](./ctp-async-risks.md) |
@@ -1128,19 +1126,19 @@ flowchart TD
 
 ---
 
-## 22. 与既有 C++ 单机架构的映射
+## 22. 策略兼容与模块边界
 
-**已决：** 对 `/Users/x/Documents/Stabx/v-c++/mystabx` 等旧仓策略代码，**不提供二进制兼容，也不承诺源码稍改即可运行**。旧仓是单机、进程内 CTP 的参考实现；本平台是机构向、多进程（Gateway / Runtime / 研究沙箱分离）架构。若承诺兼容，接口与线程模型将被旧实现拖死，无法演进。旧仓**只读参考**；下表仅为**概念映射**（单写者、回调零工作量、禁未来函数、风控不依赖上层等原则如何落到新模块），不是迁移保证书。
+**已决：** mystabx **不**对外部单机、进程内 CTP 策略提供二进制兼容，也**不**承诺其源码稍改即可运行。本平台是机构向、多进程（Gateway / Runtime / 研究沙箱分离）架构；铁律（单写者、回调零工作量、禁未来函数、风控不依赖不可信上层等）以本文 §1.2 与各模块边界为准。
 
-| 旧概念 | 新位置 |
+| 能力 | 本仓落点 |
 |---|---|
-| 进程内 CTP 回调入队 | `mystabx-gateway` |
-| OmsEngine / order_path | `platform/runtime` 订单模块 |
-| Guardian | `platform/runtime` Guardian |
-| tick_replay | `platform/backtest` |
-| tools/ 离线 Python | `research` 包（`data` / `factor` 等）+ catalog |
-| ui/ 静态页 | `ui/` Vue 3 SPA（经 Monitor API） |
-| Python 不在依赖链 | R4：Python/前端不在**交易**依赖链 |
+| CTP 回调入队 | `mystabx-gateway` |
+| 订单路径 / 持仓资金单写者 | `platform/runtime` |
+| Guardian 风控 | `platform/runtime` Guardian |
+| 行情回放 / 回测 | `platform/backtest` |
+| 研究编排与因子实验 | `studio` 包（`data` / `factor` 等）+ catalog |
+| 研究与盯盘 UI | `ui/` Vue 3 SPA（经 Monitor API） |
+| Python/前端不在交易依赖链 | R4 |
 
 ---
 
@@ -1164,3 +1162,5 @@ flowchart TD
 | v0.3.8 | 2026-12-07 | 交叉链接 [数据权限拦截](./data-permission-intercept.md)；§8.7 行级拦截摘要与仓布局入口 |
 | v0.3.9 | 2026-12-07 | 交叉链接 [审计 / 风险日志](./audit-logging.md)；D8 异步写与热路径约束；文档同步原则注记 |
 | v0.3.10 | 2026-12-07 | §2 链接根 README 分层架构总览 SVG（`docs/assets/architecture-overview.svg`） |
+| v0.3.11 | 2026-12-07 | 移除 Stabx/simnow 等外部仓「只读参考」元叙述；§22 改为本仓策略兼容与模块边界 |
+| v0.3.12 | 2026-12-07 | 补齐 studio 合同：前端路由/视图、Vite 代理与 API 客户端、settings 键 `studio_api_url`，以及架构图标签 |

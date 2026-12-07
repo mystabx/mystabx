@@ -2,7 +2,7 @@
 
 面向金融机构的开源量化交易平台。
 
-- **研究分析底座**（Python，`research/` 包根）
+- **研究分析底座**（Python，`studio/` 包根）
 - **高性能因子 / 回测 / 策略运行时**（C++，`platform/`）
 - **CTP 仿真与历史数据对接**（C++ `platform/gateway`，与计算引擎模块分离）
 - **高数据量 Web 前端**（Vue 3 + Vite，`ui/`；含策略 Python 编辑与回测）
@@ -10,12 +10,12 @@
 
 仓库：https://github.com/mystabx/mystabx.git  
 许可证：MIT No Attribution（见 [LICENSE](./LICENSE)）  
-文档版本：**v0.3.10**（2026-12-07，Asia/Shanghai）  
+文档版本：**v0.3.12**（2026-12-07，Asia/Shanghai）  
 本机工作目录约定：`/Users/x/Documents/mystabx`。
 
 ## 架构总览
 
-四层边界一图读懂：UI（Vue）→ 研究 API（FastAPI / `research/`）→ C++ `platform/`（引擎 + Gateway）→ 数据（SQLite / Parquet / SHM）。
+四层边界一图读懂：UI（Vue）→ Studio API（FastAPI / `studio/`）→ C++ `platform/`（引擎 + Gateway）→ 数据（SQLite / Parquet / SHM）。
 
 ![mystabx 分层架构总览](./docs/assets/architecture-overview.svg)
 
@@ -43,29 +43,25 @@
 3. 实现身份与库表时读 **数据库设计** + **认证与加密**；落地行级过滤时读 **数据权限拦截**；审计/交易风险日志读 **审计 / 风险日志**。  
 4. 「必须 / 禁止」以架构、认证、数据权限拦截与审计文档验收判据为准，不以口头约定为准。
 
-### 与既有仓库的关系
-
-既有 `Stabx/v-c++/mystabx`、`Stabx/simnow-ctp` 为**只读参考**，不合并、不覆盖。其中单写者、CTP 回调零工作量、禁未来函数、风控不依赖上层等原则，已继承到本仓多进程架构。
-
 ## 语言、目录与数据边界（摘要）
 
 | 层级 | 目录（按功能） | 技术 | 职责 |
 |---|---|---|---|
-| 研究与编排 | `research/`（`auth`/`settings`/`data`/`factor` 等 + `api` FastAPI） | Python | 用户侧 API、Notebook、实验、数据摄入编排；研究 HTTP 面默认 `127.0.0.1:8000` |
+| 研究与编排 | `studio/`（`auth`/`settings`/`data`/`factor` 等 + `api` FastAPI） | Python | 用户侧 API、Notebook、实验、数据摄入编排；Studio API 默认 `127.0.0.1:8000` |
 | 计算与执行 | `platform/`（`engine`/`backtest`/`runtime` 等） | C++ | 因子、回测、策略、风控、Monitor；**权限/设置/流水权威存储** |
 | 柜台接入 | `platform/gateway` | C++ | CTP（SimNow 起步）；回调零工作量 |
-| 前端 | `ui/` | Vue 3 + Vite | 研究浏览与盯盘；只连 Monitor/研究 API，不直连 CTP |
+| 前端 | `ui/` | Vue 3 + Vite | 研究浏览与盯盘；只连 Monitor / Studio API，不直连 CTP |
 | 数据落盘 | `data/` | Parquet + SQLite + 审计日志 | 布局与交互见 [架构 §8](./docs/architecture.md) |
 
-Python 包根为 `research/`（例如 `from research.auth import ...`），经 **nanobind** 绑定 `research._engine`（不双轨 pybind11）。  
+Python 包根为 `studio/`（例如 `from studio.auth import ...`），经 **nanobind** 绑定 `studio._engine`（不双轨 pybind11）。  
 热行情：Gateway → **共享内存 FlatBuffers** → Runtime；下单/控制：**UDS + FlatBuffers**。  
-`research.auth` / `research.settings` 是用户侧 API；校验、存储与强制在 `platform/`。
+`studio.auth` / `studio.settings` 是用户侧 API；校验、存储与强制在 `platform/`。
 
 前端性能约束（虚拟表、Canvas 图、热数据隔离响应式）见架构文档 §12。
 
 ## 状态
 
-P0 仓骨架已落地：`ui/`（Vue 3 + Vite）、`platform/`（CMake C++20）、`research/`（Python 包 + FastAPI）。实现按 `docs/` 分期路线图推进；`data/` 仅保留布局说明，历史/产物内容 gitignore。
+P0 仓骨架已落地：`ui/`（Vue 3 + Vite）、`platform/`（CMake C++20）、`studio/`（Python 包 + FastAPI）。实现按 `docs/` 分期路线图推进；`data/` 仅保留布局说明，历史/产物内容 gitignore。
 
 ## 参与贡献
 
@@ -80,6 +76,8 @@ P0 仓骨架已落地：`ui/`（Vue 3 + Vite）、`platform/`（CMake C++20）�
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.3.12 | 2026-12-07 | 补齐 studio 合同：前端路由/视图、Vite 代理与 API 客户端、settings 键 `studio_api_url`，以及架构图标签 |
+| v0.3.11 | 2026-12-07 | 移除「与既有仓库的关系」等外部仓元叙述 |
 | v0.3.10 | 2026-12-07 | README 嵌入分层架构总览图（`docs/assets/architecture-overview.svg`） |
 | v0.3.9 | 2026-12-07 | 通用审计 / 交易风险日志架构（异步写路径、可配置类别） |
 | v0.3.8 | 2026-12-07 | 高性能数据权限拦截设计（Principal / 双层强制 / 部门闭包缓存） |
