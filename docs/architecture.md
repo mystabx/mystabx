@@ -2,15 +2,15 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.5.1 |
+| 文档版本 | v0.5.2 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 设计稿；「必须 / 禁止」为可验收约束；登录已接入；登录后 Fincept 双层顶栏 + Dashboard（演示数据，无全局 ticker）；远程 stub 预留 |
-| 配套文档 | [产品设计](./product-design.md) · [macOS 客户端](./macos-client.md) · [客户端鉴权](./auth-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
+| 状态 | 设计稿；「必须 / 禁止」为可验收约束；登录已接入；登录后 Fincept 双层顶栏 + Dashboard（演示数据，无全局 ticker）；`gateway/` + CTP SDK 头文件已迁入（mock 骨架） |
+| 配套文档 | [产品设计](./product-design.md) · [macOS 客户端](./macos-client.md) · [客户端鉴权](./auth-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [Gateway README](../gateway/README.md) · [仓库说明](../README.md) |
 
 > 本文描述目标架构与工程约定；Mac 壳实现见 [macos-client.md](./macos-client.md) 与仓库根 `mystabx.xcodeproj`。  
 > 修订时必须抬版本号并更新文末变更记录。  
 > `platform.db` 表级 DDL 以 [数据库设计](./database-design.md) 为权威（**rev5**，无用户/权限表）。  
-> 注：C++ 业务树曾清空；下文 CMake / 模块路径为**目标布局**，以仓库现状与 [macos-client.md](./macos-client.md) 为准。
+> 注：`gateway/` 与 `gateway/third_party/ctp` 已恢复骨架；其余 C++ 模块（engine/runtime/…）仍待重建。
 
 ---
 
@@ -314,18 +314,29 @@ docs/ brand/        # 不进编译 target
 mystabx/
 ├── mystabx.xcodeproj Mystabx/ MystabxBridge/ CppCore/ SharedOptional/
 ├── mystabxTests/ mystabxUITests/
+├── CMakeLists.txt
+├── gateway/                    # mystabx-gateway；SDK: gateway/third_party/ctp
+├── data/ctp/                   # CTP 流文件目录（运行产物 gitignore）
 ├── docs/ brand/
-├── LICENSE README.md
-└── （目标）CMakeLists.txt · engine/ · gateway/ · runtime/ · …  # 待重建
+└── LICENSE README.md
+# （目标待重建）engine/ · runtime/ · catalog/ · ipc/ · backtest/
 ```
 
-**现状：** Mac 客户端目录已落地；C++ / CMake 模块待按设计重建。`docs/`、`brand/` 不进 App target。
+**现状：** Mac 客户端已落地；`gateway/` mock 骨架 + CTP 头文件已迁入（frameworks 本地放置，见 [gateway/README.md](../gateway/README.md)）。其余 C++ 模块待重建。`docs/`、`brand/` 不进 App target。
 
 构建 Mac App：
 
 ```bash
 open mystabx.xcodeproj
 xcodebuild -scheme mystabx -configuration Debug -derivedDataPath DerivedData build
+```
+
+构建 Gateway：
+
+```bash
+cmake -S . -B build -DMYSTABX_BUILD_GATEWAY=ON
+cmake --build build --target mystabx-gateway
+# 真 SDK：先放入 gateway/third_party/ctp/lib/*.framework，再 -DMYSTABX_WITH_CTP=ON
 ```
 
 ---
@@ -347,6 +358,7 @@ xcodebuild -scheme mystabx -configuration Debug -derivedDataPath DerivedData bui
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.5.2 | 2026-12-08 | §13 恢复 `gateway/` + `third_party/ctp` 骨架；启用说明见 gateway README |
 | v0.5.1 | 2026-12-08 | §12.2 顶栏热区加大；去掉中间 ticker；主网格随窗自适应；模块/工具栏中文化 |
 | v0.5.0 | 2026-12-08 | §12.2 登录后 Fincept 双层顶栏（工具栏 + 模块导航） |
 | v0.4.9 | 2026-12-07 | §12.2 登录后 Fincept 式工作台首页（演示数据） |

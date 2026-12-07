@@ -3,10 +3,10 @@
 | 项 | 内容 |
 |---|---|
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 对照文档 | 产品 / 架构 **v0.5.1** · macOS 客户端 **v0.8.2** · 鉴权 **v0.1.8** · 数据库 **v0.5.0（schema rev5）** · 审计 v0.2.1 · CTP 异步 v0.2.1 · CLI11 v0.2.1 |
+| 对照文档 | 产品 / 架构 **v0.5.2** · macOS 客户端 **v0.8.2** · 鉴权 **v0.1.8** · 数据库 **v0.5.0（schema rev5）** · 审计 v0.2.1 · CTP 异步 v0.2.1 · CLI11 v0.2.1 |
 | 对照代码 | `/Users/x/Documents/mystabx` |
 
-仓库处于 **Phase 0.5**：业务 C++ 树已清空；Mac 客户端以用户新建的 Xcode 工程为起点，已整理到仓库根并可编译；登录后 Fincept 双层顶栏 + Dashboard 演示台已落地；Bridge/C++ 与真实业务 UI 未落地。
+仓库处于 **Phase 0.5**：Mac 客户端已整理到仓库根并可编译；登录后 Fincept 双层顶栏 + Dashboard 演示台已落地；`gateway/` mock 骨架与 CTP SDK 头文件已迁入（真交易逻辑未接）；其余 C++ 模块与 Bridge 业务未落地。
 
 ---
 
@@ -19,6 +19,7 @@
 | 登录墙 | SwiftUI `LoginView` + 本地 HMAC 鉴权 |
 | 登录后主壳 | Fincept 双层顶栏 `DashboardShellView`（中文工具栏 + 工作台…个人资料热区加大 / 自适应网格 + 固定宽 Market Pulse；无中间 ticker；其余占位） |
 | 桥接预留 | `MystabxBridge/` · `CppCore/` · `SharedOptional/` 在磁盘与工程 Groups 中；**无** target membership |
+| Gateway 骨架 | `gateway/` → 二进制 `mystabx-gateway`；mock 回调队列；SDK 头在 `gateway/third_party/ctp/include`；frameworks 本地 `lib/`（gitignore） |
 | 测试目录 | `mystabxTests/` · `mystabxUITests/` |
 | 文档 / 品牌隔离 | `docs/` · `brand/` 不进编译 target |
 | Schema 设计稿 | `docs/database-design.md` 仍为 rev5 约定（代码 DDL 待重建） |
@@ -30,9 +31,10 @@
 | 模块 | 现状 |
 |---|---|
 | 原生业务 UI | 工作台为演示控件；无真实盯盘 / 下单 / 策略；AppKit 迁移未做 |
-| C++ 模块树 | `engine` / `runtime` / `gateway` / `catalog` 等已清空，待重建 |
+| C++ 模块树 | `gateway/` 已恢复 mock 骨架；`engine` / `runtime` / `catalog` / `ipc` 等仍待重建 |
+| CTP 真连接 | 头文件已入库；macOS frameworks 需本机放入 `gateway/third_party/ctp/lib/`；Md/Td 逻辑未实现 |
 | C++ ↔ App 桥 | Bridge/CppCore 仅 README 预留 |
-| CMake / CLI / 审计实现 | 无代码；设计稿仍在 `docs/` |
+| CMake / CLI / 审计实现 | 根 `CMakeLists.txt` 仅挂 gateway；CLI11 / 审计代码未落地 |
 | FlatBuffers / 示例 | 待重建 |
 
 ---
@@ -64,6 +66,7 @@
 
 | 日期 | 说明 |
 |---|---|
+| 2026-12-08 | 架构 v0.5.2：迁入 `gateway/` + CTP SDK 头文件 / mock 骨架；frameworks 本地放置 |
 | 2026-12-08 | 客户端 v0.8.2：AppIcon RGBA + 显式 IconName；清除无 Assets.car 旧构建导致的 Dock 占位图标 |
 | 2026-12-08 | 对照升至产品/架构 v0.5.1 · 客户端 v0.8.1 · 鉴权 v0.1.8：顶栏热区加大；删除中间 ticker；主网格随窗自适应；模块/工具栏中文化 |
 | 2026-12-08 | 对照升至产品/架构 v0.5.0 · 客户端 v0.8.0 · 鉴权 v0.1.7：Fincept 双层顶栏（工具栏 + DASHBOARD…PROFILE） |
