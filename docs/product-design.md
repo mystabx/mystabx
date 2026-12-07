@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.4.2 |
+| 文档版本 | v0.4.3 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 设计稿；`macos/` AppKit 壳已可编译 |
+| 状态 | 设计稿；仓库根 AppKit 壳已可编译 |
 | 配套文档 | [架构设计](./architecture.md) · [macOS 客户端](./macos-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
 | 许可证语境 | MIT No Attribution（根目录 `LICENSE`） |
 
@@ -80,7 +80,7 @@
 
 ### 5.1 目标形态与语言规则
 
-- 目录：`macos/`（Xcode：`Mystabx.xcodeproj`）；**AppKit 壳已可编译**，业务 UI 分期补齐。  
+- 目录：仓库根 `Mystabx.xcodeproj` / `Mystabx/` / `MystabxBridge/` / `CppCore/`；**AppKit 壳已可编译**，业务 UI 分期补齐。  
 - **客户端优先用 Swift + AppKit**；`SharedOptional/` 仅预留 UIKit/Catalyst，不做 iOS 工程。  
 - **C / C++ / Objective-C 不是默认的客户端语言。** 只在薄桥接 C++、Metal、系统 / SDK 夹层**局部**使用。不要把 UI 层写成「先用 Objective-C++ 写 AppKit」。  
 - 仓库根目录的 **C++ 核心仍是计算与交易引擎**；不把引擎改写成 Swift。  
@@ -121,7 +121,7 @@
 | 领域 | 选择 |
 |---|---|
 | 计算 / 交易核心 | C++20 · CMake |
-| UI | **Swift + AppKit**（`macos/`）；不选 Vue |
+| UI | **Swift + AppKit**（仓库根 Xcode）；不选 Vue |
 | 研究 API | 不再以 Python 包为一等公民 |
 | 绑定 | 不使用 nanobind；Swift 经薄 ObjC++/C 桥同进程调用 C++ 核心 |
 | IDL | FlatBuffers（热路径） |
@@ -135,7 +135,7 @@
 | 阶段 | 目标 |
 |---|---|
 | Phase 0 | C++ 根目录骨架、文档与 schema rev5、无 Python/Vue |
-| Phase 0.5（当前） | `macos/` AppKit 壳 + ObjC++ 桥 + catalog 冒烟可编译 |
+| Phase 0.5（当前） | 仓库根 AppKit 壳 + ObjC++ 桥 + catalog 冒烟可编译 |
 | Phase 1 | Gateway 有界队列 + Runtime 单写者消费；Monitor 本机 API；CLI11 读配置 |
 | Phase 2 | 宏源 / 仿真真实行情与下单回报；Guardian 配置版本；审计异步写 |
 | Phase 3 | AppKit 盯盘 + 下单台最小闭环（同进程链 Runtime） |
@@ -160,7 +160,8 @@
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
-| v0.4.2 | 2026-12-07 | 落地 `macos/` AppKit 壳；Swift+AppKit 为主 |
+| v0.4.3 | 2026-12-07 | Xcode 工程上移仓库根 |
+| v0.4.2 | 2026-12-07 | 落地 AppKit 壳；Swift+AppKit 为主 |
 | v0.4.1 | 2026-12-07 | 客户端规则：优先 Swift（SwiftUI / AppKit）；C/C++/ObjC 仅局部底层 |
 | v0.4.0 | 2026-12-07 | 转向原生 macOS + C++；移除 Python/Vue 与用户权限产品面 |
 | v0.3.x | 2026-12-07 | 机构 Web + studio + RBAC 设计周期（作废为当前基线） |

@@ -3,10 +3,10 @@
 | 项 | 内容 |
 |---|---|
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 对照文档 | 产品 / 架构 **v0.4.2** · macOS 客户端 v0.1.0 · 数据库 **v0.5.0（schema rev5）** · 审计 v0.2.1 · CTP 异步 v0.2.1 · CLI11 v0.2.1 |
+| 对照文档 | 产品 / 架构 **v0.4.3** · macOS 客户端 v0.1.1 · 数据库 **v0.5.0（schema rev5）** · 审计 v0.2.1 · CTP 异步 v0.2.1 · CLI11 v0.2.1 |
 | 对照代码 | `/Users/x/Documents/mystabx` |
 
-仓库处于 **Phase 0.5**：C++ 模块在仓库根目录；`macos/` AppKit 壳可编译并经桥调用 `catalog`；业务 UI 未做。
+仓库处于 **Phase 0.5**：C++ 模块与 AppKit 工程均在仓库根目录；可编译并经桥调用 `catalog`；业务 UI 未做。
 
 ---
 
@@ -23,7 +23,7 @@
 | IPC 帧头 | `FrameCodec` 长度前缀；非完整 FlatBuffers/SHM |
 | Schema | `platform_v1.sqlite.sql` **rev5**：无用户/RBAC/租户表 |
 | 启动脚本 | `start.sh` 仅构建并冒烟 gateway + runtime |
-| macOS AppKit 壳 | `macos/Mystabx.xcodeproj`；Swift → ObjC++ → C ABI → `catalog` 冒烟可编译 |
+| macOS AppKit 壳 | 根目录 `Mystabx.xcodeproj`；Swift → ObjC++ → C ABI → `catalog` 冒烟可编译 |
 
 ---
 
@@ -68,6 +68,7 @@
 
 | 日期 | 说明 |
 |---|---|
-| 2026-12-07 | 对照升至 v0.4.2：`macos/` AppKit 壳与桥接已落地 |
+| 2026-12-07 | 对照升至 v0.4.3：Xcode 工程上移仓库根 |
+| 2026-12-07 | 对照升至 v0.4.2：AppKit 壳与桥接已落地 |
 | 2026-12-07 | 对照升至 v0.4.1：客户端改为 Swift 优先（SwiftUI / AppKit） |
 | 2026-12-07 | 按 v0.4.0 架构重写差距表；剔除 Python/Vue/RBAC 待办 |

@@ -9,12 +9,12 @@
 
 仓库：https://github.com/mystabx/mystabx.git  
 许可证：MIT No Attribution（见 [LICENSE](./LICENSE)）  
-文档版本：**v0.4.2**（2026-12-07，Asia/Shanghai）  
+文档版本：**v0.4.3**（2026-12-07，Asia/Shanghai）  
 本机工作目录约定：`/Users/x/Documents/mystabx`。
 
 ## 架构总览
 
-三层边界：原生客户端（`macos/` AppKit 壳）→ C++ 核心（引擎 + Gateway）→ 数据（SQLite / Parquet / SHM）。
+三层边界：原生客户端（根目录 AppKit 壳）→ C++ 核心（引擎 + Gateway）→ 数据（SQLite / Parquet / SHM）。
 
 ![mystabx 分层架构总览](./docs/assets/architecture-overview.svg)
 
@@ -45,7 +45,7 @@
 
 | 层级 | 目录 | 技术 | 职责 |
 |---|---|---|---|
-| 原生客户端 | `macos/` | **Swift + AppKit**（UIKit 仅预留） | 窗口壳已可编译；经 ObjC++ 薄桥同进程调用 C++ |
+| 原生客户端 | 根目录 `Mystabx.xcodeproj` · `Mystabx/` · `MystabxBridge/` · `CppCore/` | **Swift + AppKit**（UIKit 仅预留） | 窗口壳已可编译；经 ObjC++ 薄桥同进程调用 C++ |
 | 计算与执行 | `engine/` `backtest/` `runtime/` `catalog/` `ipc/` | C++20 | 因子、回测、策略、Guardian、Monitor |
 | 柜台接入 | `gateway/` | C++ | CTP（宏源仿真起步）；回调零工作量 |
 | 数据落盘 | `data/` | Parquet + SQLite + 审计 JSONL | 见架构文档 |
@@ -58,7 +58,7 @@
 
 ## 状态
 
-P0→壳：C++ 模块在仓库根目录（CMake C++20）；`macos/` 提供可编译的 AppKit 窗口壳与 C++ 桥接冒烟。业务盯盘/下单 UI 仍按分期推进；`data/` 仅保留布局说明。
+P0→壳：C++ 模块与 AppKit 工程均在仓库根目录（CMake C++20 + `Mystabx.xcodeproj`）；桥接冒烟可编译。业务盯盘/下单 UI 仍按分期推进；`data/` 仅保留布局说明。
 
 ## 构建（C++）
 
@@ -73,12 +73,12 @@ cmake --build build --target mystabx-runtime mystabx-gateway -j
 ## 构建（macOS App）
 
 ```bash
-open macos/Mystabx.xcodeproj
+open Mystabx.xcodeproj
 # 或：
-cd macos && xcodebuild -scheme Mystabx -configuration Debug -derivedDataPath build build
+xcodebuild -scheme Mystabx -configuration Debug -derivedDataPath DerivedData build
 ```
 
-细节见 [docs/macos-client.md](./docs/macos-client.md) 与 [macos/README.md](./macos/README.md)。
+细节见 [docs/macos-client.md](./docs/macos-client.md)。
 
 ## 参与贡献
 

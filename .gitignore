@@ -43,11 +43,12 @@ gateway/third_party/ctp/lib/
 # Tool caches
 .cache/
 
-# Xcode / macOS client
-macos/build/
+# Xcode (repo-root Mystabx.xcodeproj; keep apart from CMake build/)
+DerivedData/
 **/xcuserdata/
 *.xcuserstate
-DerivedData/
+*.xccheckout
+*.xcscmblueprint
 
 # IDE / OS
 .DS_Store

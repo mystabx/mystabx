@@ -2,12 +2,12 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.4.2 |
+| 文档版本 | v0.4.3 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束；macOS AppKit 壳已落地 |
 | 配套文档 | [产品设计](./product-design.md) · [macOS 客户端](./macos-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
 
-> 本文描述目标架构与工程约定；Mac 壳实现见 [macos-client.md](./macos-client.md) 与 `macos/`。  
+> 本文描述目标架构与工程约定；Mac 壳实现见 [macos-client.md](./macos-client.md) 与仓库根 `Mystabx.xcodeproj`。  
 > 修订时必须抬版本号并更新文末变更记录。  
 > `platform.db` 表级 DDL 以 [数据库设计](./database-design.md) 为权威（**rev5**，无用户/权限表）。
 
@@ -56,7 +56,7 @@
 ```mermaid
 flowchart TB
   subgraph UX["体验层"]
-    APP[Swift 原生客户端（AppKit；macos/）]
+    APP[Swift 原生客户端（AppKit；仓库根）]
   end
 
   subgraph CPP["C++ 核心（仓库根目录）"]
@@ -159,7 +159,7 @@ flowchart TB
 | IPC 控制 | Unix Domain Socket + 长度前缀帧 | |
 | 元数据 / 流水 | SQLite（`data/platform/platform.db`） | 行情热路径不进 DB |
 | 构建 | CMake（根 `CMakeLists.txt`） | |
-| UI | **Swift + AppKit**（`macos/`）；UIKit 仅预留；图表可 Metal（局部 C++） | 见 §12 · [macos-client.md](./macos-client.md) |
+| UI | **Swift + AppKit**（仓库根 Xcode）；UIKit 仅预留；图表可 Metal（局部 C++） | 见 §12 · [macos-client.md](./macos-client.md) |
 | C++ 工具 CLI | **CLI11** | 见 [cli-config.md](./cli-config.md) |
 
 ---
@@ -174,7 +174,7 @@ flowchart TB
 | `mystabx-runtime` | C++ | 策略、风控、IPC 客户端、Monitor；写审计 |
 | `factor-worker`（可选） | C++ | CPU 密集批任务；无 CTP 网权 |
 | 平台工具 CLI（规划） | C++（CLI11） | 运维/联调；不替代 Runtime 单写者 |
-| 原生 App | Swift + AppKit（`macos/`） | 默认同进程经薄桥链接 C++ 核心库；或只访问本机 Monitor |
+| 原生 App | Swift + AppKit（仓库根） | 默认同进程经薄桥链接 C++ 核心库；或只访问本机 Monitor |
 
 开发期允许 Runtime 内嵌 mock gateway；CI 须有真进程拆分冒烟。
 
@@ -185,7 +185,7 @@ localhost
 ├── mystabx-gateway        ↔ 宏源仿真 / CTP
 ├── mystabx-runtime        ← SHM 行情 / → UDS 下单
 │     └── Monitor :8787（规划）
-└── Mystabx.app（macos/，壳已可编译；业务 UI 分期）
+└── Mystabx.app（仓库根工程，壳已可编译；业务 UI 分期）
       └── 同进程桥接或连 Monitor
 ```
 
@@ -266,19 +266,19 @@ CTP 柜台账号 / 口令属于**柜台凭证**，不是应用内用户系统。
 
 ### 12.0 语言规则（必须）
 
-客户端优先用 **Swift + AppKit**。UIKit / Catalyst 仅预留共享位（`macos/SharedOptional/`），不做 iOS 工程。  
+客户端优先用 **Swift + AppKit**。UIKit / Catalyst 仅预留共享位（`SharedOptional/`），不做 iOS 工程。  
 **C / C++ / Objective-C 不是默认的客户端语言**：只在薄桥接 C++、紧密 Metal、系统 / SDK 夹层**局部**使用。  
 不要把 UI 层写成「用 Objective-C++ 铺开 AppKit」；也不把 C++ 当作客户端主实现语言。仓库根目录的 C++ 核心仍是计算与交易引擎。
 
 ### 12.1 目录（已创建）
 
 ```text
-macos/
-├── Mystabx.xcodeproj
-├── Mystabx/            # Swift AppKit 应用
-├── MystabxBridge/      # ObjC++ 薄桥
-├── CppCore/            # C ABI + 引用现有 C++ 源（当前 catalog）
-└── SharedOptional/     # UIKit/Catalyst 预留（非 iOS target）
+# 与 C++ 模块并列于仓库根
+Mystabx.xcodeproj
+Mystabx/            # Swift AppKit 应用
+MystabxBridge/      # ObjC++ 薄桥
+CppCore/            # C ABI + 引用现有 C++ 源（当前 catalog）
+SharedOptional/     # UIKit/Catalyst 预留（非 iOS target）
 ```
 
 细节与构建步骤：[macos-client.md](./macos-client.md)。
@@ -305,7 +305,7 @@ macos/
 mystabx/
 ├── CMakeLists.txt
 ├── engine/ backtest/ runtime/ catalog/ ipc/ gateway/
-├── macos/            # AppKit 客户端 + ObjC++ 桥
+├── Mystabx.xcodeproj Mystabx/ MystabxBridge/ CppCore/  # AppKit + 桥
 ├── schemas/          # FlatBuffers + SQL
 ├── data/             # 布局说明；内容 gitignore
 ├── deploy/config/    # 宏源等 TOML 示例
@@ -325,7 +325,7 @@ mystabx/
 ```bash
 cmake -S . -B build
 cmake --build build --target mystabx-runtime mystabx-gateway -j
-open macos/Mystabx.xcodeproj   # Mac App
+open Mystabx.xcodeproj         # Mac App（仓库根）
 ```
 
 ---
@@ -337,7 +337,7 @@ open macos/Mystabx.xcodeproj   # Mac App
 | A1 | 根 CMake 可配置；无 `studio`/`ui`/nanobind 目标 |
 | A8 | engine 不链接 gateway/CTP |
 | A9 | schema 无 `sys_users`/`sys_roles`/租户 ACL 表 |
-| A10 | `macos/Mystabx.xcodeproj` 可编译出 Mac App；Swift 经桥调用 C++ 最小符号 |
+| A10 | 根目录 `Mystabx.xcodeproj` 可编译出 Mac App；Swift 经桥调用 C++ 最小符号 |
 | R2/R14 | 回调入队与有序消费（实现阶段） |
 | R9 | 默认 sim；live 双闸 |
 
@@ -347,7 +347,8 @@ open macos/Mystabx.xcodeproj   # Mac App
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
-| v0.4.2 | 2026-12-07 | 落地 `macos/` AppKit 壳；Swift+AppKit 为主；UIKit 仅预留 |
+| v0.4.3 | 2026-12-07 | Xcode 工程上移仓库根（去掉嵌套 `macos/`） |
+| v0.4.2 | 2026-12-07 | 落地 AppKit 壳；Swift+AppKit 为主；UIKit 仅预留 |
 | v0.4.1 | 2026-12-07 | 客户端规则：优先 Swift（SwiftUI / AppKit）；C/C++/ObjC 仅局部底层 |
 | v0.4.0 | 2026-12-07 | C++ 上移根目录；原生客户端规划；移除 Python/Vue 与 RBAC 架构章节 |
 | v0.3.x | 2026-12-07 | platform/ + studio + Vue + 机构权限（废止为当前基线） |

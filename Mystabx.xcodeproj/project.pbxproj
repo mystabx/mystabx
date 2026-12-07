@@ -58,7 +58,7 @@
 		D777908055BD4970A181583F /* MystabxBridge.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MystabxBridge.mm; sourceTree = "<group>"; };
 		975142A5B94C494F97D348D1 /* mystabx_abi.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = mystabx_abi.hpp; sourceTree = "<group>"; };
 		6CE4748EF8F1406B9F079221 /* mystabx_abi.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = mystabx_abi.cpp; sourceTree = "<group>"; };
-		32E39215AF5B4082B4B36807 /* catalog.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = catalog.cpp; path = ../../catalog/src/catalog.cpp; sourceTree = "<group>"; };
+		32E39215AF5B4082B4B36807 /* catalog.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = catalog.cpp; path = ../catalog/src/catalog.cpp; sourceTree = "<group>"; };
 		76DA68BA9DA146BAAB1720E0 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -428,7 +428,7 @@
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/CppCore",
-					"$(SRCROOT)/../catalog/include",
+					"$(SRCROOT)/catalog/include",
 				);
 				OTHER_CPLUSPLUSFLAGS = (
 					"$(OTHER_CFLAGS)",
@@ -447,7 +447,7 @@
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/CppCore",
-					"$(SRCROOT)/../catalog/include",
+					"$(SRCROOT)/catalog/include",
 				);
 				OTHER_CPLUSPLUSFLAGS = (
 					"$(OTHER_CFLAGS)",
@@ -467,7 +467,7 @@
 					"$(inherited)",
 					"$(SRCROOT)/MystabxBridge",
 					"$(SRCROOT)/CppCore",
-					"$(SRCROOT)/../catalog/include",
+					"$(SRCROOT)/catalog/include",
 				);
 				OTHER_CPLUSPLUSFLAGS = (
 					"$(OTHER_CFLAGS)",
@@ -487,7 +487,7 @@
 					"$(inherited)",
 					"$(SRCROOT)/MystabxBridge",
 					"$(SRCROOT)/CppCore",
-					"$(SRCROOT)/../catalog/include",
+					"$(SRCROOT)/catalog/include",
 				);
 				OTHER_CPLUSPLUSFLAGS = (
 					"$(OTHER_CFLAGS)",
