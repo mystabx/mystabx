@@ -92,8 +92,8 @@ const showSidebar = computed(() => activeTop.value !== 'workbench')
 const sideItems = computed(() => sectionMenus[activeTop.value] || [])
 const title = computed(() => (route.meta.title as string) || '工作台')
 const subtitle = computed(() => (route.meta.subtitle as string) || '')
+const hideHead = computed(() => route.meta.hideHead === true)
 const avatarLetter = computed(() => (auth.user?.displayName || auth.user?.username || 'U').slice(0, 1).toUpperCase())
-const envLive = computed(() => false)
 
 function isActive(path: string) {
   return route.path === path || route.path.startsWith(`${path}/`)
@@ -195,19 +195,10 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
             {{ item.label }}
           </router-link>
         </div>
-
-        <div class="sidebar-foot" :class="{ 'is-live': envLive }">
-          <div class="env-title">
-            <span class="env-dot" :class="{ 'is-live': envLive }" aria-hidden="true" />
-            <span class="env-name">SimNow仿真</span>
-            <span class="env-mode">仿真</span>
-          </div>
-          <p class="env-desc">默认渠道</p>
-        </div>
       </aside>
 
       <main class="main">
-        <div class="page-head">
+        <div v-if="!hideHead" class="page-head">
           <div>
             <h1>{{ title }}</h1>
             <p v-if="subtitle">{{ subtitle }}</p>
@@ -256,9 +247,9 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 
 .brand-wordmark {
   display: block;
-  height: 26px;
+  height: 32px;
   width: auto;
-  max-width: 168px;
+  max-width: 176px;
   object-fit: contain;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18));
 }
@@ -309,17 +300,6 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 .top-nav a.active {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
-}
-
-.top-nav a.active::after {
-  content: '';
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: -7px;
-  height: 2px;
-  border-radius: 2px 2px 0 0;
-  background: #fff;
 }
 
 .top-nav .divider {
@@ -429,7 +409,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
   flex: 0 0 var(--side-w);
   width: var(--side-w);
   height: calc(100vh - var(--desk-topbar-h));
-  padding: 12px 12px 18px;
+  padding: 8px 0 12px;
   background: var(--bg-2);
   border-right: 1px solid var(--border);
   color: var(--text-2);
@@ -449,9 +429,9 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
   align-items: center;
   gap: 10px;
   height: 48px;
-  margin: 2px 0;
+  margin: 0;
   padding: 0 16px;
-  border-radius: 6px;
+  border-radius: 0;
   font-size: 14px;
   color: var(--text-2);
   overflow: hidden;
@@ -497,69 +477,18 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
   transform: translateY(-50%);
 }
 
-.sidebar-foot {
-  margin-top: auto;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid rgba(46, 92, 246, 0.16);
-  background: linear-gradient(135deg, rgba(46, 92, 246, 0.08), rgba(20, 184, 166, 0.06));
-}
-
-.env-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-1);
-}
-
-.env-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
-  flex-shrink: 0;
-}
-
-.env-dot.is-live {
-  background: #ef4444;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
-}
-
-.env-name { min-width: 0; }
-.env-mode {
-  margin-left: auto;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-3);
-}
-
-.env-desc {
-  margin: 6px 0 0;
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--text-3);
-}
-
-.sidebar-foot.is-live {
-  border-color: rgba(239, 68, 68, 0.22);
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(249, 115, 22, 0.06));
-}
-
 .main {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 12px 16px 16px;
+  padding: 6px;
   background: var(--bg-1);
   color: var(--text-1);
   min-height: calc(100vh - var(--desk-topbar-h));
 }
 
-.page-head { margin-bottom: 10px; flex-shrink: 0; }
+.page-head { margin-bottom: 6px; flex-shrink: 0; }
 .page-head h1 { margin: 0; font-size: 20px; font-weight: 600; color: var(--text-1); }
 .page-head p { margin: 4px 0 0; color: var(--text-3); font-size: 12px; }
 
@@ -576,7 +505,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 }
 
 @media (max-width: 960px) {
-  .brand-wordmark { height: 20px; max-width: 120px; }
+  .brand-wordmark { height: 26px; max-width: 132px; }
   .top-nav a { padding: 0 10px; }
   .user-name { display: none; }
   .sidebar { display: none; }

@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from research import __version__
-from research.api.routers import auth, factor, health, settings
+from research.api.routers import admin, auth, factor, health, settings
 
 app = FastAPI(
     title="mystabx research API",
@@ -31,6 +31,7 @@ app.include_router(health.router)
 app.include_router(auth.router, prefix="/v1")
 app.include_router(settings.router, prefix="/v1")
 app.include_router(factor.router, prefix="/v1")
+app.include_router(admin.router, prefix="/v1")
 
 
 def main() -> None:

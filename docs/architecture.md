@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.18 |
+| 文档版本 | v0.3.19 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
 | 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [数据权限拦截](./data-permission-intercept.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
@@ -864,7 +864,7 @@ ui/
   public/brand/    # 设计稿 wordmark/icon（PNG 透明底；登录/顶栏/工作台用 <img>，浅底用 wordmark-dark、深底用 wordmark-light）
 ```
 
-壳布局约定：登录页独立全屏（品牌 wordmark 置顶左角）；登录后默认 `/workbench`。蓝色顶栏一级分区对齐 Stabx 参考：左侧固定宽度 Logo 槽（与侧栏同宽）→ 工作台 / 交易中心 / 策略中心 / 数据中心 / 系统管理 → 右侧主题/通知/用户；**MYSTABX 字标（`wordmark-on-brand.png`）仅在左侧 Logo 槽内水平垂直居中**，不占整条顶栏中轴。内容区内边距收紧为 `12px 16px 16px`。工作台无侧栏；其余分区侧栏只展示该分区参考菜单（交易：行情/终端/持仓/委托；策略：实验室/回测/优化/组合；数据：渠道/合约/日历/对账/复盘；系统：用户/风控/日志/设置/合规/压测），底部环境脚（SimNow 仿真）。列表页底部分页条默认每页 30。主题经 `data-theme` + tokens 作用于内容区与浅色侧栏。
+壳布局约定：登录页独立全屏（品牌 wordmark 置顶左角）；登录后默认 `/workbench`。蓝色顶栏一级分区对齐 Stabx 参考：左侧固定宽度 Logo 槽（与侧栏同宽）→ 工作台 / 交易中心 / 策略中心 / 数据中心 / 系统管理 → 右侧主题/通知/用户；**MYSTABX 字标（`wordmark-on-brand.png`）仅在左侧 Logo 槽内水平垂直居中并加大（高 32px，留出 50px 顶栏上下空隙，不溢出 224px 槽宽）**，不占整条顶栏中轴。内容区内边距为 `6px`。工作台无侧栏，主内容区留空（不渲染横幅与状态卡，也不显示页标题）。其余分区侧栏只展示该分区参考菜单（交易：行情/终端/持仓/委托；策略：实验室/回测/优化/组合；数据：渠道/合约/日历/对账/复盘；系统：用户/风控/日志/设置/合规/压测），菜单项左右贴齐侧栏边，无底部环境脚。弹窗标题栏用图标关闭。系统管理六项为功能页，不是占位文案：用户列表查询 `GET /v1/admin/users`（表单提交，含 `q` / `mode`）；风控预检 `GET/PUT /v1/admin/risk`；运行日志为审计列表；系统设置 `GET/PUT /v1/settings/workspace`；合规取证 `GET /v1/admin/compliance`；压测静默 `GET/POST /v1/admin/stability`。这些 studio 路由是进程内预检副本，不写 Guardian、不打开 `platform.db`、不连接 CTP。用户管理页不显示页标题。RBAC 管理面路由仍不进主侧栏。列表页底部分页条默认每页 30。主题经 `data-theme` + tokens 作用于内容区与浅色侧栏。
 
 策略编辑器推荐 **Monaco Editor**（VS Code 同款内核）：Python 高亮、只读 diff 看 revision。编辑器内容经 API 保存；**不**在浏览器解释执行用户策略。
 
@@ -1180,3 +1180,4 @@ flowchart TD
 | v0.3.16 | 2026-12-07 | §12.5 纠正：字标仅 Logo 槽内居中；左 Logo / 导航 / 右操作；收紧内容区内边距 |
 | v0.3.17 | 2026-12-07 | CTP 接入目录改为 `platform/ctp-gateway`（非 CTP 的 runtime 名称不变） |
 | v0.3.18 | 2026-12-07 | 可执行文件/目标改回 `mystabx-gateway`（目录保留 `platform/ctp-gateway`） |
+| v0.3.19 | 2026-12-07 | §12.5：字标在 Logo 槽内加大；内容区 `6px`；侧栏贴边并去掉环境脚；工作台留空；系统管理接 studio 管理查询（用户/风控/设置/合规/压测） |

@@ -8,7 +8,11 @@ const emit = defineEmits<{ close: [] }>()
     <div class="modal" :class="{ wide }">
       <div class="modal-header">
         <strong>{{ title }}</strong>
-        <button class="btn btn-ghost btn-sm" type="button" @click="emit('close')">关闭</button>
+        <button class="modal-close" type="button" aria-label="关闭" @click="emit('close')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" stroke-linecap="round" />
+          </svg>
+        </button>
       </div>
       <div class="modal-body">
         <slot />

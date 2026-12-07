@@ -115,6 +115,12 @@ table { border-collapse: collapse; width: 100%; }
   display: flex; align-items: center; justify-content: space-between;
   padding: 14px 16px; border-bottom: 1px solid var(--accent-line);
 }
+.modal-close {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 6px; color: var(--text-3); flex-shrink: 0;
+}
+.modal-close svg { width: 16px; height: 16px; }
+.modal-close:hover { background: var(--bg-hover); color: var(--text-1); }
 .modal-footer {
   border-bottom: none; border-top: 1px solid var(--accent-line);
   justify-content: flex-end; gap: 8px;

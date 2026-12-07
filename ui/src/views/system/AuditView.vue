@@ -79,9 +79,6 @@ function resultTag(r: AuditLog['result']) {
         <div><span class="k">trace_id</span><span class="mono">{{ detail.traceId }}</span></div>
         <div class="full"><span class="k">详情</span><p>{{ detail.detail }}</p></div>
       </div>
-      <template #footer>
-        <button class="btn btn-primary" type="button" @click="detail = null">关闭</button>
-      </template>
     </ModalDialog>
   </div>
 </template>

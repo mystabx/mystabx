@@ -21,7 +21,7 @@ export const router = createRouter({
           path: 'workbench',
           name: 'workbench',
           component: () => import('@/views/workbench/WorkbenchView.vue'),
-          meta: { title: '工作台', subtitle: '量化交易台首页' },
+          meta: { title: '工作台', subtitle: '量化交易台首页', hideHead: true },
         },
 
         { path: 'trade', redirect: '/trade/market' },
@@ -113,12 +113,12 @@ export const router = createRouter({
           path: 'system/users',
           name: 'users',
           component: () => import('@/views/system/UsersView.vue'),
-          meta: { title: '用户管理', subtitle: '本地账号增删改查' },
+          meta: { title: '用户管理', subtitle: '本地账号增删改查', hideHead: true },
         },
         {
           path: 'system/risk',
           name: 'system-risk',
-          component: () => import('@/views/risk/RiskView.vue'),
+          component: () => import('@/views/system/RiskSettingsView.vue'),
           meta: { title: '风控设置', subtitle: '限额、频率与只平不开规则' },
         },
         {
@@ -130,19 +130,19 @@ export const router = createRouter({
         {
           path: 'system/settings',
           name: 'system-settings',
-          component: stub,
+          component: () => import('@/views/system/SettingsView.vue'),
           meta: { title: '系统设置', subtitle: '环境、路径与参数配置' },
         },
         {
           path: 'system/compliance',
           name: 'system-compliance',
-          component: stub,
+          component: () => import('@/views/system/ComplianceView.vue'),
           meta: { title: '合规取证', subtitle: '连接状态、报撤单计数与不支持项' },
         },
         {
           path: 'system/stability',
           name: 'system-stability',
-          component: stub,
+          component: () => import('@/views/system/StabilityView.vue'),
           meta: { title: '压测静默', subtitle: '期货压测需手动开始，休市只统计' },
         },
 

@@ -21,7 +21,7 @@
 | 缺历史不编造 | `Catalog::list_history` 固定返回空；`studio.data` 只判断路径是否存在。 |
 | 风控最小检查 | `Guardian::check` 拒绝非正手数和超过 `max_order_volume`（默认 5）。不读 `sim.toml`，不写审计。 |
 | IPC 帧头 | `FrameCodec` 做长度前缀编解码，magic `MSTX`。不是 FlatBuffers，没有 SHM/UDS 套接字。 |
-| 研究 HTTP 面 | FastAPI 绑 `127.0.0.1:8000`：`/health`、`/v1/auth/me`、`/v1/auth/can`、`/v1/settings/workspace`、`/v1/factor/compile`。不连 CTP。 |
+| 研究 HTTP 面 | FastAPI 绑 `127.0.0.1:8000`：`/health`、`/v1/auth/me`、`/v1/auth/can`、`/v1/settings/workspace`（GET/PUT）、`/v1/factor/compile`、`/v1/admin/users`（GET/POST/DELETE）、`/v1/admin/risk`（GET/PUT）、`/v1/admin/compliance`、`/v1/admin/stability`（GET/POST）。用户与风控/合规/压测是进程内副本，不连 CTP，不写 Guardian，不打开 `platform.db`。 |
 | 前端壳 | Vue 3 + Vite + TS + Vue Router + Pinia。依赖里有 `vxe-table`、`lightweight-charts`，页面没有引用它们。热行情示例是模块级 `TickRingBuffer` + `shallowRef`，只推入一条假 Tick。 |
 | 启动脚本 | `start.sh` 编 `mystabx-gateway` / `mystabx-runtime`，再起 studio API 与 Vite（`127.0.0.1:5173`，代理 `/studio-api`、`/monitor-api`）。脚本写明 C++ 进程退出即算成功，Monitor 尚未监听。 |
 | 库表文本 | 租户、部门树、`data_scope`、软删列、部分唯一索引、Argon2id/PII/refresh/密钥元数据列、`audit_index`、种子 `tenant-local` / `ROOT` / `local-owner` / 菜单与 `studio_api_url`。没有任何进程打开 `platform.db`。 |
@@ -39,7 +39,7 @@
 | Gateway / Runtime | 入队一条 mock heartbeat 后进程退出。`MonitorApi::health_json()` 返回字符串，不 bind `:8787`。无订单状态机。 |
 | 策略编辑 / 沙箱 | 策略页是文案占位。`package.json` 无 Monaco。无 Worker、无导入白名单。 |
 | 大表 / K 线 | `FactorGridStub.vue` 是普通 `<table>`。`chartStub.ts` 的 `dispose` 为空。 |
-| 管理台 | 用户/角色/菜单/权限/审计/字段是 Pinia + `ui/src/mocks/seed.ts`。删除是内存数组过滤。 |
+| 管理台 | 用户列表查询与增删改走 Studio `/v1/admin/users`（提交后查询，不是输入即滤）。风控/设置/合规/压测走对应 studio 路由。角色/菜单/权限/审计/字段仍是 Pinia + `ui/src/mocks/seed.ts`。 |
 | 登录 | `useAuthStore` 用源码里的演示口令比对，会话 JSON 写入 `localStorage`。不调 `/auth/login`（该路由也不存在）。 |
 | 测试 | `tests/README.md` 只有目标目录说明。CMake `enable_testing()` 没有 `add_test`。 |
 | FlatBuffers | `schemas/ipc.skeleton.fbs` 只有 `Heartbeat`。 |

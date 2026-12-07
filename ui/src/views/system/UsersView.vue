@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useAdminStore } from '@/stores/admin'
 import type { SysUser } from '@/shared/types/admin'
+import { deleteUser, queryUsers, saveUser } from '@/shared/api/admin'
 import ModalDialog from '@/components/common/ModalDialog.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import PaginationBar from '@/components/common/PaginationBar.vue'
 import { usePagination } from '@/shared/usePagination'
 
 const admin = useAdminStore()
-const q = ref('')
+const qDraft = ref('')
 const modeFilter = ref<'全部' | 'solo' | 'institution'>('全部')
+const rows = ref<SysUser[]>([])
+const queryError = ref('')
+const querying = ref(false)
 const showEdit = ref(false)
 const showDel = ref(false)
 const editing = ref<SysUser | null>(null)
@@ -17,16 +21,33 @@ const form = reactive<SysUser>({
   id: '', username: '', displayName: '', email: '', status: 'active', roleIds: [], mode: 'institution',
 })
 
-const filtered = computed(() =>
-  admin.users.filter((u) => {
-    if (modeFilter.value !== '全部' && u.mode !== modeFilter.value) return false
-    const s = q.value.trim().toLowerCase()
-    if (!s) return true
-    return [u.username, u.displayName, u.email].join(' ').toLowerCase().includes(s)
-  }),
-)
-const { page, pageSize, pageCount, total, paged, setPage, setPageSize } = usePagination(filtered, 30)
-watch([q, modeFilter], () => setPage(1))
+const { page, pageSize, pageCount, total, paged, setPage, setPageSize } = usePagination(rows, 30)
+
+async function runQuery() {
+  querying.value = true
+  queryError.value = ''
+  try {
+    rows.value = await queryUsers({
+      q: qDraft.value,
+      mode: modeFilter.value === '全部' ? '' : modeFilter.value,
+    })
+    setPage(1)
+  } catch {
+    rows.value = []
+    queryError.value = '用户查询失败，请确认 Studio API 已启动'
+  } finally {
+    querying.value = false
+  }
+}
+
+function pickMode(mode: '全部' | 'solo' | 'institution') {
+  modeFilter.value = mode
+  void runQuery()
+}
+
+onMounted(() => {
+  void runQuery()
+})
 
 function roleNames(ids: string[]) {
   return ids.map((id) => admin.roles.find((r) => r.id === id)?.name || id).join('、')
@@ -46,18 +67,32 @@ function toggleRole(id: string) {
   if (i >= 0) form.roleIds.splice(i, 1)
   else form.roleIds.push(id)
 }
-function save() {
+async function save() {
   if (!form.username.trim() || !form.displayName.trim()) return
-  admin.upsertUser({ ...form, id: form.id || `u_${Date.now().toString(36)}`, roleIds: [...form.roleIds] })
-  showEdit.value = false
+  queryError.value = ''
+  try {
+    await saveUser({ ...form, roleIds: [...form.roleIds] })
+    showEdit.value = false
+    await runQuery()
+  } catch {
+    queryError.value = '保存用户失败'
+  }
 }
 function askDel(row: SysUser) {
   editing.value = row
   showDel.value = true
 }
-function confirmDel() {
-  if (editing.value) admin.removeUser(editing.value.id)
-  showDel.value = false
+async function confirmDel() {
+  if (!editing.value) return
+  queryError.value = ''
+  try {
+    await deleteUser(editing.value.id)
+    showDel.value = false
+    await runQuery()
+  } catch {
+    queryError.value = '删除用户失败'
+    showDel.value = false
+  }
 }
 </script>
 
@@ -65,19 +100,23 @@ function confirmDel() {
   <div class="page">
     <div class="page-body">
       <div class="toolbar">
-        <div class="chip-row">
-          <button
-            v-for="m in (['全部','solo','institution'] as const)"
-            :key="m"
-            class="chip"
-            :class="{ active: modeFilter===m }"
-            type="button"
-            @click="modeFilter=m"
-          >{{ m }}</button>
-        </div>
-        <div class="search-box"><span class="icon">⌕</span><input class="input" v-model="q" placeholder="搜索用户名 / 显示名" /></div>
+        <form class="user-query" @submit.prevent="runQuery">
+          <div class="chip-row">
+            <button
+              v-for="m in (['全部','solo','institution'] as const)"
+              :key="m"
+              class="chip"
+              :class="{ active: modeFilter===m }"
+              type="button"
+              @click="pickMode(m)"
+            >{{ m }}</button>
+          </div>
+          <div class="search-box"><span class="icon">⌕</span><input class="input" v-model="qDraft" placeholder="搜索用户名 / 显示名" /></div>
+          <button class="btn btn-primary btn-sm" type="submit" :disabled="querying">查询</button>
+        </form>
         <button class="btn btn-primary btn-sm" type="button" @click="openCreate">新建用户</button>
       </div>
+      <p v-if="queryError" class="query-error">{{ queryError }}</p>
 
       <div class="card table-wrap">
         <table class="data-table users-table">
@@ -121,7 +160,7 @@ function confirmDel() {
             </tr>
           </tbody>
         </table>
-        <div v-if="!filtered.length" class="empty">无匹配用户</div>
+        <div v-if="!rows.length" class="empty">无匹配用户</div>
       </div>
     </div>
 
@@ -180,6 +219,18 @@ function confirmDel() {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.user-query {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+.query-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12px;
 }
 .page-footer {
   flex-shrink: 0;
