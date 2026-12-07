@@ -2,10 +2,10 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.3 |
+| 文档版本 | v0.3.4 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿，供实现立项；不含实现代码 |
-| 配套文档 | [架构设计](./architecture.md) · [数据库设计](./database-design.md) · [仓库说明](../README.md) |
+| 配套文档 | [架构设计](./architecture.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [仓库说明](../README.md) |
 | 许可证语境 | MIT No Attribution（根目录 `LICENSE`）；便于机构二次分发与内化 |
 
 ---
@@ -364,7 +364,7 @@ flowchart LR
 - 多用户与**菜单权限管理面**打磨（`sys_users` / `sys_roles` / `sys_menus` / 角色菜单授权）；配置版本、策略 artifact 仓库与实验 ACL。  
 - 前端虚拟表/多图性能打磨与**按菜单树的权限路由**。  
 - 部署拓扑；备份恢复；开源社区治理与第三方组件清单（含 CTP）。  
-- 说明：身份 / RBAC / 菜单表与种子在 Phase 0–1 schema 已具备（见 [数据库设计](./database-design.md)）；Phase 3 是管理体验与机构流程，不是从零发明权限模型。
+- 说明：身份 / RBAC / 菜单表与种子在 Phase 0–1 schema 已具备（见 [数据库设计](./database-design.md)）；登录会话、口令哈希与用户 PII 加密见 [认证与加密](./auth-security.md)。Phase 3 是管理体验与机构流程，不是从零发明权限模型。
 
 ### Phase 4 — 实盘准入（可选、受控）
 
@@ -424,3 +424,4 @@ flowchart LR
 | v0.3.1 | 2026-12-07 | 前端策略 Python 编辑与历史回测：产品路径、与 Notebook 并存、策略接口与安全约束 |
 | v0.3.2 | 2026-12-07 | 第 12 节风险升为已决约束（含 live 双闸定义）；第 13 节待决全部拍板（nanobind、vxe-table、因子 DSL、SHM+UDS、旧仓不兼容） |
 | v0.3.3 | 2026-12-07 | 同步 RBAC/菜单权限产品口径：`sys_*` 五表、菜单授权主路径、软删行为；交叉链接数据库设计 |
+| v0.3.4 | 2026-12-07 | 交叉链接认证与加密（JWT/哈希/PII 字段加密）；与 schema rev3 对齐 |

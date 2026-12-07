@@ -2,10 +2,10 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.3 |
+| 文档版本 | v0.3.4 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
-| 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [仓库说明](../README.md) |
+| 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [仓库说明](../README.md) |
 | 参考（只读） | 既有单机实现铁律：`Stabx/v-c++/mystabx/_docs/architecture.md` |
 
 > 本文描述目标架构与工程约定，不包含实现代码。  
@@ -438,7 +438,7 @@ Python FactorSpec  --compile-->  C++ ExecutionPlan
 | D7 权限/设置 | **SQLite**（`platform` 权威库；`sys_*` + `settings`） | API 在 `research.*`，存储与强制在 `platform/`；菜单权限经角色绑定，见 §8.7 | 仅放在前端 localStorage；独立 `sys_permissions` 表（首版不做） |
 | D8 审计 | **只追加 JSONL**（按日切割）+ SQLite 索引表（可选） | 写入简单、难篡改叙事清晰；检索用索引 | 复杂 ELK 首期必选 |
 
-嵌入式库文件建议路径：`data/platform/platform.db`（catalog、RBAC、settings、订单流水、实验元数据分 schema/表前缀）。密钥与 CTP 账号**永不**入库明文；走本地密钥文件（已有约定）。
+嵌入式库文件建议路径：`data/platform/platform.db`（catalog、RBAC、settings、订单流水、实验元数据分 schema/表前缀）。PII 主密钥、JWT 签名密钥与 CTP 账号**永不**入库明文；走本地密钥文件 / 环境变量（见 [认证与加密](./auth-security.md)）。
 
 ### 8.3 `data/` 目录（按功能，不按语言）
 
@@ -599,17 +599,20 @@ ui / research.sim → Monitor API（鉴权）→ runtime 意图
 
 - **用户侧**：`research.auth`、`research.settings`、以及 `ui` 上的登录态、菜单树展示与预检。  
 - **权威**：`platform` 内 `sys_*` RBAC/菜单表与强制点（Monitor handlers、写 Catalog、读敏感流水、改 settings、改角色菜单授权）。  
-- **表级权威文档**：[数据库设计](./database-design.md)（DDL：`schemas/sql/platform_v1.sqlite.sql`，`schema_migrations.version = 2`）。
+- **表级权威文档**：[数据库设计](./database-design.md)（DDL：`schemas/sql/platform_v1.sqlite.sql`，`schema_migrations.version = 3`）。  
+- **登录会话与静态加密**：[认证与加密](./auth-security.md)（JWT access + refresh；口令 Argon2id；PII 字段级 AES-GCM；Gateway 不验用户 JWT）。
 
 #### 8.7.1 身份 / RBAC / 菜单表（D7）
 
 | 表 | 职责 | 架构要点 |
 |---|---|---|
-| `sys_users` | 用户；`status`；`is_local_owner` 标记 solo owner | 活跃用户名部分唯一（`WHERE is_deleted = 0`） |
+| `sys_users` | 用户；`status`；`is_local_owner`；口令哈希与 PII 密文列 | 活跃用户名部分唯一（`WHERE is_deleted = 0`）；口令不可逆，PII 见认证文档 |
 | `sys_roles` | 角色；`code` 业务键（owner/researcher/trader/risk_admin/admin） | 同上；种子角色见库表设计 |
 | `sys_user_roles` | 用户↔角色 | 复合主键；软删后复权 = 复活行 |
 | `sys_menus` | 菜单树：`directory` / `menu` / `button`；`permission` 权限码；路由 `path`/`component` | 权限码挂菜单节点；首版无独立 permissions 表 |
 | `sys_role_menus` | **角色菜单授权**（分配/管理主路径） | 鉴权展开：用户→角色→菜单/`permission`；软删后复权 = 复活行 |
+| `sys_refresh_tokens` | refresh **哈希**、过期与吊销 | 明文 refresh 不入库 |
+| `sys_crypto_keys` | PII/相关密钥**元数据** | 原始密钥字节在 `data/secrets/` 或环境变量，不进 DB |
 
 **菜单权限分配流：**
 
@@ -635,6 +638,7 @@ ui / research.sim → Monitor API（鉴权）→ runtime 意图
 | 交易流水 | 仿真交易员 / 风控角色；研究只读角色默认不可见完整资金细节（可配） |
 | 设置与风控阈值 | 写操作双闸：权限 + 审计日志；无审计变更不生效（R5） |
 | 菜单 / 按钮 / 管理 API | 以 `sys_role_menus` + `sys_menus.permission` 为准；前端藏入口且服务端再鉴权 |
+| 用户口令 / PII | 口令只哈希；展示名/邮箱/手机等落盘为密文信封；TLS 或 loopback 边界见认证文档 |
 
 #### 8.7.2 软删除（产品可见行为 ↔ 存储）
 
@@ -1085,3 +1089,4 @@ flowchart TD
 | v0.3.1 | 2026-12-07 | 策略编辑与受控回测：`research.strategy`、Monaco、沙箱 Worker、R13；与 Notebook 并存 |
 | v0.3.2 | 2026-12-07 | 与产品对齐：风险升为已决约束；绑定锁定 nanobind、默认 vxe-table、因子 DSL 分快慢路径、旧仓策略不兼容（仅概念映射） |
 | v0.3.3 | 2026-12-07 | 同步 D7：`sys_*` 五表、菜单权限分配流、软删鉴权强制；交叉链接数据库设计；验收 A13/A14 |
+| v0.3.4 | 2026-12-07 | 交叉链接认证与加密；schema rev3（口令哈希、PII 密文、refresh/密钥元数据表） |

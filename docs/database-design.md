@@ -2,12 +2,12 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.2.0 |
+| 文档版本 | v0.3.0 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | schema revision 2；与 [架构 §8](./architecture.md) / [产品设计](./product-design.md) 对齐 |
+| 状态 | schema revision 3；与 [架构 §8](./architecture.md) / [产品设计](./product-design.md) / [认证与加密](./auth-security.md) 对齐 |
 | 权威库路径 | `data/platform/platform.db` |
 | DDL | [`schemas/sql/platform_v1.sqlite.sql`](../schemas/sql/platform_v1.sqlite.sql) |
-| `schema_migrations.version` | `2` |
+| `schema_migrations.version` | `3` |
 | 远期关系库 | 架构 Phase 3 写「可选 Postgres」；本设计按 **可移植类型** 同时支持 **MySQL** 迁移（见 §5） |
 
 > 行情 Tick/Bar、因子矩阵、回测大文件 **不进** 本库（Parquet / `data/artifacts`）。  
@@ -22,6 +22,7 @@
 | 域 | 架构类别 | 表 |
 |---|---|---|
 | 身份 / RBAC / 菜单权限 | D7 | `sys_users`, `sys_roles`, `sys_user_roles`, `sys_menus`, `sys_role_menus` |
+| 会话 refresh / 密钥元数据 | 认证 | `sys_refresh_tokens`, `sys_crypto_keys`（见 [认证与加密](./auth-security.md)） |
 | 系统与用户设置 | D7 | `settings` |
 | 合约目录 / 日历 / 连续合约规则 | D2 | `products`, `instruments`, `trading_calendars`, `trading_days`, `continuous_rules` |
 | 数据快照与缺口元数据 | D1/D2 | `data_snapshots`, `data_snapshot_entries`, `data_gaps` |
@@ -55,12 +56,14 @@
 
 | 表名 | 主键 | 要点 |
 |---|---|---|
-| `schema_migrations` | `version` TEXT | 迁移版本号（当前 `2`） |
-| `sys_users` | `id` TEXT | 用户；`is_local_owner` 标记 solo owner |
+| `schema_migrations` | `version` TEXT | 迁移版本号（当前 `3`） |
+| `sys_users` | `id` TEXT | 用户；口令哈希 + PII 密文列；`is_local_owner` 标记 solo owner |
 | `sys_roles` | `id` TEXT | `code` 业务键：owner/researcher/trader/risk_admin/admin |
 | `sys_user_roles` | `(user_id, role_id)` | 用户↔角色；软删后复用同一主键需复活行 |
 | `sys_menus` | `id` TEXT | 菜单树；`menu_type=directory\|menu\|button`；`permission` 权限码 |
 | `sys_role_menus` | `(role_id, menu_id)` | 角色菜单授权（菜单权限分配） |
+| `sys_refresh_tokens` | `id` TEXT | refresh **哈希**、过期与吊销（明文 refresh 不入库） |
+| `sys_crypto_keys` | `id` TEXT | PII/其它密钥**元数据**；原始密钥字节永不入库 |
 | `settings` | `id` TEXT | `scope=system\|user`；值存 `value_json` |
 | `products` | `id` TEXT | 品种；`product_code` 业务键 |
 | `instruments` | `id` TEXT | 合约；`instrument_id` 业务键（如 rb2501） |
@@ -83,9 +86,26 @@
 | `risk_config_versions` | `id` TEXT | 风控参数版本（变更须审计） |
 | `audit_index` | `id` TEXT | JSONL 审计的检索索引 |
 
-**合计：27 张表**（含 `schema_migrations`）。
+**合计：29 张表**（含 `schema_migrations`）。
 
 **旧名 → 新名（rev2）：** `users`→`sys_users`，`roles`→`sys_roles`，`user_roles`→`sys_user_roles`；新增 `sys_menus`、`sys_role_menus`。
+
+**rev3：** `sys_users` 增加认证与 PII 列；新增 `sys_refresh_tokens`、`sys_crypto_keys`。细则见 [认证与加密](./auth-security.md)。
+
+### 2.1 `sys_users` 认证与 PII 列（rev3）
+
+| 列 | 静态形态 | 说明 |
+|---|---|---|
+| `username` | 明文 | 登录键；部分唯一（`is_deleted=0`） |
+| `password_hash` | Argon2id PHC 串或 NULL | **单向哈希**；NULL=尚未设密（solo 首设） |
+| `password_algo` | `argon2id` 或 NULL | 与 hash 同有同无 |
+| `password_updated_at` | ISO-8601 或 NULL | |
+| `display_name` | **密文信封**或 NULL | 展示名按 PII 字段级加密，不是明文 |
+| `email_enc` | 密文信封或 NULL | 可选邮箱 |
+| `phone_enc` | 密文信封或 NULL | 可选手机 |
+
+密文信封格式：`enc:v1:<key_id>:<base64url(nonce||ciphertext||tag)>`（AES-256-GCM）。  
+主密钥在 `data/secrets/` 或环境变量，**不**进本库（见认证文档 §5）。
 
 ---
 
@@ -164,7 +184,7 @@ sqlite3 data/platform/platform.db < schemas/sql/platform_v1.sqlite.sql
 
 首期 **不** 引入 Alembic/SQLAlchemy：当前研究栈为 FastAPI + 轻量客户端，C++ catalog/runtime 将直接（或经薄封装）使用 SQL。迁移工具可在实现期再选，版本以 `schema_migrations` 为准。
 
-新鲜安装应得到 `schema_migrations.version = '2'`。若已有 revision `1` 库，需按实现期迁移脚本改名/加列（本仓库仍以整库 DDL 为权威；非增量 patch）。
+新鲜安装应得到 `schema_migrations.version = '3'`。若已有 revision `1`/`2` 库，需按实现期迁移脚本改名/加列（本仓库仍以整库 DDL 为权威；非增量 patch）。
 
 ---
 
@@ -196,22 +216,23 @@ sqlite3 data/platform/platform.db < schemas/sql/platform_v1.sqlite.sql
 
 ### 5.2 迁移步骤（简述）
 
-1. 冻结写路径或进入维护窗；确认 `schema_migrations.version = '2'`。  
+1. 冻结写路径或进入维护窗；确认 `schema_migrations.version = '3'`。  
 2. 按 §5.1 生成 MySQL DDL（可由同结构脚本改类型；保持表名/列名不变）。  
-3. 导出 SQLite → CSV/JSONL（或 `sqlite3 .dump` 后改写类型）。  
+3. 导出 SQLite → CSV/JSONL（或 `sqlite3 .dump` 后改写类型）。**PII 密文列与 `password_hash` 原样搬迁**；主密钥单独在新主机注入（见 [认证与加密 §5.4](./auth-security.md)）。  
 4. MySQL 建库建表 → 按 FK 依赖序导入 → 校验行数与抽样业务键。  
-5. 切换 `platform` 连接串；跑 Monitor/研究 API 冒烟（登录、读合约、下仿真单、查实验、菜单鉴权）。  
+5. 切换 `platform` 连接串；跑 Monitor/研究 API 冒烟（登录、刷新、读本人 PII、下仿真单、查实验、菜单鉴权）。  
 6. 保留 SQLite 文件只读归档一段时间。
 
 双写期非首期目标；一次性切换即可。
 
 ---
 
-## 6. 后续演进（不在 v1 DDL）
+## 6. 后续演进（不在现行 DDL）
 
 | 项 | 说明 |
 |---|---|
 | 独立 `sys_permissions` | 若按钮/API 权限需与菜单树解耦，可再拆表；现用 `sys_menus.permission` + `sys_role_menus` |
+| 邮箱盲索引 | 若需按邮箱查找：另加 HMAC 盲索引列；首期不做 |
 | 实验 ACL | Phase 3 多用户：`experiment_acl(experiment_id, grantee, perm)` |
 | 持仓/资金历史 | 若需时点回放：`position_snapshots` / `balance_snapshots` |
 | Postgres | 与 MySQL 类似的类型替换；优先 `TIMESTAMPTZ` + `JSONB` |
@@ -225,3 +246,4 @@ sqlite3 data/platform/platform.db < schemas/sql/platform_v1.sqlite.sql
 |---|---|---|
 | v0.1.0 | 2026-12-07 | 首版：platform.db 表设计 + SQLite DDL + MySQL 迁移说明 |
 | v0.2.0 | 2026-12-07 | `sys_` RBAC 重命名；新增 `sys_menus`/`sys_role_menus`；全业务表软删；`schema_migrations`→`2` |
+| v0.3.0 | 2026-12-07 | rev3：口令哈希与 PII 密文列；`sys_refresh_tokens` / `sys_crypto_keys`；对齐认证文档 |

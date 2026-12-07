@@ -1,12 +1,14 @@
--- mystabx platform.db schema v1 (SQLite) — revision 2
+-- mystabx platform.db schema v1 (SQLite) — revision 3
 -- Authoritative path: data/platform/platform.db
--- Design: docs/database-design.md
+-- Design: docs/database-design.md · docs/auth-security.md
 -- Portable toward MySQL: explicit PKs, TEXT ISO-8601 timestamps, INTEGER 0/1 booleans,
 -- JSON-as-TEXT, decimal-as-TEXT. Avoid SQLite-only AUTOINCREMENT reliance for app IDs.
 -- Soft delete: business tables carry is_deleted + deleted_at.
 -- Non-FK natural keys (username/role code/menu code/settings key): partial UNIQUE
 -- WHERE is_deleted = 0. FK-parent business keys keep hard UNIQUE (soft-delete keeps key).
--- MySQL mapping: see docs §5.
+-- Auth: password_hash is Argon2id (never reversible). PII columns hold enc:v1 envelopes.
+-- Crypto key material and JWT secrets live outside this DB (data/secrets/, env).
+-- MySQL mapping: see docs/database-design.md §5.
 -- Apply with: sqlite3 data/platform/platform.db < schemas/sql/platform_v1.sqlite.sql
 
 PRAGMA foreign_keys = ON;
@@ -27,18 +29,28 @@ CREATE TABLE schema_migrations (
 -- Tables use sys_ prefix; menus + role_menus for menu permission assignment.
 -- ---------------------------------------------------------------------------
 CREATE TABLE sys_users (
-  id              TEXT NOT NULL PRIMARY KEY,   -- UUID / opaque id
-  username        TEXT NOT NULL,
-  display_name    TEXT,
-  status          TEXT NOT NULL DEFAULT 'active'
-                  CHECK (status IN ('active', 'disabled')),
-  is_local_owner  INTEGER NOT NULL DEFAULT 0
-                  CHECK (is_local_owner IN (0, 1)),
-  is_deleted      INTEGER NOT NULL DEFAULT 0
-                  CHECK (is_deleted IN (0, 1)),
-  deleted_at      TEXT,                         -- ISO-8601 UTC; NULL when active
-  created_at      TEXT NOT NULL,
-  updated_at      TEXT NOT NULL
+  id                   TEXT NOT NULL PRIMARY KEY,   -- UUID / opaque id
+  username             TEXT NOT NULL,               -- plaintext login key
+  password_hash        TEXT,                         -- Argon2id PHC; NULL = unset
+  password_algo        TEXT
+                       CHECK (password_algo IS NULL OR password_algo = 'argon2id'),
+  password_updated_at  TEXT,                         -- ISO-8601 UTC
+  display_name         TEXT,                         -- PII ciphertext envelope or NULL
+  email_enc            TEXT,                         -- optional PII ciphertext
+  phone_enc            TEXT,                         -- optional PII ciphertext
+  status               TEXT NOT NULL DEFAULT 'active'
+                       CHECK (status IN ('active', 'disabled')),
+  is_local_owner       INTEGER NOT NULL DEFAULT 0
+                       CHECK (is_local_owner IN (0, 1)),
+  is_deleted           INTEGER NOT NULL DEFAULT 0
+                       CHECK (is_deleted IN (0, 1)),
+  deleted_at           TEXT,                         -- ISO-8601 UTC; NULL when active
+  created_at           TEXT NOT NULL,
+  updated_at           TEXT NOT NULL,
+  CHECK (
+    (password_hash IS NULL AND password_algo IS NULL)
+    OR (password_hash IS NOT NULL AND password_algo IS NOT NULL)
+  )
 );
 
 CREATE UNIQUE INDEX uq_sys_users_username_active
@@ -120,6 +132,45 @@ CREATE TABLE sys_role_menus (
 
 CREATE INDEX idx_sys_role_menus_menu ON sys_role_menus(menu_id);
 CREATE INDEX idx_sys_role_menus_active ON sys_role_menus(role_id) WHERE is_deleted = 0;
+
+-- Refresh tokens: store only hash of opaque refresh secret (see docs/auth-security.md).
+CREATE TABLE sys_refresh_tokens (
+  id           TEXT NOT NULL PRIMARY KEY,
+  user_id      TEXT NOT NULL,
+  token_hash   TEXT NOT NULL,                 -- SHA-256/blake2 of refresh; never plaintext
+  expires_at   TEXT NOT NULL,                 -- ISO-8601 UTC
+  revoked_at   TEXT,                           -- ISO-8601 UTC when revoked; NULL=valid
+  created_at   TEXT NOT NULL,
+  user_agent   TEXT,
+  is_deleted   INTEGER NOT NULL DEFAULT 0
+               CHECK (is_deleted IN (0, 1)),
+  deleted_at   TEXT,
+  FOREIGN KEY (user_id) REFERENCES sys_users(id)
+);
+
+CREATE UNIQUE INDEX uq_sys_refresh_token_hash_active
+  ON sys_refresh_tokens(token_hash) WHERE is_deleted = 0;
+CREATE INDEX idx_sys_refresh_tokens_user
+  ON sys_refresh_tokens(user_id) WHERE is_deleted = 0;
+
+-- Crypto key metadata only — raw key bytes live in data/secrets/ or env (never here).
+CREATE TABLE sys_crypto_keys (
+  id           TEXT NOT NULL PRIMARY KEY,     -- key_id referenced by enc:v1 envelopes
+  purpose      TEXT NOT NULL
+               CHECK (purpose IN ('pii', 'jwt_optional_kid')),
+  algo         TEXT NOT NULL,                 -- e.g. AES-256-GCM
+  status       TEXT NOT NULL DEFAULT 'active'
+               CHECK (status IN ('active', 'rotated', 'retired')),
+  created_at   TEXT NOT NULL,
+  rotated_at   TEXT,
+  note         TEXT,
+  is_deleted   INTEGER NOT NULL DEFAULT 0
+               CHECK (is_deleted IN (0, 1)),
+  deleted_at   TEXT
+);
+
+CREATE INDEX idx_sys_crypto_keys_purpose_status
+  ON sys_crypto_keys(purpose, status) WHERE is_deleted = 0;
 
 -- ---------------------------------------------------------------------------
 -- Settings (D7; writes must be audited via platform)
@@ -603,11 +654,21 @@ INSERT INTO sys_roles (id, code, name, description, is_deleted, deleted_at, crea
   ('role-risk-admin', 'risk_admin', 'Risk Admin', 'Risk threshold writes', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
   ('role-admin', 'admin', 'Admin', 'Platform administration', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z');
 
-INSERT INTO sys_users (id, username, display_name, status, is_local_owner, is_deleted, deleted_at, created_at, updated_at)
-VALUES (
+-- display_name/email/phone stay NULL until set via authenticated API (stored as enc envelopes).
+-- password_hash NULL → solo first-set-password flow (docs/auth-security.md §3.4).
+INSERT INTO sys_users (
+  id, username, password_hash, password_algo, password_updated_at,
+  display_name, email_enc, phone_enc, status, is_local_owner,
+  is_deleted, deleted_at, created_at, updated_at
+) VALUES (
   'user-local-owner',
   'local-owner',
-  'Local Owner',
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
   'active',
   1,
   0,
@@ -690,9 +751,9 @@ VALUES (
 
 INSERT INTO schema_migrations (version, applied_at, description)
 VALUES (
-  '2',
+  '3',
   '1970-01-01T00:00:00Z',
-  'platform_v1 rev2: sys_ RBAC+menus, soft delete on business tables'
+  'platform_v1 rev3: password hash + PII enc cols, refresh tokens, crypto key metadata'
 );
 
 COMMIT;
