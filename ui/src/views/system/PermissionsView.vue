@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useAdminStore } from '@/stores/admin'
 import type { Permission } from '@/shared/types/admin'
 import ModalDialog from '@/components/common/ModalDialog.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import PaginationBar from '@/components/common/PaginationBar.vue'
+import { usePagination } from '@/shared/usePagination'
 
 const admin = useAdminStore()
 const q = ref('')
@@ -16,7 +18,7 @@ const form = reactive<Permission>({
 })
 
 const modules = computed(() => ['全部', ...Array.from(new Set(admin.permissions.map((p) => p.module)))])
-const rows = computed(() =>
+const filtered = computed(() =>
   admin.permissions.filter((p) => {
     if (moduleFilter.value !== '全部' && p.module !== moduleFilter.value) return false
     const s = q.value.trim().toLowerCase()
@@ -24,6 +26,8 @@ const rows = computed(() =>
     return [p.code, p.name, p.description, p.module].join(' ').toLowerCase().includes(s)
   }),
 )
+const { page, pageSize, pageCount, total, paged, setPage, setPageSize } = usePagination(filtered, 30)
+watch([q, moduleFilter], () => setPage(1))
 
 function openCreate() {
   editing.value = null
@@ -71,7 +75,7 @@ function confirmDel() {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in rows" :key="row.id">
+          <tr v-for="row in paged" :key="row.id">
             <td class="mono">{{ row.code }}</td>
             <td>{{ row.name }}</td>
             <td>{{ row.module }}</td>
@@ -85,8 +89,17 @@ function confirmDel() {
           </tr>
         </tbody>
       </table>
-      <div v-if="!rows.length" class="empty">无匹配权限</div>
+      <div v-if="!filtered.length" class="empty">无匹配权限</div>
     </div>
+
+    <PaginationBar
+      :page="page"
+      :page-size="pageSize"
+      :total="total"
+      :page-count="pageCount"
+      @update:page="setPage"
+      @update:page-size="setPageSize"
+    />
 
     <ModalDialog v-if="showEdit" :title="editing ? '编辑权限' : '新建权限'" @close="showEdit = false">
       <div class="form-grid">
@@ -116,6 +129,6 @@ function confirmDel() {
 </template>
 
 <style scoped>
-.page { display: flex; flex-direction: column; gap: 10px; }
-.table-wrap { overflow: auto; }
+.page { display: flex; flex-direction: column; gap: 10px; min-height: 100%; }
+.table-wrap { overflow: auto; flex: 1; }
 </style>

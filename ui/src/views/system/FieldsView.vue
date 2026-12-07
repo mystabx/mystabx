@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useAdminStore } from '@/stores/admin'
 import type { FieldDef } from '@/shared/types/admin'
 import ModalDialog from '@/components/common/ModalDialog.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import PaginationBar from '@/components/common/PaginationBar.vue'
+import { usePagination } from '@/shared/usePagination'
 
 const admin = useAdminStore()
 const q = ref('')
@@ -17,7 +19,7 @@ const form = reactive<FieldDef>({
 })
 
 const modules = computed(() => ['全部', ...Array.from(new Set(admin.fields.map((f) => f.module)))])
-const rows = computed(() =>
+const filtered = computed(() =>
   admin.fields.filter((f) => {
     if (moduleFilter.value !== '全部' && f.module !== moduleFilter.value) return false
     const s = q.value.trim().toLowerCase()
@@ -25,6 +27,8 @@ const rows = computed(() =>
     return [f.key, f.name, f.description, f.module].join(' ').toLowerCase().includes(s)
   }),
 )
+const { page, pageSize, pageCount, total, paged, setPage, setPageSize } = usePagination(filtered, 30)
+watch([q, moduleFilter], () => setPage(1))
 
 function openCreate() {
   editing.value = null
@@ -74,7 +78,7 @@ function confirmDel() {
           <tr><th>Key</th><th>名称</th><th>类型</th><th>模块</th><th>必填</th><th>枚举值</th><th>说明</th><th>操作</th></tr>
         </thead>
         <tbody>
-          <tr v-for="row in rows" :key="row.id">
+          <tr v-for="row in paged" :key="row.id">
             <td class="mono">{{ row.key }}</td>
             <td>{{ row.name }}</td>
             <td><span class="tag tag-accent">{{ row.type }}</span></td>
@@ -90,6 +94,15 @@ function confirmDel() {
         </tbody>
       </table>
     </div>
+
+    <PaginationBar
+      :page="page"
+      :page-size="pageSize"
+      :total="total"
+      :page-count="pageCount"
+      @update:page="setPage"
+      @update:page-size="setPageSize"
+    />
 
     <ModalDialog v-if="showEdit" :title="editing ? '编辑字段' : '新建字段'" @close="showEdit=false">
       <div class="form-grid">
@@ -125,6 +138,6 @@ function confirmDel() {
 </template>
 
 <style scoped>
-.page { display:flex; flex-direction:column; gap:10px; }
-.table-wrap { overflow:auto; }
+.page { display:flex; flex-direction:column; gap:10px; min-height:100%; }
+.table-wrap { overflow:auto; flex:1; }
 </style>

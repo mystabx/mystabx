@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch as vueWatch } from 'vue'
 import { watchRows } from '@/mocks/seed'
 import type { WatchRow } from '@/shared/types/admin'
+import PaginationBar from '@/components/common/PaginationBar.vue'
+import { usePagination } from '@/shared/usePagination'
 
 const q = ref('')
 const filter = ref<'全部' | '观察' | '持仓' | '回测' | '仿真'>('全部')
@@ -15,7 +17,7 @@ const counts = computed(() => ({
   仿真: watchRows.filter((r) => r.status === '仿真').length,
 }))
 
-const rows = computed(() =>
+const filtered = computed(() =>
   watchRows.filter((r) => {
     if (filter.value !== '全部' && r.status !== filter.value) return false
     const s = q.value.trim().toLowerCase()
@@ -23,8 +25,10 @@ const rows = computed(() =>
     return r.symbol.toLowerCase().includes(s) || r.name.includes(s) || r.exchange.toLowerCase().includes(s)
   }),
 )
+const { page, pageSize, pageCount, total, paged, setPage, setPageSize } = usePagination(filtered, 30)
+vueWatch([q, filter], () => setPage(1))
 
-const selected = computed(() => rows.value.find((r) => r.id === selectedId.value) || rows.value[0] || null)
+const selected = computed(() => filtered.value.find((r) => r.id === selectedId.value) || filtered.value[0] || null)
 
 function select(row: WatchRow) {
   selectedId.value = row.id
@@ -92,7 +96,7 @@ const rules = computed(() => {
           </thead>
           <tbody>
             <tr
-              v-for="row in rows"
+              v-for="row in paged"
               :key="row.id"
               :class="{ active: selected?.id === row.id }"
               @click="select(row)"
@@ -112,8 +116,16 @@ const rules = computed(() => {
             </tr>
           </tbody>
         </table>
-        <div v-if="!rows.length" class="empty">无匹配合约</div>
+        <div v-if="!filtered.length" class="empty">无匹配合约</div>
       </div>
+      <PaginationBar
+        :page="page"
+        :page-size="pageSize"
+        :total="total"
+        :page-count="pageCount"
+        @update:page="setPage"
+        @update:page-size="setPageSize"
+      />
     </div>
 
     <aside class="detail card">

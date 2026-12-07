@@ -37,13 +37,10 @@ async function onSubmit() {
 <template>
   <div class="auth-page">
     <section class="brand-panel">
+      <header class="brand-top">
+        <img :src="brandWordmark" class="brand-wordmark" alt="mystabx" />
+      </header>
       <div class="brand-panel-inner">
-        <header class="brand-header">
-          <div class="brand-logo-row">
-            <img :src="brandWordmark" class="brand-wordmark" alt="mystabx" />
-          </div>
-        </header>
-
         <div class="hero-copy">
           <p class="eyebrow">期货量化交易平台</p>
           <h1>让行情<span class="gradient-text">看得清</span><br />让策略<span class="gradient-text">跑得稳</span></h1>

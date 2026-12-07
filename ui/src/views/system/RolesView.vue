@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useAdminStore } from '@/stores/admin'
 import type { Role } from '@/shared/types/admin'
 import ModalDialog from '@/components/common/ModalDialog.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import PaginationBar from '@/components/common/PaginationBar.vue'
+import { usePagination } from '@/shared/usePagination'
 
 const admin = useAdminStore()
 const q = ref('')
@@ -15,7 +17,7 @@ const form = reactive<Role>({
   id: '', code: '', name: '', scope: 'institution', description: '', permissionIds: [], menuIds: [], userIds: [],
 })
 
-const rows = computed(() =>
+const filtered = computed(() =>
   admin.roles.filter((r) => {
     if (scopeFilter.value !== '全部' && r.scope !== scopeFilter.value) return false
     const s = q.value.trim().toLowerCase()
@@ -23,6 +25,8 @@ const rows = computed(() =>
     return [r.code, r.name, r.description].join(' ').toLowerCase().includes(s)
   }),
 )
+const { page, pageSize, pageCount, total, paged, setPage, setPageSize } = usePagination(filtered, 30)
+watch([q, scopeFilter], () => setPage(1))
 
 function openCreate() {
   editing.value = null
@@ -77,7 +81,7 @@ function confirmDel() {
           <tr><th>角色码</th><th>名称</th><th>范围</th><th class="num">权限数</th><th class="num">菜单数</th><th class="num">用户数</th><th>说明</th><th>操作</th></tr>
         </thead>
         <tbody>
-          <tr v-for="row in rows" :key="row.id">
+          <tr v-for="row in paged" :key="row.id">
             <td class="mono">{{ row.code }} <span v-if="row.builtin" class="tag tag-gray">内置</span></td>
             <td>{{ row.name }}</td>
             <td><span class="tag" :class="row.scope==='solo'?'tag-accent':'tag-blue'">{{ row.scope }}</span></td>
@@ -93,6 +97,15 @@ function confirmDel() {
         </tbody>
       </table>
     </div>
+
+    <PaginationBar
+      :page="page"
+      :page-size="pageSize"
+      :total="total"
+      :page-count="pageCount"
+      @update:page="setPage"
+      @update:page-size="setPageSize"
+    />
 
     <ModalDialog v-if="showEdit" :title="editing ? '编辑角色' : '新建角色'" wide @close="showEdit=false">
       <div class="form-grid">
@@ -138,8 +151,8 @@ function confirmDel() {
 </template>
 
 <style scoped>
-.page { display:flex; flex-direction:column; gap:10px; }
-.table-wrap { overflow:auto; }
+.page { display:flex; flex-direction:column; gap:10px; min-height:100%; }
+.table-wrap { overflow:auto; flex:1; }
 .checks { display:grid; grid-template-columns:1fr 1fr; gap:8px; max-height:160px; overflow:auto; }
 .check { display:flex; gap:8px; align-items:flex-start; color:var(--text-2); font-size:12px; }
 </style>

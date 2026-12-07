@@ -69,8 +69,8 @@ onMounted(async () => {
   gap: 16px;
   padding: 16px 18px;
   border-radius: 12px;
-  background: linear-gradient(135deg, rgba(46, 92, 246, 0.1), rgba(20, 184, 166, 0.06));
-  border: 1px solid rgba(46, 92, 246, 0.14);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
 }
 .wd-brand {
   display: flex;
@@ -83,8 +83,8 @@ onMounted(async () => {
   height: 40px;
   border-radius: 10px;
   object-fit: contain;
-  background: #fff;
-  border: 1px solid rgba(46, 92, 246, 0.16);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
 }
 .wd-brand-copy {
   display: grid;
@@ -100,7 +100,7 @@ onMounted(async () => {
 .wd-brand-copy span,
 .wd-env-label,
 .muted {
-  color: #98a1b2;
+  color: var(--text-3);
   font-size: 12px;
 }
 .wd-env {
@@ -115,17 +115,18 @@ onMounted(async () => {
   height: 32px;
   padding: 0 12px;
   border-radius: 999px;
-  background: #fff;
-  border: 1px solid #e9edf4;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
   font-size: 13px;
   font-weight: 600;
+  color: var(--text-1);
 }
 .wd-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent);
 }
 .wd-grid {
   display: grid;
@@ -135,8 +136,9 @@ onMounted(async () => {
 .wd-card {
   padding: 16px;
   border-radius: 12px;
-  background: #fff;
-  border: 1px solid #e9edf4;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  color: var(--text-1);
 }
 .wd-card h3 {
   margin: 0 0 8px;
@@ -147,7 +149,7 @@ onMounted(async () => {
   margin: 0;
   font-size: 13px;
   line-height: 1.65;
-  color: #4b5563;
+  color: var(--text-2);
 }
 .wd-card ul {
   margin: 0;
@@ -163,23 +165,5 @@ onMounted(async () => {
     flex-direction: column;
     align-items: flex-start;
   }
-}
-:global([data-theme='dark']) .wd-top {
-  background: linear-gradient(135deg, rgba(46, 92, 246, 0.18), rgba(20, 184, 166, 0.08));
-  border-color: rgba(96, 165, 250, 0.2);
-}
-:global([data-theme='dark']) .wd-brand-icon {
-  background: #0f172a;
-  border-color: rgba(148, 163, 184, 0.2);
-}
-:global([data-theme='dark']) .wd-env-pill,
-:global([data-theme='dark']) .wd-card {
-  background: #111827;
-  border-color: rgba(148, 163, 184, 0.16);
-  color: #e2e8f0;
-}
-:global([data-theme='dark']) .wd-card p,
-:global([data-theme='dark']) .wd-card li {
-  color: #94a3b8;
 }
 </style>

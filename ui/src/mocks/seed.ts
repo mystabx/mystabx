@@ -37,6 +37,16 @@ export const users: SysUser[] = [
   { id: 'u3', username: 'trader', displayName: '交易员 周衡', email: 'zhouheng@example.com', status: 'active', roleIds: ['r3'], mode: 'institution', lastLoginAt: '2026-12-06 21:18:03' },
   { id: 'u4', username: 'risk', displayName: '风控 沈岚', email: 'shenlan@example.com', status: 'active', roleIds: ['r4'], mode: 'institution', lastLoginAt: '2026-12-07 09:41:27' },
   { id: 'u5', username: 'guest', displayName: '只读访客', email: 'guest@example.com', status: 'disabled', roleIds: ['r5'], mode: 'institution' },
+  { id: 'u6', username: 'ops', displayName: '运维 何舟', email: 'hezhou@example.com', status: 'active', roleIds: ['r4'], mode: 'institution', lastLoginAt: '2026-12-05 18:11:02' },
+  { id: 'u7', username: 'quant_a', displayName: '量化 陈启', email: 'chenqi@example.com', status: 'active', roleIds: ['r2'], mode: 'institution', lastLoginAt: '2026-12-07 08:22:19' },
+  { id: 'u8', username: 'quant_b', displayName: '量化 陆远', email: 'luyuan@example.com', status: 'active', roleIds: ['r2'], mode: 'institution', lastLoginAt: '2026-12-06 16:40:55' },
+  { id: 'u9', username: 'trader_b', displayName: '交易员 韩奕', email: 'hanyi@example.com', status: 'active', roleIds: ['r3'], mode: 'institution', lastLoginAt: '2026-12-07 10:05:33' },
+  { id: 'u10', username: 'trader_c', displayName: '交易员 许宁', email: 'xuning@example.com', status: 'disabled', roleIds: ['r3'], mode: 'institution' },
+  { id: 'u11', username: 'audit', displayName: '审计 纪岚', email: 'jilan@example.com', status: 'active', roleIds: ['r4'], mode: 'institution', lastLoginAt: '2026-12-04 12:18:47' },
+  { id: 'u12', username: 'viewer', displayName: '观察员 白露', email: 'bailu@example.com', status: 'active', roleIds: ['r5'], mode: 'institution', lastLoginAt: '2026-12-03 09:01:12' },
+  { id: 'u13', username: 'desk_a', displayName: '席位助理 宋柯', email: 'songke@example.com', status: 'active', roleIds: ['r5'], mode: 'institution', lastLoginAt: '2026-12-02 21:44:08' },
+  { id: 'u14', username: 'desk_b', displayName: '席位助理 梁舟', email: 'liangzhou@example.com', status: 'active', roleIds: ['r5'], mode: 'institution', lastLoginAt: '2026-12-01 15:27:36' },
+  { id: 'u15', username: 'temp', displayName: '临时账号', email: 'temp@example.com', status: 'disabled', roleIds: ['r5'], mode: 'institution' },
 ]
 
 export const roles: Role[] = [

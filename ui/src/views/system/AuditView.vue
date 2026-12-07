@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useAdminStore } from '@/stores/admin'
 import type { AuditLog } from '@/shared/types/admin'
 import ModalDialog from '@/components/common/ModalDialog.vue'
+import PaginationBar from '@/components/common/PaginationBar.vue'
+import { usePagination } from '@/shared/usePagination'
 
 const admin = useAdminStore()
 const q = ref('')
 const resultFilter = ref<'全部' | 'success' | 'denied' | 'error'>('全部')
 const detail = ref<AuditLog | null>(null)
 
-const rows = computed(() =>
+const filtered = computed(() =>
   admin.auditLogs.filter((a) => {
     if (resultFilter.value !== '全部' && a.result !== resultFilter.value) return false
     const s = q.value.trim().toLowerCase()
@@ -17,6 +19,8 @@ const rows = computed(() =>
     return [a.actor, a.action, a.target, a.traceId, a.detail].join(' ').toLowerCase().includes(s)
   }),
 )
+const { page, pageSize, pageCount, total, paged, setPage, setPageSize } = usePagination(filtered, 30)
+watch([q, resultFilter], () => setPage(1))
 
 function resultTag(r: AuditLog['result']) {
   if (r === 'success') return 'tag-green'
@@ -42,7 +46,7 @@ function resultTag(r: AuditLog['result']) {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in rows" :key="row.id">
+          <tr v-for="row in paged" :key="row.id">
             <td class="mono">{{ row.time }}</td>
             <td>{{ row.actor }}</td>
             <td class="mono">{{ row.action }}</td>
@@ -53,8 +57,17 @@ function resultTag(r: AuditLog['result']) {
           </tr>
         </tbody>
       </table>
-      <div v-if="!rows.length" class="empty">无匹配审计记录</div>
+      <div v-if="!filtered.length" class="empty">无匹配审计记录</div>
     </div>
+
+    <PaginationBar
+      :page="page"
+      :page-size="pageSize"
+      :total="total"
+      :page-count="pageCount"
+      @update:page="setPage"
+      @update:page-size="setPageSize"
+    />
 
     <ModalDialog v-if="detail" title="审计详情" @close="detail = null">
       <div class="detail-grid">
@@ -74,8 +87,8 @@ function resultTag(r: AuditLog['result']) {
 </template>
 
 <style scoped>
-.page { display:flex; flex-direction:column; gap:10px; }
-.table-wrap { overflow:auto; }
+.page { display:flex; flex-direction:column; gap:10px; min-height:100%; }
+.table-wrap { overflow:auto; flex:1; }
 .detail-grid { display:grid; gap:10px; }
 .detail-grid .k { display:block; color:var(--text-3); font-size:12px; margin-bottom:4px; }
 .detail-grid p { margin:0; color:var(--text-2); line-height:1.5; }

@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useAdminStore } from '@/stores/admin'
 import type { MenuNode } from '@/shared/types/admin'
 import ModalDialog from '@/components/common/ModalDialog.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import PaginationBar from '@/components/common/PaginationBar.vue'
+import { usePagination } from '@/shared/usePagination'
 
 const admin = useAdminStore()
 const q = ref('')
@@ -34,6 +36,8 @@ const flat = computed(() => {
   if (!s) return out
   return out.filter((m) => [m.title, m.path, m.permissionCode || ''].join(' ').toLowerCase().includes(s))
 })
+const { page, pageSize, pageCount, total, paged, setPage, setPageSize } = usePagination(flat, 30)
+watch(q, () => setPage(1))
 
 const parentOptions = computed(() => admin.menus.filter((m) => !m.parentId))
 
@@ -75,7 +79,7 @@ function confirmDel() {
           <tr><th>标题</th><th>路径</th><th>图标</th><th class="num">排序</th><th>可见</th><th>权限码</th><th>操作</th></tr>
         </thead>
         <tbody>
-          <tr v-for="row in flat" :key="row.id">
+          <tr v-for="row in paged" :key="row.id">
             <td>
               <span class="indent" :style="{ paddingLeft: row.depth * 18 + 'px' }">{{ row.depth ? '└ ' : '' }}{{ row.title }}</span>
             </td>
@@ -93,6 +97,15 @@ function confirmDel() {
         </tbody>
       </table>
     </div>
+
+    <PaginationBar
+      :page="page"
+      :page-size="pageSize"
+      :total="total"
+      :page-count="pageCount"
+      @update:page="setPage"
+      @update:page-size="setPageSize"
+    />
 
     <ModalDialog v-if="showEdit" :title="editing ? '编辑菜单' : '新建菜单'" @close="showEdit=false">
       <div class="form-grid">
@@ -122,6 +135,6 @@ function confirmDel() {
 </template>
 
 <style scoped>
-.page { display:flex; flex-direction:column; gap:10px; }
-.table-wrap { overflow:auto; }
+.page { display:flex; flex-direction:column; gap:10px; min-height:100%; }
+.table-wrap { overflow:auto; flex:1; }
 </style>

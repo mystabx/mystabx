@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
+const stub = () => import('@/views/futures/StubView.vue')
+
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
@@ -23,6 +25,15 @@ export const router = createRouter({
         { path: 'backtest', name: 'backtest', component: () => import('@/views/workbench/BacktestView.vue'), meta: { title: '历史回测', subtitle: '实验产物与报告浏览' } },
         { path: 'sim', name: 'sim', component: () => import('@/views/sim/SimView.vue'), meta: { title: '仿真交易', subtitle: 'SimNow / 本机 Gateway · Guardian 强制' } },
         { path: 'risk', name: 'risk', component: () => import('@/views/risk/RiskView.vue'), meta: { title: '风控预检', subtitle: '前端仅展示；Guardian 权威在 Runtime' } },
+
+        { path: 'instruments', name: 'instruments', component: stub, meta: { title: '合约列表', subtitle: '期货合约检索与自选（stub）' } },
+        { path: 'products', name: 'products', component: stub, meta: { title: '品种映射', subtitle: '品种代码 / 交易所 / 乘数（stub）' } },
+        { path: 'dominant', name: 'dominant', component: stub, meta: { title: '主力连续', subtitle: '主力合约与连续合约映射（stub）' } },
+        { path: 'basis', name: 'basis', component: stub, meta: { title: '基差监控', subtitle: '现货-期货基差观察（stub）' } },
+        { path: 'term-structure', name: 'term-structure', component: stub, meta: { title: '期限结构', subtitle: '近远月价差与曲线（stub）' } },
+        { path: 'account', name: 'account', component: stub, meta: { title: '资金账户', subtitle: '权益 / 可用 / 保证金占用（stub）' } },
+        { path: 'margin', name: 'margin', component: stub, meta: { title: '保证金率', subtitle: '品种保证金与风险度（stub）' } },
+
         { path: 'system/users', name: 'users', component: () => import('@/views/system/UsersView.vue'), meta: { title: '用户管理', subtitle: 'solo owner 与机构多用户' } },
         { path: 'system/roles', name: 'roles', component: () => import('@/views/system/RolesView.vue'), meta: { title: '角色管理', subtitle: '绑定权限与菜单 · 服务端强制' } },
         { path: 'system/permissions', name: 'permissions', component: () => import('@/views/system/PermissionsView.vue'), meta: { title: '权限管理', subtitle: '权限点码表' } },
