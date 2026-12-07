@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.2.0 |
+| 文档版本 | v0.2.1 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 仓库根 Xcode 工程已整理；模板壳可编译；Bridge/C++ 仅预留 |
+| 状态 | 仓库根 Xcode 工程已整理；AppIcon 已接入；模板壳可编译；Bridge/C++ 仅预留 |
 | 配套 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [仓库说明](../README.md) |
 
 ---
@@ -25,7 +25,7 @@ mystabx/                         # 仓库根
 ├── mystabx.xcodeproj/           # 在此打开（Xcode 27+ JSON project.xcproj）
 ├── Mystabx/                     # App target 源码（folder reference）
 │   ├── App/                     # Swift 入口与视图
-│   └── Resources/               # Assets.xcassets、xcdatamodeld
+│   └── Resources/               # Assets.xcassets（含 AppIcon）、xcdatamodeld
 ├── MystabxBridge/               # ObjC++ 薄桥预留（无 target membership）
 ├── CppCore/                     # C ABI / C++ 接入预留（无 target membership）
 ├── SharedOptional/              # UIKit/Catalyst 预留（无 target membership）
@@ -57,6 +57,8 @@ xcodebuild -scheme mystabx -configuration Debug -derivedDataPath DerivedData bui
 
 Targets：`mystabx`（App）· `mystabxTests` · `mystabxUITests`。Scheme：`mystabx`。
 
+`ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon`；图标源稿见根目录 `brand/mystabx-icon-app.jpg`（全出血派生 `brand/mystabx-icon-app-fullbleed.png`）。
+
 ---
 
 ## 4. 桥接规划（尚未落地）
@@ -85,6 +87,7 @@ Swift
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.2.1 | 2026-12-07 | 接入 macOS `AppIcon.appiconset`（由 `brand/` 蓝底白 M 全出血派生） |
 | v0.2.0 | 2026-12-07 | 整理用户新建工程：上移仓库根、`Mystabx/{App,Resources}`、Bridge/CppCore 预留；`mystabx.xcodeproj` |
 | v0.1.1 | 2026-12-07 | （历史）旧 AppKit 工程上移仓库根；随后代码树曾清空 |
 | v0.1.0 | 2026-12-07 | （历史）首版 AppKit 壳、ObjC++ 桥、catalog 冒烟 |
