@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.5.2 |
+| 文档版本 | v0.5.3 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束；登录已接入；登录后 Fincept 双层顶栏 + Dashboard（演示数据，无全局 ticker）；`gateway/` + CTP SDK 头文件已迁入（mock 骨架） |
 | 配套文档 | [产品设计](./product-design.md) · [macOS 客户端](./macos-client.md) · [客户端鉴权](./auth-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [Gateway README](../gateway/README.md) · [仓库说明](../README.md) |
@@ -288,7 +288,7 @@ docs/ brand/        # 不进编译 target
 
 ### 12.2 主壳导航（体验层）
 
-登录成功后进入 `ContentView` → `DashboardShellView`（Fincept 双层顶栏：中文工具栏 + 工作台…个人资料 模块导航，扩大点击热区；「工作台」含工作区标签 / 随窗自适应主网格 / 固定宽 Market Pulse，无中间滚动 ticker；其余模块占位；演示数据）。无标题栏与红绿灯仍由 `LoginWindowChrome` 保持。源码见 `Mystabx/App/Shell/`；细节 [macos-client.md §6](./macos-client.md)，能力映射 [product-design.md](./product-design.md) §5.3。
+登录成功后进入 `ContentView` → `DashboardShellView`（Fincept 双层顶栏：中文工具栏 + 工作台…个人资料；「工作台」3×3 自适应网格 + 固定宽可显隐 Market Pulse；其余模块占位；演示数据）。无标题栏与红绿灯仍由 `LoginWindowChrome` 保持。源码见 `Mystabx/App/Shell/`；细节 [macos-client.md §6](./macos-client.md)，能力映射 [product-design.md](./product-design.md) §5.3。
 
 **禁止进未来主壳菜单：** 用户 / 角色 / 菜单 ACL / 租户管理（与 R 铁律及「本机单操作者」一致）。
 
@@ -358,6 +358,7 @@ cmake --build build --target mystabx-gateway
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.5.3 | 2026-12-08 | §12.2 工作台 3×3 + Market Pulse 精修（PULSE/COMPACT） |
 | v0.5.2 | 2026-12-08 | §13 恢复 `gateway/` + `third_party/ctp` 骨架；启用说明见 gateway README |
 | v0.5.1 | 2026-12-08 | §12.2 顶栏热区加大；去掉中间 ticker；主网格随窗自适应；模块/工具栏中文化 |
 | v0.5.0 | 2026-12-08 | §12.2 登录后 Fincept 双层顶栏（工具栏 + 模块导航） |

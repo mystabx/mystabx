@@ -39,9 +39,12 @@ struct DashboardTile<Content: View>: View {
                 Rectangle().fill(palette.hairline).frame(height: 1)
             }
 
-            content()
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(10)
+            ScrollView {
+                content()
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .padding(10)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .background(palette.panel)
         .overlay(
@@ -153,7 +156,7 @@ struct RiskOnOffTile: View {
     private let score = DashboardDemoData.riskScore
 
     var body: some View {
-        DashboardTile(title: "Risk On / Off", subtitle: "情绪合成", palette: palette) {
+        DashboardTile(title: "风险偏好", subtitle: "Risk On / Off", palette: palette) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(String(format: "%.0f", score))
@@ -351,26 +354,19 @@ struct EconomicCalendarTile: View {
     }
 }
 
-// MARK: - FX / Commodities
+// MARK: - FX
 
-struct FXCommoditiesTile: View {
+struct FXTile: View {
     let palette: TerminalPalette
 
     var body: some View {
-        DashboardTile(title: "FX / 商品", subtitle: "跨资产", palette: palette) {
-            HStack(alignment: .top, spacing: 12) {
-                quoteList(title: "FX", rows: DashboardDemoData.fx)
-                Rectangle().fill(palette.hairline).frame(width: 1)
-                quoteList(title: "商品", rows: DashboardDemoData.commodities)
-            }
+        DashboardTile(title: "外汇", subtitle: "FX Majors", palette: palette) {
+            quoteList(rows: DashboardDemoData.fx)
         }
     }
 
-    private func quoteList(title: String, rows: [FXRow]) -> some View {
+    private func quoteList(rows: [FXRow]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(palette.secondaryText)
             ForEach(rows) { row in
                 HStack {
                     Text(row.pair)
@@ -388,6 +384,35 @@ struct FXCommoditiesTile: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: - Commodities
+
+struct CommoditiesTile: View {
+    let palette: TerminalPalette
+
+    var body: some View {
+        DashboardTile(title: "商品", subtitle: "Commodities", palette: palette) {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(DashboardDemoData.commodities) { row in
+                    HStack {
+                        Text(row.pair)
+                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                            .foregroundStyle(palette.primaryText)
+                        Spacer()
+                        Text(DashboardDemoData.price(row.last))
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(palette.secondaryText)
+                        Text(DashboardDemoData.pct(row.changePct))
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(palette.change(row.changePct))
+                            .frame(width: 52, alignment: .trailing)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 
@@ -411,10 +436,11 @@ struct DeskNoteTile: View {
 
 struct MarketPulseRail: View {
     let palette: TerminalPalette
+    var compact: Bool = false
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: compact ? 8 : 12) {
                 railHeader
                 riskBlock
                 breadthBlock
@@ -422,7 +448,8 @@ struct MarketPulseRail: View {
                 globalSnapshotBlock
                 marketHoursBlock
             }
-            .padding(10)
+            .padding(compact ? 8 : 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(palette.panel)
         .overlay(alignment: .leading) {
@@ -432,10 +459,12 @@ struct MarketPulseRail: View {
 
     private var railHeader: some View {
         HStack {
-            Text("MARKET PULSE")
-                .font(.system(size: 10, weight: .bold))
-                .tracking(0.9)
-                .foregroundStyle(palette.secondaryText)
+            Text("市场脉搏")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(palette.primaryText)
+            Text("PULSE")
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .foregroundStyle(palette.mutedText)
             Spacer()
             HStack(spacing: 4) {
                 Circle().fill(palette.live).frame(width: 6, height: 6)
@@ -447,22 +476,42 @@ struct MarketPulseRail: View {
     }
 
     private var riskBlock: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let score = DashboardDemoData.riskScore
+        return VStack(alignment: .leading, spacing: 8) {
             Text("风险偏好")
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(palette.mutedText)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(String(format: "%.1f", DashboardDemoData.riskScore))
+                Text(String(format: "%.0f", score))
                     .font(.system(size: 28, weight: .bold, design: .rounded))
-                    .foregroundStyle(palette.up)
+                    .foregroundStyle(score >= 50 ? palette.up : palette.down)
                 Text("/100")
                     .font(.system(size: 11))
                     .foregroundStyle(palette.mutedText)
+                Spacer()
+                Text(DashboardDemoData.riskLabel)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(score >= 50 ? palette.up : palette.down)
             }
-            Text(DashboardDemoData.riskLabel)
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(palette.up)
-            Text(String(format: "VIX 代理 %.1f", DashboardDemoData.vixProxy))
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(
+                            LinearGradient(
+                                colors: [palette.down, palette.accent, palette.up],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: 10, height: 10)
+                        .shadow(radius: 1)
+                        .offset(x: max(0, geo.size.width * score / 100 - 5))
+                }
+            }
+            .frame(height: 10)
+            Text(String(format: "VIX 代理 %.1f · 上涨 %d", DashboardDemoData.vixProxy, DashboardDemoData.advancing))
                 .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(palette.secondaryText)
         }
@@ -475,10 +524,31 @@ struct MarketPulseRail: View {
 
     private var breadthBlock: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("BREADTH")
+            Text("市场宽度")
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(palette.mutedText)
-            breadthBar
+            ForEach(DashboardDemoData.breadthBaskets) { basket in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(basket.name)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(palette.secondaryText)
+                        Spacer()
+                        Text("\(basket.advancing)/\(basket.total)")
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundStyle(palette.primaryText)
+                    }
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(palette.border.opacity(0.45))
+                            Capsule()
+                                .fill(palette.up)
+                                .frame(width: geo.size.width * Double(basket.advancing) / Double(max(basket.total, 1)))
+                        }
+                    }
+                    .frame(height: 6)
+                }
+            }
             HStack {
                 breadthLabel("\(DashboardDemoData.advancing) 涨", color: palette.up)
                 Spacer()
@@ -493,24 +563,6 @@ struct MarketPulseRail: View {
         .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 
-    private var breadthBar: some View {
-        let total = Double(DashboardDemoData.advancing + DashboardDemoData.declining + DashboardDemoData.unchanged)
-        return GeometryReader { geo in
-            HStack(spacing: 1) {
-                Rectangle()
-                    .fill(palette.up)
-                    .frame(width: geo.size.width * Double(DashboardDemoData.advancing) / total)
-                Rectangle()
-                    .fill(palette.secondaryText.opacity(0.45))
-                    .frame(width: geo.size.width * Double(DashboardDemoData.unchanged) / total)
-                Rectangle()
-                    .fill(palette.down)
-            }
-        }
-        .frame(height: 8)
-        .clipShape(Capsule())
-    }
-
     private func breadthLabel(_ text: String, color: Color) -> some View {
         Text(text)
             .font(.system(size: 10, weight: .semibold))
@@ -519,14 +571,18 @@ struct MarketPulseRail: View {
 
     private var advDecBlock: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("涨跌")
+            Text("涨跌榜")
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(palette.mutedText)
-            ForEach(DashboardDemoData.gainers.prefix(3)) { row in
+            ForEach(DashboardDemoData.gainers.prefix(4)) { row in
                 HStack {
                     Text(row.symbol)
                         .font(.system(size: 10, weight: .semibold, design: .monospaced))
                         .foregroundStyle(palette.primaryText)
+                    Text(row.volume)
+                        .font(.system(size: 9))
+                        .foregroundStyle(palette.mutedText)
+                        .lineLimit(1)
                     Spacer()
                     Text(DashboardDemoData.pct(row.changePct))
                         .font(.system(size: 10, weight: .semibold, design: .monospaced))
@@ -534,11 +590,15 @@ struct MarketPulseRail: View {
                 }
             }
             Divider().overlay(palette.hairline)
-            ForEach(DashboardDemoData.losers.prefix(3)) { row in
+            ForEach(DashboardDemoData.losers.prefix(4)) { row in
                 HStack {
                     Text(row.symbol)
                         .font(.system(size: 10, weight: .semibold, design: .monospaced))
                         .foregroundStyle(palette.primaryText)
+                    Text(row.volume)
+                        .font(.system(size: 9))
+                        .foregroundStyle(palette.mutedText)
+                        .lineLimit(1)
                     Spacer()
                     Text(DashboardDemoData.pct(row.changePct))
                         .font(.system(size: 10, weight: .semibold, design: .monospaced))
@@ -554,7 +614,7 @@ struct MarketPulseRail: View {
 
     private var globalSnapshotBlock: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("GLOBAL SNAPSHOT")
+            Text("全球快照")
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(palette.mutedText)
             ForEach(DashboardDemoData.globalSnapshot) { row in
@@ -587,7 +647,7 @@ struct MarketPulseRail: View {
 
     private var marketHoursBlock: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("MARKET HOURS")
+            Text("交易时段")
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(palette.mutedText)
             ForEach(DashboardDemoData.sessions) { session in

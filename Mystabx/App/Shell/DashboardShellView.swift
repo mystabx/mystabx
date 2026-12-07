@@ -17,10 +17,14 @@ struct DashboardShellView: View {
     @State private var searchText: String = ""
     @State private var showCommandPalette = false
     @State private var showChatPlaceholder = false
+    /// Fincept PULSE session toggle — hide rail to give the grid full width.
+    @State private var showMarketPulse = true
+    @State private var compactTiles = false
 
     private var palette: TerminalPalette { TerminalPalette(isDark: theme.mode == .dark) }
     private let workspaceTabs = ["工作台", "默认台", "夜盘盯盘"]
     private let menuTitles = ["文件", "导航", "视图", "帮助"]
+    private let marketPulseWidth: CGFloat = 268
 
     var body: some View {
         VStack(spacing: 0) {
@@ -352,11 +356,19 @@ struct DashboardShellView: View {
                         }
                 }
                 .buttonStyle(.plain)
+                .contentShape(Rectangle())
             }
-            Spacer()
-            Text("演示数据 · 未接 CTP")
+            Spacer(minLength: 8)
+            workspaceChip(title: "COMPACT", active: compactTiles) {
+                compactTiles.toggle()
+            }
+            workspaceChip(title: "PULSE", active: showMarketPulse) {
+                showMarketPulse.toggle()
+            }
+            Text("演示 · 未接 CTP")
                 .font(.system(size: 10))
                 .foregroundStyle(palette.mutedText)
+                .padding(.leading, 8)
                 .padding(.trailing, 12)
         }
         .background(palette.panel)
@@ -365,72 +377,97 @@ struct DashboardShellView: View {
         }
     }
 
+    private func workspaceChip(title: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                .foregroundStyle(active ? Color.black : palette.secondaryText)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(active ? palette.accent : Color.clear)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 3)
+                        .stroke(active ? palette.accent : palette.border, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 3))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 6)
+    }
+
     // MARK: - Main board
 
     private var mainBoard: some View {
-        HStack(spacing: 0) {
-            Group {
-                if module == .dashboard {
-                    adaptiveWidgetBoard
-                } else {
-                    ScrollView {
-                        placeholderModule
-                            .padding(10)
+        GeometryReader { geo in
+            let pulseVisible = module == .dashboard && showMarketPulse && geo.size.width >= 980
+            let gap: CGFloat = 0
+            HStack(spacing: gap) {
+                Group {
+                    if module == .dashboard {
+                        adaptiveWidgetBoard(availableWidth: pulseVisible ? geo.size.width - marketPulseWidth : geo.size.width)
+                    } else {
+                        ScrollView {
+                            placeholderModule
+                                .padding(10)
+                        }
                     }
                 }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            if module == .dashboard {
-                MarketPulseRail(palette: palette)
-                    .frame(width: 248)
-                    .frame(maxHeight: .infinity)
+                if pulseVisible {
+                    MarketPulseRail(palette: palette, compact: compactTiles)
+                        .frame(width: marketPulseWidth)
+                        .frame(maxHeight: .infinity)
+                }
             }
         }
     }
 
-    /// Fills the left pane: scales row heights with the window; reflows columns when narrow.
-    private var adaptiveWidgetBoard: some View {
+    /// Fincept-style 3×3 board: scales row heights with the window; reflows when narrow.
+    private func adaptiveWidgetBoard(availableWidth: CGFloat) -> some View {
         GeometryReader { geo in
-            let inset: CGFloat = 10
-            let gap: CGFloat = 10
-            let width = max(0, geo.size.width - inset * 2)
+            let inset: CGFloat = compactTiles ? 6 : 10
+            let gap: CGFloat = compactTiles ? 6 : 10
+            let width = max(0, min(availableWidth, geo.size.width) - inset * 2)
             let height = max(0, geo.size.height - inset * 2)
             let columns = widgetColumnCount(for: width)
+            let tileCount = 9
 
             Group {
                 if columns == 1 {
                     ScrollView {
                         VStack(spacing: gap) {
-                            widgetCell(0).frame(maxWidth: .infinity).frame(minHeight: 180)
-                            widgetCell(1).frame(maxWidth: .infinity).frame(minHeight: 180)
-                            widgetCell(2).frame(maxWidth: .infinity).frame(minHeight: 180)
-                            widgetCell(3).frame(maxWidth: .infinity).frame(minHeight: 180)
-                            widgetCell(4).frame(maxWidth: .infinity).frame(minHeight: 180)
-                            widgetCell(5).frame(maxWidth: .infinity).frame(minHeight: 180)
-                            widgetCell(6).frame(maxWidth: .infinity).frame(minHeight: 180)
-                            widgetCell(7).frame(maxWidth: .infinity).frame(minHeight: 180)
+                            ForEach(0..<tileCount, id: \.self) { index in
+                                widgetCell(index)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(minHeight: compactTiles ? 150 : 180)
+                            }
                         }
                         .padding(inset)
                         .frame(maxWidth: .infinity)
                     }
                 } else if columns == 2 {
-                    let rowHeight = max(120, (height - gap * 3) / 4)
+                    let rows = 5 // 2+2+2+2+1
+                    let rowHeight = max(110, (height - gap * CGFloat(rows - 1)) / CGFloat(rows))
                     VStack(spacing: gap) {
                         widgetRow([0, 1], gap: gap, height: rowHeight)
                         widgetRow([2, 3], gap: gap, height: rowHeight)
                         widgetRow([4, 5], gap: gap, height: rowHeight)
                         widgetRow([6, 7], gap: gap, height: rowHeight)
+                        widgetRow([8], gap: gap, height: rowHeight)
                     }
                     .padding(inset)
                     .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                 } else {
-                    // Wide Fincept layout: 3 / 2 / 3 — row heights share leftover space (incl. removed ticker).
-                    let rowHeight = max(120, (height - gap * 2) / 3)
+                    // Wide Fincept 3×3 — top row slightly taller.
+                    let top = max(130, height * 0.36)
+                    let mid = max(120, height * 0.32)
+                    let bottom = max(120, height - top - mid - gap * 2)
                     VStack(spacing: gap) {
-                        widgetRow([0, 1, 2], gap: gap, height: rowHeight)
-                        widgetRow([3, 4], gap: gap, height: rowHeight)
-                        widgetRow([5, 6, 7], gap: gap, height: rowHeight)
+                        widgetRow([0, 1, 2], gap: gap, height: top)
+                        widgetRow([3, 4, 5], gap: gap, height: mid)
+                        widgetRow([6, 7, 8], gap: gap, height: bottom)
                     }
                     .padding(inset)
                     .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
@@ -440,8 +477,8 @@ struct DashboardShellView: View {
     }
 
     private func widgetColumnCount(for width: CGFloat) -> Int {
-        if width >= 960 { return 3 }
-        if width >= 640 { return 2 }
+        if width >= 900 { return 3 }
+        if width >= 620 { return 2 }
         return 1
     }
 
@@ -465,7 +502,8 @@ struct DashboardShellView: View {
         case 3: MoversTile(palette: palette)
         case 4: NewsTile(palette: palette)
         case 5: EconomicCalendarTile(palette: palette)
-        case 6: FXCommoditiesTile(palette: palette)
+        case 6: FXTile(palette: palette)
+        case 7: CommoditiesTile(palette: palette)
         default: DeskNoteTile(palette: palette)
         }
     }

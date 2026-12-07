@@ -106,6 +106,13 @@ struct MarketSession: Identifiable, Hashable {
     var isOpen: Bool
 }
 
+struct BreadthBasket: Identifiable, Hashable {
+    var id: String { name }
+    var name: String
+    var advancing: Int
+    var total: Int
+}
+
 enum DashboardDemoData {
     static let ticker: [QuoteTick] = [
         .init(symbol: "IF2603", name: "沪深300", last: 4128.6, changePct: 0.42),
@@ -203,12 +210,19 @@ enum DashboardDemoData {
     · 数据均为演示行情，未接 CTP。
     """
 
+    static let breadthBaskets: [BreadthBasket] = [
+        .init(name: "股指主力", advancing: 5, total: 8),
+        .init(name: "商品板块", advancing: 8, total: 12),
+        .init(name: "全球指数", advancing: 3, total: 6),
+    ]
+
     static let globalSnapshot: [QuoteTick] = [
-        .init(symbol: "SPX", name: "S&P 500", last: 5984.2, changePct: 0.62),
-        .init(symbol: "NDX", name: "Nasdaq 100", last: 21148, changePct: 0.88),
-        .init(symbol: "N225", name: "日经 225", last: 39120, changePct: -0.14),
-        .init(symbol: "HSI", name: "恒生", last: 19842, changePct: -0.46),
-        .init(symbol: "VIX", name: "VIX", last: 14.82, changePct: -3.10),
+        .init(symbol: "VIX", name: "波动率", last: 14.82, changePct: -3.10),
+        .init(symbol: "US10Y", name: "美债10Y", last: 4.32, changePct: 0.09),
+        .init(symbol: "DXY", name: "美元指数", last: 104.2, changePct: 0.14),
+        .init(symbol: "XAU", name: "黄金", last: 2742.8, changePct: 0.22),
+        .init(symbol: "Brent", name: "布伦特", last: 74.12, changePct: -0.48),
+        .init(symbol: "BTC", name: "比特币", last: 97840, changePct: 1.12),
     ]
 
     static let sessions: [MarketSession] = [

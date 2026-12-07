@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.8.2 |
+| 文档版本 | v0.8.3 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
 | 状态 | 登录/主页均无栏；Fincept 双层顶栏 + Dashboard 演示台（无全局 ticker）；Assets：全出血 AppIcon + AccentColor + Wordmark；本地鉴权；Bridge/C++ 仅预留 |
 | 配套 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [客户端鉴权](./auth-client.md) · [仓库说明](../README.md) |
@@ -101,9 +101,9 @@ Swift
 |---|---|
 | 工具栏（第 1 层） | 文件 / 导航 / 视图 / 帮助 · 搜索 ⌘K · 品牌 mystabx TERMINAL · LIVE · 拖入合约提示 · UTC 时间 · ENTERPRISE · 聊天 · 退出；左侧留空避让无栏红绿灯；菜单项加大 padding + `contentShape` 热区，行高固定并 `clipped` 防与下层抢点 |
 | 模块导航（第 2 层） | 工作台 · 行情 · 加密 · 股指 · 组合 · 资讯 · AI对话 · 回测 · 策略 · 节点 · 代码 · 量化实验室 · QuantLib · 设置 · 个人资料；选中态填充 Accent；切换内容区；加大 padding / `contentShape` / 固定行高 |
-| 工作区标签 | 仅「工作台」：工作台 / 默认台 / 夜盘盯盘（模块导航正下方；已移除中间滚动 ticker） |
-| 主网格 | 「工作台」：指数表、板块热力、Risk On/Off、涨跌榜、新闻、经济日历、FX/商品、Desk Note；随主窗可用区缩放行高，窄窗重排为 2 列 / 单列滚动；填满去掉 ticker 后的空间 |
-| 右侧栏 | 仅「工作台」：Market Pulse 固定宽 248 |
+| 工作区标签 | 仅「工作台」：工作台 / 默认台 / 夜盘盯盘；右侧 **COMPACT** / **PULSE** 会话开关（对齐 Fincept） |
+| 主网格 | 「工作台」Fincept 式 **3×3**：指数表 · 板块热力 · 风险偏好 / 涨跌榜 · 新闻 · 经济日历 / 外汇 · 商品 · Desk Note；行高随窗按比例缩放，窄窗重排 2 列 / 单列滚动；瓷砖内可滚 |
+| 右侧栏 | Market Pulse 固定宽 268：风险偏好条 · 多篮子市场宽度 · 涨跌榜 · 全球快照 · 交易时段；PULSE 可隐藏；宽 < 980 自动收起给网格 |
 | 底栏 | ONLINE / DEMO FEED / 当前 tab / lat / READY |
 
 源码：`Mystabx/App/Shell/`（`DashboardShellView`、`DashboardWidgets`、`DashboardDemoData`、`TerminalPalette`）。当前为**演示数据**，未接 CTP。非 DASHBOARD 模块为占位页。
@@ -126,6 +126,7 @@ Swift
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.8.3 | 2026-12-08 | P1 工作台：3×3 网格对齐 Fincept Dashboard；Market Pulse 精修 + PULSE/COMPACT；强化随窗自适应 |
 | v0.8.2 | 2026-12-08 | AppIcon 全套改 RGBA + 显式 CFBundleIconName/File；避免无 Assets.car 的旧构建让 Dock 显示占位图标 |
 | v0.8.1 | 2026-12-08 | 加大文件/导航与模块导航点击热区；删除中间滚动 ticker；主网格随窗自适应填满；模块与工具栏菜单中文化（股指等期货语境） |
 | v0.8.0 | 2026-12-08 | 登录后顶栏按 Fincept 截图改为双层（工具栏 + DASHBOARD…PROFILE 模块导航）；橙强调→Accent |
