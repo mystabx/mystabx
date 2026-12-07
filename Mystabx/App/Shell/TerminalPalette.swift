@@ -59,10 +59,8 @@ struct TerminalPalette {
             : Color(red: 148 / 255, green: 163 / 255, blue: 184 / 255)
     }
 
-    /// Brand accent (mystabx blue, not purple).
-    var accent: Color {
-        Color(red: 37 / 255, green: 99 / 255, blue: 235 / 255)
-    }
+    /// Brand accent from Assets `AccentColor` (AppIcon blue family).
+    var accent: Color { Color.accentColor }
 
     var accentSoft: Color { accent.opacity(isDark ? 0.18 : 0.12) }
 

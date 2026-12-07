@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.7.0 |
+| 文档版本 | v0.7.1 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 登录/主页均无栏；**登录后 Fincept 式工作台首页**（演示数据）；主题切换 + 透明字标；本地鉴权；AppIcon；Bridge/C++ 仅预留 |
+| 状态 | 登录/主页均无栏；Fincept 式工作台；Assets：全出血 AppIcon + AccentColor + Wordmark 深浅切换；本地鉴权；Bridge/C++ 仅预留 |
 | 配套 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [客户端鉴权](./auth-client.md) · [仓库说明](../README.md) |
 
 ---
@@ -58,7 +58,13 @@ xcodebuild -scheme mystabx -configuration Debug -derivedDataPath DerivedData bui
 
 Targets：`mystabx`（App）· `mystabxTests` · `mystabxUITests`。Scheme：`mystabx`。
 
-`ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon`；图标源稿见根目录 `brand/mystabx-icon-app.jpg`（全出血派生 `brand/mystabx-icon-app-fullbleed.png`）。
+`ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon`。Assets 要素：
+
+| Asset | 说明 |
+|---|---|
+| `AppIcon` | 各尺寸同源：`brand/mystabx-icon-app-fullbleed.png`（蓝底白 M **全出血**，已去设计稿圆角白框） |
+| `AccentColor` | 品牌蓝（对齐 AppIcon 底板）；工作台强调色用 `Color.accentColor` |
+| `WordmarkLight` / `WordmarkDark` | 透明字标；顶栏/登录随深浅主题切换 |
 
 ---
 
@@ -120,6 +126,7 @@ Swift
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.7.1 | 2026-12-07 | AppIcon 全出血重导出（去圆角白框）；AccentColor 写入并贯穿终端强调色 |
 | v0.7.0 | 2026-12-07 | 登录后落地 Fincept 式工作台首页（演示数据）；恢复 `App/Shell/` |
 | v0.6.0 | 2026-12-07 | 登录后清空为空白画布；移除 Shell；暂停 Fincept 顶栏改造 |
 | v0.5.0 | 2026-12-07 | （未合入主线意图）顶栏 Fincept / 工作台占位草案，已撤回 |
