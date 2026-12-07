@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.8.5 |
+| 文档版本 | v0.8.6 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 登录/主页均无栏；Fincept 终端壳（深炭/海军底、低饱和橙选中、软红绿涨跌、方角热区）+ 工作台 3×3 + 行情多面板；Assets：AppIcon + AccentColor + Wordmark；本地鉴权；Bridge/C++ 仅预留 |
+| 状态 | 登录/主页均无栏；Fincept 终端壳（深炭/海军底、低饱和橙选中、软红绿涨跌、方角热区）+ 工作台 3×3 + 行情多面板（NAME/LAST/CHG…）；Assets：AppIcon + AccentColor + Wordmark；本地鉴权；Bridge/C++ 仅预留 |
 | 配套 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [客户端鉴权](./auth-client.md) · [仓库说明](../README.md) |
 
 ---
@@ -103,7 +103,7 @@ Swift
 | 模块导航（第 2 层） | 工作台…个人资料：整行均分铺满、方角块、软橙底+底边选中条、hover 高亮、等宽字重、加大热区 |
 | 工作区标签 | 仅「工作台」：COMPACT / PULSE 方角开关（软橙选中） |
 | 主网格 | 「工作台」**3×3** 炭色标题条 + 左侧细橙条；随窗自适应 |
-| 行情 | `MarketsBoardView`：指数/外汇/商品/涨跌多面板 + 选中看图占位（宽屏左右、窄屏上下） |
+| 行情 | `MarketsBoardView`：指数/外汇/商品/涨跌多面板（NAME·LAST·CHG·CHG%·HIGH·LOW）+ 筛选 + 选中看图占位（宽屏左右、窄屏上下） |
 | 右侧栏 | Market Pulse 固定 268；宽 < 980 或关 PULSE 时收起 |
 | 底栏 | ONLINE / DEMO FEED / tab / lat / READY |
 
@@ -127,6 +127,7 @@ Swift
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.8.6 | 2026-12-08 | P2 行情收口：Fincept 列（NAME/LAST/CHG/CHG%/HIGH/LOW）+ 面板筛选真过滤 |
 | v0.8.5 | 2026-12-08 | 配色降刺眼：深炭/海军底、橙饱和与面积下调（卡片头细条）、涨跌红绿降饱和；模块导航整行均分铺满；保留终端风与热区 |
 | v0.8.4 | 2026-12-08 | Fincept 深黑/橙/方角壳层；模块导航热区美化；P2 行情多面板 + 选中看图占位 |
 | v0.8.3 | 2026-12-08 | P1 工作台：3×3 网格对齐 Fincept Dashboard；Market Pulse 精修 + PULSE/COMPACT；强化随窗自适应 |

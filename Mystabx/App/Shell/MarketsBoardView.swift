@@ -2,7 +2,7 @@
 //  MarketsBoardView.swift
 //  mystabx
 //
-//  P2 行情：Fincept-style multi-panel quotes + selected chart placeholder.
+//  P2 行情：Fincept Markets — multi-panel quotes + selected chart placeholder.
 //
 
 import SwiftUI
@@ -11,15 +11,20 @@ struct MarketsBoardView: View {
     let palette: TerminalPalette
 
     @State private var selected: QuoteTick?
-    @State private var panelFilter: MarketsPanel = .indices
+    @State private var panelFilter: MarketsPanel = .all
 
-    private var panels: [(MarketsPanel, [QuoteTick])] {
+    private var allPanels: [(MarketsPanel, [QuoteTick])] {
         [
             (.indices, DashboardDemoData.indices),
             (.fx, DashboardDemoData.fx.map { QuoteTick(symbol: $0.pair, name: "FX", last: $0.last, changePct: $0.changePct) }),
             (.commodities, DashboardDemoData.commodities.map { QuoteTick(symbol: $0.pair, name: "商品", last: $0.last, changePct: $0.changePct) }),
             (.movers, DashboardDemoData.gainers.map { QuoteTick(symbol: $0.symbol, name: $0.name, last: 0, changePct: $0.changePct) }),
         ]
+    }
+
+    private var visiblePanels: [(MarketsPanel, [QuoteTick])] {
+        if panelFilter == .all { return allPanels }
+        return allPanels.filter { $0.0 == panelFilter }
     }
 
     var body: some View {
@@ -59,7 +64,8 @@ struct MarketsBoardView: View {
             filterStrip
             GeometryReader { geo in
                 let gap: CGFloat = 8
-                let cols = geo.size.width >= 720 ? 2 : 1
+                let panels = visiblePanels
+                let cols = (panelFilter == .all && geo.size.width >= 720) ? 2 : 1
                 let rows = Int(ceil(Double(panels.count) / Double(cols)))
                 let cellH = max(160, (geo.size.height - gap * CGFloat(max(rows - 1, 0)) - 16) / CGFloat(max(rows, 1)))
 
@@ -69,7 +75,7 @@ struct MarketsBoardView: View {
                             ForEach(panels, id: \.0) { panel, rows in
                                 quotePanel(title: panel.title, rows: rows)
                                     .frame(maxWidth: .infinity)
-                                    .frame(minHeight: 180)
+                                    .frame(minHeight: panelFilter == .all ? 180 : max(220, geo.size.height - 24))
                             }
                         }
                         .padding(8)
@@ -138,8 +144,7 @@ struct MarketsBoardView: View {
     }
 
     private func quotePanel(title: String, rows: [QuoteTick]) -> some View {
-        let filtered = panelFilter == .all || title == panelFilter.title
-        return VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Rectangle()
                     .fill(palette.accent)
@@ -159,6 +164,8 @@ struct MarketsBoardView: View {
                 Rectangle().fill(palette.hairline).frame(height: 1)
             }
 
+            columnHeader
+
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(rows) { row in
@@ -166,28 +173,58 @@ struct MarketsBoardView: View {
                         Button {
                             selected = row
                         } label: {
-                            HStack(spacing: 8) {
-                                Text(row.symbol)
-                                    .font(.system(size: 11, weight: .bold, design: .monospaced))
-                                    .foregroundStyle(palette.primaryText)
-                                    .frame(width: 72, alignment: .leading)
+                            HStack(spacing: 6) {
                                 Text(row.name)
-                                    .font(.system(size: 11, design: .monospaced))
-                                    .foregroundStyle(palette.secondaryText)
+                                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                                    .foregroundStyle(palette.primaryText)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .lineLimit(1)
+                                    .help("\(row.name) · \(row.symbol)")
                                 if row.last > 0 {
                                     Text(DashboardDemoData.price(row.last))
                                         .font(.system(size: 11, design: .monospaced))
-                                        .foregroundStyle(palette.primaryText)
+                                        .foregroundStyle(palette.accent)
+                                        .frame(width: 72, alignment: .trailing)
+                                    Text(signed(row.changeAbs))
+                                        .font(.system(size: 11, design: .monospaced))
+                                        .foregroundStyle(palette.change(row.changePct))
+                                        .frame(width: 58, alignment: .trailing)
+                                } else {
+                                    Text("—")
+                                        .font(.system(size: 11, design: .monospaced))
+                                        .foregroundStyle(palette.mutedText)
+                                        .frame(width: 72, alignment: .trailing)
+                                    Text("—")
+                                        .font(.system(size: 11, design: .monospaced))
+                                        .foregroundStyle(palette.mutedText)
+                                        .frame(width: 58, alignment: .trailing)
                                 }
                                 Text(DashboardDemoData.pct(row.changePct))
                                     .font(.system(size: 11, weight: .bold, design: .monospaced))
                                     .foregroundStyle(palette.change(row.changePct))
-                                    .frame(width: 64, alignment: .trailing)
+                                    .frame(width: 58, alignment: .trailing)
+                                if row.last > 0 {
+                                    Text(DashboardDemoData.price(row.high))
+                                        .font(.system(size: 10, design: .monospaced))
+                                        .foregroundStyle(palette.secondaryText)
+                                        .frame(width: 64, alignment: .trailing)
+                                    Text(DashboardDemoData.price(row.low))
+                                        .font(.system(size: 10, design: .monospaced))
+                                        .foregroundStyle(palette.secondaryText)
+                                        .frame(width: 64, alignment: .trailing)
+                                } else {
+                                    Text("—")
+                                        .font(.system(size: 10, design: .monospaced))
+                                        .foregroundStyle(palette.mutedText)
+                                        .frame(width: 64, alignment: .trailing)
+                                    Text("—")
+                                        .font(.system(size: 10, design: .monospaced))
+                                        .foregroundStyle(palette.mutedText)
+                                        .frame(width: 64, alignment: .trailing)
+                                }
                             }
                             .padding(.horizontal, 10)
-                            .padding(.vertical, 8)
+                            .padding(.vertical, 7)
                             .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                             .background(isSel ? palette.accentSoft : Color.clear)
                             .overlay(alignment: .leading) {
@@ -202,10 +239,29 @@ struct MarketsBoardView: View {
                     }
                 }
             }
-            .opacity(filtered ? 1 : 0.45)
         }
         .background(palette.panel)
         .overlay(Rectangle().stroke(palette.border, lineWidth: 1))
+    }
+
+    private var columnHeader: some View {
+        HStack(spacing: 6) {
+            Text("NAME")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text("LAST").frame(width: 72, alignment: .trailing)
+            Text("CHG").frame(width: 58, alignment: .trailing)
+            Text("CHG%").frame(width: 58, alignment: .trailing)
+            Text("HIGH").frame(width: 64, alignment: .trailing)
+            Text("LOW").frame(width: 64, alignment: .trailing)
+        }
+        .font(.system(size: 9, weight: .bold, design: .monospaced))
+        .foregroundStyle(palette.mutedText)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(palette.canvas.opacity(0.55))
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(palette.hairline).frame(height: 1)
+        }
     }
 
     private var chartPane: some View {
@@ -255,7 +311,14 @@ struct MarketsBoardView: View {
                             .foregroundStyle(palette.change(tick.changePct))
                     }
 
-                    // Sparkline placeholder (demo path).
+                    if tick.last > 0 {
+                        HStack(spacing: 16) {
+                            meta("HIGH", DashboardDemoData.price(tick.high))
+                            meta("LOW", DashboardDemoData.price(tick.low))
+                            meta("CHG", signed(tick.changeAbs))
+                        }
+                    }
+
                     DemoSparkline(values: DemoSparkline.demoSeries(seed: tick.symbol), up: tick.changePct >= 0, palette: palette)
                         .frame(maxWidth: .infinity)
                         .frame(height: 160)
@@ -282,6 +345,24 @@ struct MarketsBoardView: View {
         .overlay(alignment: .leading) {
             Rectangle().fill(palette.border).frame(width: 1)
         }
+    }
+
+    private func meta(_ label: String, _ value: String) -> some View {
+        HStack(spacing: 6) {
+            Text(label)
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .foregroundStyle(palette.mutedText)
+            Text(value)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(palette.secondaryText)
+        }
+    }
+
+    private func signed(_ value: Double) -> String {
+        let abs = DashboardDemoData.price(Swift.abs(value))
+        if value > 0 { return "+\(abs)" }
+        if value < 0 { return "-\(abs)" }
+        return abs
     }
 }
 
@@ -325,7 +406,6 @@ private struct DemoSparkline: View {
             }
             .stroke(up ? palette.up : palette.down, lineWidth: 1.5)
 
-            // Grid
             Path { path in
                 for i in 1..<4 {
                     let y = geo.size.height * CGFloat(i) / 4

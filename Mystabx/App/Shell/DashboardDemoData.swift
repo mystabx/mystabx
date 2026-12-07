@@ -57,6 +57,13 @@ struct QuoteTick: Identifiable, Hashable {
     var name: String
     var last: Double
     var changePct: Double
+
+    /// Demo-derived absolute change (Fincept CHG column).
+    var changeAbs: Double { last * changePct / 100.0 }
+
+    /// Demo day high / low placeholders (no live feed).
+    var high: Double { last * (1 + max(abs(changePct), 0.15) / 100.0 * 0.7) }
+    var low: Double { last * (1 - max(abs(changePct), 0.15) / 100.0 * 0.85) }
 }
 
 struct HeatCell: Identifiable, Hashable {
