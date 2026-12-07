@@ -3,7 +3,7 @@
 | 项 | 内容 |
 |---|---|
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 对照文档 | 产品 / 架构 **v0.4.6** · macOS 客户端 **v0.4.0** · 鉴权 **v0.1.3** · 数据库 **v0.5.0（schema rev5）** · 审计 v0.2.1 · CTP 异步 v0.2.1 · CLI11 v0.2.1 |
+| 对照文档 | 产品 / 架构 **v0.4.8** · macOS 客户端 **v0.6.0** · 鉴权 **v0.1.5** · 数据库 **v0.5.0（schema rev5）** · 审计 v0.2.1 · CTP 异步 v0.2.1 · CLI11 v0.2.1 |
 | 对照代码 | `/Users/x/Documents/mystabx` |
 
 仓库处于 **Phase 0**：业务 C++ 树已清空；Mac 客户端以用户新建的 Xcode 工程为起点，已整理到仓库根并可编译；Bridge/C++ 与业务 UI 均未落地。
@@ -17,7 +17,7 @@
 | 仓库根 Xcode | `mystabx.xcodeproj`（scheme `mystabx`）；`xcodebuild` Debug 可过 |
 | App 目录 | `Mystabx/App` + `Mystabx/Resources`；Groups 与磁盘一致 |
 | 登录墙 | SwiftUI `LoginView` + 本地 HMAC 鉴权 |
-| 主壳菜单 | `MainShellView` 侧栏对照 product §5.3；各路由占位页 |
+| 登录后主壳 | 空白 `ContentView`（无菜单 / 顶栏 / 占位）；Fincept / 侧栏壳暂停 |
 | 桥接预留 | `MystabxBridge/` · `CppCore/` · `SharedOptional/` 在磁盘与工程 Groups 中；**无** target membership |
 | 测试目录 | `mystabxTests/` · `mystabxUITests/` |
 | 文档 / 品牌隔离 | `docs/` · `brand/` 不进编译 target |
@@ -64,7 +64,9 @@
 
 | 日期 | 说明 |
 |---|---|
-| 2026-12-07 | 对照升至产品/架构 v0.4.6 · 客户端 v0.4.0：主壳侧栏菜单 + 占位页 |
+| 2026-12-07 | 对照升至产品/架构 v0.4.8 · 客户端 v0.6.0 · 鉴权 v0.1.5：登录后空白画布；Fincept 暂停 |
+| 2026-12-07 | （撤回）产品/架构 v0.4.7 · 客户端 v0.5.0 顶栏 Fincept 草案 |
+| 2026-12-07 | 对照升至产品/架构 v0.4.6 · 客户端 v0.4.0：主壳侧栏菜单 + 占位页（现已清空） |
 | 2026-12-07 | 对照升至架构 v0.4.4 / 客户端 v0.2.0：代码清空后重组用户新建 Xcode 工程 |
 | 2026-12-07 | 对照升至 v0.4.3：Xcode 工程上移仓库根（旧树，随后清空） |
 | 2026-12-07 | 对照升至 v0.4.2：AppKit 壳与桥接已落地（旧树） |

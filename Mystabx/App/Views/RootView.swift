@@ -2,7 +2,7 @@
 //  RootView.swift
 //  mystabx
 //
-//  Cold start → LoginView; success → main shell (sidebar + placeholders).
+//  Cold start → LoginView; success → blank ContentView (frameless chrome kept).
 //
 
 import SwiftUI

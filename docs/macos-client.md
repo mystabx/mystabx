@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.4.0 |
+| 文档版本 | v0.6.0 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 登录/主页均无栏；主壳侧栏菜单 + 占位页；主题切换 + 透明字标；本地鉴权；AppIcon；Bridge/C++ 仅预留 |
+| 状态 | 登录/主页均无栏；**登录后空白画布**（无菜单 / 顶栏 / 占位文案）；Fincept 顶栏改造暂停；主题切换 + 透明字标；本地鉴权；AppIcon；Bridge/C++ 仅预留 |
 | 配套 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [客户端鉴权](./auth-client.md) · [仓库说明](../README.md) |
 
 ---
@@ -76,38 +76,27 @@ Swift
 
 ## 5. 登录与鉴权（本阶段）
 
-- 冷启动：`RootView` → 未登录显示 `LoginView`；成功后进入 `ContentView` → `MainShellView`（侧栏菜单 + 占位内容区）。
+- 冷启动：`RootView` → 未登录显示 `LoginView`；成功后进入空白 `ContentView`（仅保留最小路由状态，界面无菜单 / 顶栏 / 文案 / 控件）。
 - 默认后端：`LocalAuthService`（HMAC-SHA256 校验种子用户 `owner`）。
 - 远程：`RemoteAuthClientStub` + `AuthService` 协议预留；细节见 [auth-client.md](./auth-client.md)。
 - UI 气质对照历史 Vue：`ui/src/views/auth/LoginView.vue` @ `2f2506c`。
 - **无标题栏**：登录与登录后主页一致——`WindowGroup.windowStyle(.hiddenTitleBar)` + `LoginWindowChrome`（`titlebarAppearsTransparent` / `fullSizeContentView` / 隐藏 title）；红绿灯可点，窗口可拖拽。
-- **透明字标**：Assets `WordmarkLight` / `WordmarkDark` 用 `brand/mystabx-wordmark-*.png`（透明底）；侧栏小标与表单大标同源。
-- **主题切换**：登录页右上角按钮；主壳侧栏脚亦有切换；`AppThemeController` 偏好键 `mystabx_theme`（默认 `dark`）。
+- **透明字标**：Assets `WordmarkLight` / `WordmarkDark` 用 `brand/mystabx-wordmark-*.png`（透明底）；登录表单大标同源。
+- **主题切换**：登录页右上角按钮；`AppThemeController` 偏好键 `mystabx_theme`（默认 `dark`）。主壳暂无主题控件（空白画布）。
 
 ---
 
-## 6. 主壳导航（菜单树）
+## 6. 登录后主壳（现状）
 
-对照 [product-design.md](./product-design.md) **§5.3 原 Vue / Studio 能力 → 原生视图映射**；**不含**已取消的用户 / 角色 / 菜单 RBAC。
-
-| 侧栏分区 | 菜单项 | 路由 (`MainRoute`) | 文档锚点 |
-|---|---|---|---|
-| 工作台 | 工作台 | `workbench` | §2.2 核心场景 · §5.3 总览入口 |
-| 行情 | 行情表 · 自选 | `marketQuotes` · `marketWatchlist` | §5.3 行情 / 自选 |
-| 交易 | 下单台 · 持仓与资金 | `tradeDesk` · `tradePositions` | §5.3 仿真交易台 / 持仓 |
-| 策略 / 回测 | 策略 · 回测 | `strategies` · `backtest` | §5.3 策略工作台 / 回测页 |
-| 研究 / 实验 | 研究 / 实验 | `research` | §5.3 研究 / 实验侧栏 |
-| 风控 | 风控 | `risk` | §5.3 风控参数 · architecture §10 |
-| 系统 | 本地偏好 · 审计 | `preferences` · `audit` | §5.3 系统设置 / 审计列表 |
-
-源码：`Mystabx/App/Shell/`（`MainRoute` · `MainShellView` · `PlaceholderPageView`）。  
-当前各路由仅为占位页（标题 + 文档摘要）；盯盘 / 下单 / 策略业务 UI 分期补齐。侧栏脚：主题切换 + 退出登录。
+- **空白画布**：`ContentView` 无可见 UI；`Mystabx/App/Shell/` 已移除。
+- **暂停**：Fincept 风格顶栏模块改造、侧栏主导航、占位页与工作台 Dashboard 均不继续落地，待另行重启。
+- 产品能力映射仍见 [product-design.md](./product-design.md) §5.3（规划口径；当前代码未实现菜单树）。
 
 ---
 
 ## 7. 已知限制
 
-- 登录后主壳可切换菜单，但内容区仍为占位，尚无盯盘 / 下单 / 策略业务 UI。
+- 登录后主区为空白壳，尚无盯盘 / 下单 / 策略业务 UI。
 - 远程鉴权未实现网络调用；会话元数据暂存 UserDefaults（口令永不落盘）。
 - 未接入任何 C++ 模块；Bridge / CppCore 仅为预留。
 - App Sandbox / Hardened Runtime 按模板开启；签名 Automatic。
@@ -119,6 +108,8 @@ Swift
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.6.0 | 2026-12-07 | 登录后清空为空白画布；移除 Shell；暂停 Fincept 顶栏改造 |
+| v0.5.0 | 2026-12-07 | （未合入主线意图）顶栏 Fincept / 工作台占位草案，已撤回 |
 | v0.4.0 | 2026-12-07 | 主壳侧栏菜单 + 占位页（对照 product-design §5.3）；保留无栏 / 主题 / 本地登录 |
 | v0.3.2 | 2026-12-07 | 登录后主页清空占位 UI；主页与登录同无栏 |
 | v0.3.1 | 2026-12-07 | 登录无栏、透明字标、深浅色切换与布局权重；见 auth-client.md |
