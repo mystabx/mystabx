@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.5.2 |
+| 文档版本 | v0.5.3 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
 | 状态 | 设计稿；登录墙已接入；登录后为 **Fincept 双层顶栏 + Dashboard 演示台**（无全局 ticker）；真实行情/下单与 AppKit/C++ 桥待演进 |
 | 配套文档 | [架构设计](./architecture.md) · [macOS 客户端](./macos-client.md) · [客户端鉴权](./auth-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
@@ -164,6 +164,7 @@
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.5.3 | 2026-12-08 | Fincept 深黑壳 + 行情多面板（见 macos-client.md v0.8.4） |
 | v0.5.2 | 2026-12-08 | 工作台 3×3 + Market Pulse 精修与 PULSE 开关（见 macos-client.md v0.8.3） |
 | v0.5.1 | 2026-12-08 | 顶栏热区加大；去掉中间 ticker；主网格随窗自适应；模块/工具栏中文化（见 macos-client.md v0.8.1） |
 | v0.5.0 | 2026-12-08 | 登录后顶栏改为 Fincept 双层（工具栏 + 模块导航；见 macos-client.md v0.8.0） |

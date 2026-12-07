@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.8.3 |
+| 文档版本 | v0.8.4 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 登录/主页均无栏；Fincept 双层顶栏 + Dashboard 演示台（无全局 ticker）；Assets：全出血 AppIcon + AccentColor + Wordmark；本地鉴权；Bridge/C++ 仅预留 |
+| 状态 | 登录/主页均无栏；Fincept 深黑终端壳（橙选中 / 绿 LIVE / 红 LOGOUT / 方角块）+ 工作台 3×3 + 行情多面板；Assets：AppIcon + AccentColor + Wordmark；本地鉴权；Bridge/C++ 仅预留 |
 | 配套 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [客户端鉴权](./auth-client.md) · [仓库说明](../README.md) |
 
 ---
@@ -95,18 +95,19 @@ Swift
 
 ## 6. 登录后主壳（Fincept 双层顶栏）
 
-对照 Fincept Terminal 顶栏截图重做；品牌 **mystabx**；截图橙强调映射 `AccentColor`（选中态 / ENTERPRISE 实心钮 / CHAT 描边）：
+对照 Fincept Terminal：**深黑底**、等宽大写气质、**橙强调**选中/主按钮、**绿 LIVE**、**红 LOGOUT**、**方角块**按钮、加大热区；中文菜单（文件/导航/模块名）保留。品牌字标用 AppIcon 蓝（`brand`），终端 chrome 橙与 `AccentColor` 蓝分离。
 
 | 区域 | 内容 |
 |---|---|
-| 工具栏（第 1 层） | 文件 / 导航 / 视图 / 帮助 · 搜索 ⌘K · 品牌 mystabx TERMINAL · LIVE · 拖入合约提示 · UTC 时间 · ENTERPRISE · 聊天 · 退出；左侧留空避让无栏红绿灯；菜单项加大 padding + `contentShape` 热区，行高固定并 `clipped` 防与下层抢点 |
-| 模块导航（第 2 层） | 工作台 · 行情 · 加密 · 股指 · 组合 · 资讯 · AI对话 · 回测 · 策略 · 节点 · 代码 · 量化实验室 · QuantLib · 设置 · 个人资料；选中态填充 Accent；切换内容区；加大 padding / `contentShape` / 固定行高 |
-| 工作区标签 | 仅「工作台」：工作台 / 默认台 / 夜盘盯盘；右侧 **COMPACT** / **PULSE** 会话开关（对齐 Fincept） |
-| 主网格 | 「工作台」Fincept 式 **3×3**：指数表 · 板块热力 · 风险偏好 / 涨跌榜 · 新闻 · 经济日历 / 外汇 · 商品 · Desk Note；行高随窗按比例缩放，窄窗重排 2 列 / 单列滚动；瓷砖内可滚 |
-| 右侧栏 | Market Pulse 固定宽 268：风险偏好条 · 多篮子市场宽度 · 涨跌榜 · 全球快照 · 交易时段；PULSE 可隐藏；宽 < 980 自动收起给网格 |
-| 底栏 | ONLINE / DEMO FEED / 当前 tab / lat / READY |
+| 工具栏（第 1 层） | 文件 / 导航 / 视图 / 帮助 · SEARCH ⌘K · mystabx TERMINAL · LIVE · ENTERPRISE（橙实心）· CHAT（橙描边）· LOGOUT（红描边）；方角块 + 大 padding/`contentShape` |
+| 模块导航（第 2 层） | 工作台…个人资料：方角块、橙选中、hover 高亮、等宽字重、加大热区 |
+| 工作区标签 | 仅「工作台」：COMPACT / PULSE 方角开关 |
+| 主网格 | 「工作台」**3×3** 橙标题条瓷砖；随窗自适应 |
+| 行情 | `MarketsBoardView`：指数/外汇/商品/涨跌多面板 + 选中看图占位（宽屏左右、窄屏上下） |
+| 右侧栏 | Market Pulse 固定 268；宽 < 980 或关 PULSE 时收起 |
+| 底栏 | ONLINE / DEMO FEED / tab / lat / READY |
 
-源码：`Mystabx/App/Shell/`（`DashboardShellView`、`DashboardWidgets`、`DashboardDemoData`、`TerminalPalette`）。当前为**演示数据**，未接 CTP。非 DASHBOARD 模块为占位页。
+源码：`Mystabx/App/Shell/`（含 `MarketsBoardView`）。演示数据，未接 CTP。其他模块仍占位。
 
 产品能力映射仍见 [product-design.md](./product-design.md) §5.3。
 
@@ -126,6 +127,7 @@ Swift
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.8.4 | 2026-12-08 | Fincept 深黑/橙/方角壳层；模块导航热区美化；P2 行情多面板 + 选中看图占位 |
 | v0.8.3 | 2026-12-08 | P1 工作台：3×3 网格对齐 Fincept Dashboard；Market Pulse 精修 + PULSE/COMPACT；强化随窗自适应 |
 | v0.8.2 | 2026-12-08 | AppIcon 全套改 RGBA + 显式 CFBundleIconName/File；避免无 Assets.car 的旧构建让 Dock 显示占位图标 |
 | v0.8.1 | 2026-12-08 | 加大文件/导航与模块导航点击热区；删除中间滚动 ticker；主网格随窗自适应填满；模块与工具栏菜单中文化（股指等期货语境） |

@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.1.9 |
+| 文档版本 | v0.1.10 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
 | 状态 | 本地哈希校验已落地；登录后 Fincept 双层顶栏 + Dashboard（无全局 ticker）；无栏 + 主题偏好；远程仅为 stub |
 | 配套 | [macOS 客户端](./macos-client.md) · [产品设计](./product-design.md) · [架构设计](./architecture.md) |
@@ -126,6 +126,7 @@ PY
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.1.10 | 2026-12-08 | Fincept 深黑壳 + 行情页（见 macos-client v0.8.4） |
 | v0.1.9 | 2026-12-08 | 工作台 Dashboard 3×3 / Market Pulse 精修（见 macos-client v0.8.3） |
 | v0.1.8 | 2026-12-08 | 顶栏菜单/模块热区加大；去掉中间 ticker；主网格随窗自适应；菜单中文化（见 macos-client v0.8.1） |
 | v0.1.7 | 2026-12-08 | 登录后双层顶栏（LOGOUT / ⌘K / 模块导航）；Accent 映射截图橙强调 |

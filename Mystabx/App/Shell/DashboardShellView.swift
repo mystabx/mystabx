@@ -21,7 +21,8 @@ struct DashboardShellView: View {
     @State private var showMarketPulse = true
     @State private var compactTiles = false
 
-    private var palette: TerminalPalette { TerminalPalette(isDark: theme.mode == .dark) }
+    /// Fincept board is always deep-black chrome; login theme toggle still available via 视图菜单.
+    private var palette: TerminalPalette { TerminalPalette(isDark: true) }
     private let workspaceTabs = ["工作台", "默认台", "夜盘盯盘"]
     private let menuTitles = ["文件", "导航", "视图", "帮助"]
     private let marketPulseWidth: CGFloat = 268
@@ -37,7 +38,7 @@ struct DashboardShellView: View {
             statusBar
         }
         .background(palette.canvas)
-        .preferredColorScheme(theme.mode.colorScheme)
+        .preferredColorScheme(.dark)
         .sheet(isPresented: $showCommandPalette) {
             commandPaletteSheet
         }
@@ -81,52 +82,45 @@ struct DashboardShellView: View {
             Text("ENTERPRISE")
                 .font(.system(size: 10, weight: .bold, design: .monospaced))
                 .foregroundStyle(Color.black)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .frame(minHeight: 28)
                 .background(palette.accent)
-                .clipShape(RoundedRectangle(cornerRadius: 3))
+                .contentShape(Rectangle())
 
             Button {
                 showChatPlaceholder = true
             } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "circle.fill")
-                        .font(.system(size: 6))
-                    Text("聊天")
-                        .font(.system(size: 10, weight: .bold, design: .default))
-                }
-                .foregroundStyle(palette.accent)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 3)
-                        .stroke(palette.accent, lineWidth: 1)
-                )
+                Text("CHAT")
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .foregroundStyle(palette.accent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .frame(minHeight: 28)
+                    .overlay(Rectangle().stroke(palette.accent, lineWidth: 1))
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .contentShape(Rectangle())
 
             Button {
                 session.logout()
             } label: {
-                Text("退出")
-                    .font(.system(size: 10, weight: .bold, design: .default))
+                Text("LOGOUT")
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundStyle(palette.up)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 3)
-                            .stroke(palette.up.opacity(0.85), lineWidth: 1)
-                    )
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .frame(minHeight: 28)
+                    .overlay(Rectangle().stroke(palette.up, lineWidth: 1))
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .contentShape(Rectangle())
         }
         .padding(.leading, 78) // clear traffic lights
         .padding(.trailing, 12)
-        .padding(.top, 6)
-        .padding(.bottom, 6)
-        .frame(height: 40)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
+        .frame(height: 44)
         .background(palette.panel)
         .contentShape(Rectangle())
         .clipped()
@@ -136,7 +130,7 @@ struct DashboardShellView: View {
     }
 
     private var menuCluster: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             ForEach(menuTitles, id: \.self) { title in
                 Menu {
                     switch title {
@@ -160,11 +154,11 @@ struct DashboardShellView: View {
                     }
                 } label: {
                     Text(title)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .foregroundStyle(palette.secondaryText)
-                        .padding(.horizontal, 10)
+                        .padding(.horizontal, 12)
                         .padding(.vertical, 8)
-                        .frame(minHeight: 28)
+                        .frame(minHeight: 30)
                         .contentShape(Rectangle())
                 }
                 .menuStyle(.borderlessButton)
@@ -172,7 +166,7 @@ struct DashboardShellView: View {
                 .contentShape(Rectangle())
             }
         }
-        .frame(height: 28)
+        .frame(height: 30)
         .contentShape(Rectangle())
     }
 
@@ -184,27 +178,25 @@ struct DashboardShellView: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(palette.mutedText)
-                Text("搜索合约…")
-                    .font(.system(size: 11))
+                Text("SEARCH…")
+                    .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(palette.mutedText)
                 Spacer(minLength: 4)
                 Text("⌘K")
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundStyle(palette.mutedText)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
                     .background(palette.panelElevated)
-                    .clipShape(RoundedRectangle(cornerRadius: 3))
+                    .overlay(Rectangle().stroke(palette.border, lineWidth: 1))
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
             .frame(width: 168)
+            .frame(minHeight: 30)
             .background(palette.panelElevated)
-            .overlay(
-                RoundedRectangle(cornerRadius: 4)
-                    .stroke(palette.border, lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .overlay(Rectangle().stroke(palette.border, lineWidth: 1))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .keyboardShortcut("k", modifiers: .command)
@@ -215,13 +207,13 @@ struct DashboardShellView: View {
             toolbarDivider
             Text("mystabx")
                 .font(.system(size: 12, weight: .bold, design: .monospaced))
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(palette.brand)
             Text("TERMINAL")
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .font(.system(size: 11, weight: .bold, design: .monospaced))
                 .foregroundStyle(palette.primaryText)
             toolbarDivider
-            Text("专业研究台")
-                .font(.system(size: 9, weight: .medium, design: .default))
+            Text("PROFESSIONAL RESEARCH DESK")
+                .font(.system(size: 9, weight: .medium, design: .monospaced))
                 .foregroundStyle(palette.secondaryText)
                 .lineLimit(1)
             toolbarDivider
@@ -247,41 +239,28 @@ struct DashboardShellView: View {
 
     private var moduleNavBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 4) {
+            HStack(spacing: 6) {
                 ForEach(DashboardModule.allCases) { item in
-                    moduleTab(item)
+                    ModuleNavTab(
+                        title: item.title,
+                        selected: module == item,
+                        palette: palette
+                    ) {
+                        module = item
+                    }
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .frame(minHeight: 36)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(minHeight: 46)
         }
-        .frame(height: 40)
-        .background(palette.panelElevated)
+        .frame(height: 50)
+        .background(palette.panel)
         .contentShape(Rectangle())
         .clipped()
         .overlay(alignment: .bottom) {
             Rectangle().fill(palette.border).frame(height: 1)
         }
-    }
-
-    private func moduleTab(_ item: DashboardModule) -> some View {
-        let selected = module == item
-        return Button {
-            module = item
-        } label: {
-            Text(item.title)
-                .font(.system(size: 11, weight: .semibold, design: .default))
-                .foregroundStyle(selected ? Color.black : palette.secondaryText)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .frame(minHeight: 28)
-                .background(selected ? palette.accent : Color.clear)
-                .clipShape(RoundedRectangle(cornerRadius: 3))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .contentShape(Rectangle())
     }
 
     private func clockString(_ date: Date) -> String {
@@ -382,14 +361,11 @@ struct DashboardShellView: View {
             Text(title)
                 .font(.system(size: 10, weight: .bold, design: .monospaced))
                 .foregroundStyle(active ? Color.black : palette.secondaryText)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .frame(minHeight: 28)
                 .background(active ? palette.accent : Color.clear)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 3)
-                        .stroke(active ? palette.accent : palette.border, lineWidth: 1)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 3))
+                .overlay(Rectangle().stroke(active ? palette.accent : palette.border, lineWidth: 1))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -404,9 +380,12 @@ struct DashboardShellView: View {
             let gap: CGFloat = 0
             HStack(spacing: gap) {
                 Group {
-                    if module == .dashboard {
+                    switch module {
+                    case .dashboard:
                         adaptiveWidgetBoard(availableWidth: pulseVisible ? geo.size.width - marketPulseWidth : geo.size.width)
-                    } else {
+                    case .markets:
+                        MarketsBoardView(palette: palette)
+                    default:
                         ScrollView {
                             placeholderModule
                                 .padding(10)
@@ -561,6 +540,42 @@ struct DashboardShellView: View {
             Text(text)
                 .foregroundStyle(palette.primaryText)
         }
+    }
+}
+
+// MARK: - Module nav tab (square Fincept block · hover · large hit)
+
+private struct ModuleNavTab: View {
+    let title: String
+    let selected: Bool
+    let palette: TerminalPalette
+    let action: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                .foregroundStyle(selected ? Color.black : (hovering ? palette.primaryText : palette.secondaryText))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .frame(minHeight: 34)
+                .background(selected ? palette.accent : (hovering ? palette.accentSoft : palette.panelElevated))
+                .overlay(
+                    Rectangle()
+                        .stroke(
+                            selected ? palette.accent : (hovering ? palette.accent.opacity(0.7) : palette.border),
+                            lineWidth: 1
+                        )
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(.easeInOut(duration: 0.12), value: hovering)
+        .animation(.easeInOut(duration: 0.12), value: selected)
+        .help(title)
     }
 }
 

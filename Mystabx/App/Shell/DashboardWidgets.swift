@@ -19,24 +19,24 @@ struct DashboardTile<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Text(title.uppercased())
-                    .font(.system(size: 10, weight: .bold, design: .default))
-                    .tracking(0.8)
-                    .foregroundStyle(palette.secondaryText)
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .tracking(0.6)
+                    .foregroundStyle(Color.black)
                 if let subtitle {
-                    Text(subtitle)
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(palette.mutedText)
+                    Text(subtitle.uppercased())
+                        .font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .foregroundStyle(Color.black.opacity(0.7))
                 }
                 Spacer(minLength: 0)
                 Circle()
-                    .fill(palette.live.opacity(0.85))
+                    .fill(Color.black.opacity(0.75))
                     .frame(width: 5, height: 5)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .background(palette.panelElevated)
+            .background(palette.accent)
             .overlay(alignment: .bottom) {
-                Rectangle().fill(palette.hairline).frame(height: 1)
+                Rectangle().fill(Color.black.opacity(0.25)).frame(height: 1)
             }
 
             ScrollView {
@@ -47,11 +47,7 @@ struct DashboardTile<Content: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .background(palette.panel)
-        .overlay(
-            RoundedRectangle(cornerRadius: 6)
-                .stroke(palette.border, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .overlay(Rectangle().stroke(palette.border, lineWidth: 1))
     }
 }
 
@@ -518,8 +514,7 @@ struct MarketPulseRail: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.panelElevated)
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(palette.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .overlay(Rectangle().stroke(palette.border, lineWidth: 1))
     }
 
     private var breadthBlock: some View {
@@ -559,8 +554,7 @@ struct MarketPulseRail: View {
         }
         .padding(10)
         .background(palette.panelElevated)
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(palette.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .overlay(Rectangle().stroke(palette.border, lineWidth: 1))
     }
 
     private func breadthLabel(_ text: String, color: Color) -> some View {
@@ -608,8 +602,7 @@ struct MarketPulseRail: View {
         }
         .padding(10)
         .background(palette.panelElevated)
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(palette.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .overlay(Rectangle().stroke(palette.border, lineWidth: 1))
     }
 
     private var globalSnapshotBlock: some View {
@@ -641,8 +634,7 @@ struct MarketPulseRail: View {
         }
         .padding(10)
         .background(palette.panelElevated)
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(palette.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .overlay(Rectangle().stroke(palette.border, lineWidth: 1))
     }
 
     private var marketHoursBlock: some View {
@@ -672,7 +664,6 @@ struct MarketPulseRail: View {
         }
         .padding(10)
         .background(palette.panelElevated)
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(palette.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .overlay(Rectangle().stroke(palette.border, lineWidth: 1))
     }
 }
