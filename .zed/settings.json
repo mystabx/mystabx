@@ -1,8 +1,0 @@
-{
-  "file_scan_exclusions": [
-    "**/.cache",
-    "**/.cursor",
-    "**/.gitee",
-    "**/.venv"
-  ]
-}

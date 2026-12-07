@@ -49,6 +49,7 @@ secrets/
 .cursor/
 .gitee/
 .gitmessage
+.zed/
 
 # Tool caches
 .cache/
