@@ -114,12 +114,12 @@ struct MarketsBoardView: View {
                 } label: {
                     Text(panel.title)
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .foregroundStyle(panelFilter == panel ? Color.black : palette.secondaryText)
+                        .foregroundStyle(panelFilter == panel ? palette.accent : palette.secondaryText)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .frame(minHeight: 28)
-                        .background(panelFilter == panel ? palette.accent : palette.panelElevated)
-                        .overlay(Rectangle().stroke(panelFilter == panel ? palette.accent : palette.border, lineWidth: 1))
+                        .background(panelFilter == panel ? palette.accentSoft : palette.panelElevated)
+                        .overlay(Rectangle().stroke(panelFilter == panel ? palette.accent.opacity(0.7) : palette.border, lineWidth: 1))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -140,18 +140,24 @@ struct MarketsBoardView: View {
     private func quotePanel(title: String, rows: [QuoteTick]) -> some View {
         let filtered = panelFilter == .all || title == panelFilter.title
         return VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            HStack(spacing: 8) {
+                Rectangle()
+                    .fill(palette.accent)
+                    .frame(width: 3, height: 12)
                 Text(title.uppercased())
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
-                    .foregroundStyle(Color.black)
+                    .foregroundStyle(palette.secondaryText)
                 Spacer()
                 Text("\(rows.count)")
                     .font(.system(size: 9, weight: .bold, design: .monospaced))
-                    .foregroundStyle(Color.black.opacity(0.7))
+                    .foregroundStyle(palette.mutedText)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .background(palette.accent)
+            .background(palette.panelElevated)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(palette.hairline).frame(height: 1)
+            }
 
             ScrollView {
                 VStack(spacing: 0) {
@@ -206,22 +212,28 @@ struct MarketsBoardView: View {
         let tick = selected
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
+                Rectangle()
+                    .fill(palette.accent)
+                    .frame(width: 3, height: 12)
                 Text("CHART")
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
-                    .foregroundStyle(Color.black)
+                    .foregroundStyle(palette.secondaryText)
                 Text("选中看图 · 占位")
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundStyle(Color.black.opacity(0.7))
+                    .foregroundStyle(palette.mutedText)
                 Spacer()
                 if let tick {
                     Text(tick.symbol)
                         .font(.system(size: 11, weight: .bold, design: .monospaced))
-                        .foregroundStyle(Color.black)
+                        .foregroundStyle(palette.primaryText)
                 }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .background(palette.accent)
+            .background(palette.panelElevated)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(palette.hairline).frame(height: 1)
+            }
 
             VStack(alignment: .leading, spacing: 12) {
                 if let tick {

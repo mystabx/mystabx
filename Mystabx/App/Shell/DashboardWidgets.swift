@@ -18,25 +18,28 @@ struct DashboardTile<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
+                Rectangle()
+                    .fill(palette.accent)
+                    .frame(width: 3, height: 12)
                 Text(title.uppercased())
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .tracking(0.6)
-                    .foregroundStyle(Color.black)
+                    .foregroundStyle(palette.secondaryText)
                 if let subtitle {
                     Text(subtitle.uppercased())
                         .font(.system(size: 9, weight: .medium, design: .monospaced))
-                        .foregroundStyle(Color.black.opacity(0.7))
+                        .foregroundStyle(palette.mutedText)
                 }
                 Spacer(minLength: 0)
                 Circle()
-                    .fill(Color.black.opacity(0.75))
+                    .fill(palette.live.opacity(0.85))
                     .frame(width: 5, height: 5)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .background(palette.accent)
+            .background(palette.panelElevated)
             .overlay(alignment: .bottom) {
-                Rectangle().fill(Color.black.opacity(0.25)).frame(height: 1)
+                Rectangle().fill(palette.hairline).frame(height: 1)
             }
 
             ScrollView {

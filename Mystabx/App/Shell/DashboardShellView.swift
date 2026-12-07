@@ -81,11 +81,12 @@ struct DashboardShellView: View {
 
             Text("ENTERPRISE")
                 .font(.system(size: 10, weight: .bold, design: .monospaced))
-                .foregroundStyle(Color.black)
+                .foregroundStyle(palette.accent)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .frame(minHeight: 28)
-                .background(palette.accent)
+                .background(palette.accentSoft)
+                .overlay(Rectangle().stroke(palette.accent.opacity(0.75), lineWidth: 1))
                 .contentShape(Rectangle())
 
             Button {
@@ -360,12 +361,12 @@ struct DashboardShellView: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 10, weight: .bold, design: .monospaced))
-                .foregroundStyle(active ? Color.black : palette.secondaryText)
+                .foregroundStyle(active ? palette.accent : palette.secondaryText)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .frame(minHeight: 28)
-                .background(active ? palette.accent : Color.clear)
-                .overlay(Rectangle().stroke(active ? palette.accent : palette.border, lineWidth: 1))
+                .background(active ? palette.accentSoft : Color.clear)
+                .overlay(Rectangle().stroke(active ? palette.accent.opacity(0.75) : palette.border, lineWidth: 1))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -557,18 +558,23 @@ private struct ModuleNavTab: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 11, weight: .bold, design: .monospaced))
-                .foregroundStyle(selected ? Color.black : (hovering ? palette.primaryText : palette.secondaryText))
+                .foregroundStyle(selected ? palette.accent : (hovering ? palette.primaryText : palette.secondaryText))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .frame(minHeight: 34)
-                .background(selected ? palette.accent : (hovering ? palette.accentSoft : palette.panelElevated))
+                .background(selected ? palette.accentSoft : (hovering ? palette.panelElevated : palette.panel))
                 .overlay(
                     Rectangle()
                         .stroke(
-                            selected ? palette.accent : (hovering ? palette.accent.opacity(0.7) : palette.border),
+                            selected ? palette.accent.opacity(0.85) : (hovering ? palette.accent.opacity(0.45) : palette.border),
                             lineWidth: 1
                         )
                 )
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(selected ? palette.accent : Color.clear)
+                        .frame(height: 2)
+                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
