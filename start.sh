@@ -7,7 +7,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
 RUN_DIR="${ROOT}/.run"
-LOG_DIR="${RUN_DIR}/logs"
+# Asia/Shanghai calendar day so local late-night runs stay on one dated folder.
+LOG_DATE="$(TZ=Asia/Shanghai date +%Y-%m-%d)"
+LOG_DIR="${RUN_DIR}/logs/${LOG_DATE}"
 mkdir -p "$LOG_DIR"
 
 RESEARCH_HOST="127.0.0.1"
