@@ -239,26 +239,24 @@ struct DashboardShellView: View {
     // MARK: - Layer 2: module navigation
 
     private var moduleNavBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(DashboardModule.allCases) { item in
-                    ModuleNavTab(
-                        title: item.title,
-                        selected: module == item,
-                        palette: palette
-                    ) {
-                        module = item
-                    }
+        HStack(spacing: 6) {
+            ForEach(DashboardModule.allCases) { item in
+                ModuleNavTab(
+                    title: item.title,
+                    selected: module == item,
+                    palette: palette
+                ) {
+                    module = item
                 }
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .frame(minHeight: 46)
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
         .frame(height: 50)
         .background(palette.panel)
         .contentShape(Rectangle())
-        .clipped()
         .overlay(alignment: .bottom) {
             Rectangle().fill(palette.border).frame(height: 1)
         }
@@ -558,10 +556,13 @@ private struct ModuleNavTab: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 11, weight: .bold, design: .monospaced))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
                 .foregroundStyle(selected ? palette.accent : (hovering ? palette.primaryText : palette.secondaryText))
-                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 8)
                 .padding(.vertical, 10)
-                .frame(minHeight: 34)
+                .frame(maxWidth: .infinity, minHeight: 34)
                 .background(selected ? palette.accentSoft : (hovering ? palette.panelElevated : palette.panel))
                 .overlay(
                     Rectangle()
@@ -578,6 +579,7 @@ private struct ModuleNavTab: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
         .onHover { hovering = $0 }
         .animation(.easeInOut(duration: 0.12), value: hovering)
         .animation(.easeInOut(duration: 0.12), value: selected)
