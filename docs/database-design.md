@@ -2,11 +2,12 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.1.0 |
+| 文档版本 | v0.2.0 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 首版 schema；与 [架构 §8](./architecture.md) / [产品设计](./product-design.md) 对齐 |
+| 状态 | schema revision 2；与 [架构 §8](./architecture.md) / [产品设计](./product-design.md) 对齐 |
 | 权威库路径 | `data/platform/platform.db` |
 | DDL | [`schemas/sql/platform_v1.sqlite.sql`](../schemas/sql/platform_v1.sqlite.sql) |
+| `schema_migrations.version` | `2` |
 | 远期关系库 | 架构 Phase 3 写「可选 Postgres」；本设计按 **可移植类型** 同时支持 **MySQL** 迁移（见 §5） |
 
 > 行情 Tick/Bar、因子矩阵、回测大文件 **不进** 本库（Parquet / `data/artifacts`）。  
@@ -20,7 +21,7 @@
 
 | 域 | 架构类别 | 表 |
 |---|---|---|
-| 身份 / RBAC | D7 | `users`, `roles`, `user_roles` |
+| 身份 / RBAC / 菜单权限 | D7 | `sys_users`, `sys_roles`, `sys_user_roles`, `sys_menus`, `sys_role_menus` |
 | 系统与用户设置 | D7 | `settings` |
 | 合约目录 / 日历 / 连续合约规则 | D2 | `products`, `instruments`, `trading_calendars`, `trading_days`, `continuous_rules` |
 | 数据快照与缺口元数据 | D1/D2 | `data_snapshots`, `data_snapshot_entries`, `data_gaps` |
@@ -45,18 +46,21 @@
 ### 1.3 Solo 与机构
 
 - 种子数据含本地 `local-owner`（`is_local_owner=1`）及 `owner`/`researcher`/`trader` 角色。  
+- 种子菜单含 Monitor / Research / System（含用户·角色·菜单管理）目录，并赋给 `owner`（及 System 子树给 `admin`）。  
 - 实验 ACL、跨用户分享表留到 Phase 3；首版用 `owner_user_id` 即可升级。
 
 ---
 
-## 2. 表一览（v1）
+## 2. 表一览（v1 / revision 2）
 
 | 表名 | 主键 | 要点 |
 |---|---|---|
-| `schema_migrations` | `version` TEXT | 迁移版本号 |
-| `users` | `id` TEXT | 用户；`is_local_owner` 标记 solo owner |
-| `roles` | `id` TEXT | `code` 唯一：owner/researcher/trader/risk_admin/admin |
-| `user_roles` | `(user_id, role_id)` | 授权关系 |
+| `schema_migrations` | `version` TEXT | 迁移版本号（当前 `2`） |
+| `sys_users` | `id` TEXT | 用户；`is_local_owner` 标记 solo owner |
+| `sys_roles` | `id` TEXT | `code` 业务键：owner/researcher/trader/risk_admin/admin |
+| `sys_user_roles` | `(user_id, role_id)` | 用户↔角色；软删后复用同一主键需复活行 |
+| `sys_menus` | `id` TEXT | 菜单树；`menu_type=directory\|menu\|button`；`permission` 权限码 |
+| `sys_role_menus` | `(role_id, menu_id)` | 角色菜单授权（菜单权限分配） |
 | `settings` | `id` TEXT | `scope=system\|user`；值存 `value_json` |
 | `products` | `id` TEXT | 品种；`product_code` 业务键 |
 | `instruments` | `id` TEXT | 合约；`instrument_id` 业务键（如 rb2501） |
@@ -79,7 +83,9 @@
 | `risk_config_versions` | `id` TEXT | 风控参数版本（变更须审计） |
 | `audit_index` | `id` TEXT | JSONL 审计的检索索引 |
 
-**合计：25 张表**（含 `schema_migrations`）。
+**合计：27 张表**（含 `schema_migrations`）。
+
+**旧名 → 新名（rev2）：** `users`→`sys_users`，`roles`→`sys_roles`，`user_roles`→`sys_user_roles`；新增 `sys_menus`、`sys_role_menus`。
 
 ---
 
@@ -89,7 +95,8 @@
 
 - 行级主键：`id` **TEXT**（UUID 或应用生成的不透明串）。**不**依赖 SQLite `AUTOINCREMENT` 作为跨库业务 ID。  
 - 业务键另列并 `UNIQUE`：`instrument_id`、`snapshot_id`、`client_order_id`、`strategy_id` 等。  
-- FK 优先引用业务键（与 Monitor/研究 API 对外 ID 一致），或引用 `id`；DDL 中已写明。
+- FK 优先引用业务键（与 Monitor/研究 API 对外 ID 一致），或引用 `id`；DDL 中已写明。  
+- 身份 / RBAC / 菜单相关表统一 **`sys_` 前缀**。
 
 ### 3.2 类型（SQLite 落地）
 
@@ -103,18 +110,36 @@
 | JSON | `TEXT` | 合法 JSON 文档；迁移 MySQL 可用 `JSON` |
 | 计数 / 手数 | `INTEGER` | |
 
-### 3.3 权威与写入者
+### 3.3 逻辑删除（软删）
+
+除 `schema_migrations` 外，**全部业务表**带：
+
+| 列 | SQLite | MySQL 建议 | 说明 |
+|---|---|---|---|
+| `is_deleted` | `INTEGER NOT NULL DEFAULT 0` + `CHECK (0/1)` | `TINYINT(1) NOT NULL DEFAULT 0` | 查询默认加 `is_deleted = 0` |
+| `deleted_at` | `TEXT` NULL（ISO-8601 UTC） | `DATETIME(3)` NULL 或 `VARCHAR(32)` | 删除时刻；未删为 NULL |
+
+**唯一索引与软删：**
+
+1. **非 FK 父键**（可在软删后复用同名）：用部分唯一索引，例如 `sys_users.username`、`sys_roles.code`、`sys_menus.code`、`settings` 的 key：  
+   `CREATE UNIQUE INDEX ... ON ...(col) WHERE is_deleted = 0`。  
+2. **FK 父业务键**（被其他表 `REFERENCES`）：SQLite 要求父列有真正的 `UNIQUE`/`PK`（部分索引不满足 FK），因此保持 **硬 UNIQUE**。软删行仍占用业务键；若需同键再建，应先复活（`is_deleted=0`）或改键/物理清理。  
+3. **复合主键连接表**（`sys_user_roles`、`sys_role_menus`）：软删后同一 `(a,b)` 仍占主键；重新授权 = 复活该行，而非再 INSERT。
+
+应用层列表/鉴权查询一律过滤 `is_deleted = 0`（含角色菜单展开）。
+
+### 3.4 权威与写入者
 
 | 数据 | 权威写者 | 备注 |
 |---|---|---|
 | catalog / snapshot / gap | `platform/catalog`（受控） | 经校验后写 |
-| settings / RBAC | `platform`（Monitor 等） | `research.*` 仅客户端 |
+| settings / RBAC / menus | `platform`（Monitor 等） | `research.*` 仅客户端 |
 | strategy / experiment 元数据 | `platform` 经鉴权 API | Worker 不可绕过 |
 | orders / fills / positions / balances | **Runtime 单写者** | 盘中内存为准，异步/收盘落库 |
 | risk_config_versions | Guardian 配置面 | 无审计不生效（R5） |
 | audit_index | Runtime / Monitor / Catalog | JSONL 先追加，再可选建索引 |
 
-### 3.4 与文件布局的关系
+### 3.5 与文件布局的关系
 
 ```text
 data/
@@ -139,6 +164,8 @@ sqlite3 data/platform/platform.db < schemas/sql/platform_v1.sqlite.sql
 
 首期 **不** 引入 Alembic/SQLAlchemy：当前研究栈为 FastAPI + 轻量客户端，C++ catalog/runtime 将直接（或经薄封装）使用 SQL。迁移工具可在实现期再选，版本以 `schema_migrations` 为准。
 
+新鲜安装应得到 `schema_migrations.version = '2'`。若已有 revision `1` 库，需按实现期迁移脚本改名/加列（本仓库仍以整库 DDL 为权威；非增量 patch）。
+
 ---
 
 ## 5. SQLite → MySQL 类型映射与迁移步骤
@@ -151,8 +178,8 @@ sqlite3 data/platform/platform.db < schemas/sql/platform_v1.sqlite.sql
 |---|---|---|
 | 主键 / UUID | `TEXT` | `CHAR(36)` 或 `VARCHAR(64)` |
 | 业务字符串 | `TEXT` | `VARCHAR(n)`（按列定长）或 `TEXT` |
-| 布尔 | `INTEGER` 0/1 | `TINYINT(1)` |
-| 时间戳 | `TEXT` ISO-8601 | `DATETIME(3)`（存 UTC）或 `VARCHAR(32)` 保持字符串 |
+| 布尔 / `is_deleted` | `INTEGER` 0/1 | `TINYINT(1)` |
+| 时间戳 / `deleted_at` | `TEXT` ISO-8601 | `DATETIME(3)`（存 UTC）或 `VARCHAR(32)` 保持字符串 |
 | 日期 | `TEXT` | `DATE` |
 | 十进制价量 | `TEXT` | `DECIMAL(20,8)`（按品种精度再收紧） |
 | JSON | `TEXT` | `JSON` |
@@ -162,17 +189,18 @@ sqlite3 data/platform/platform.db < schemas/sql/platform_v1.sqlite.sql
 **注意：**
 
 - SQLite `INTEGER PRIMARY KEY` 会别名 `rowid`；本 v1 **全部显式 TEXT PK**，避免迁移时语义变化。  
-- `settings` 使用**部分唯一索引**（`WHERE scope=...`）。MySQL 8.0.13+ 可用函数/生成列模拟；或将 `system` 的 `owner_user_id` 改为固定哨兵用户并普通 `UNIQUE(scope, owner_user_id, key)`。  
+- `settings` 与 `sys_*` 非 FK 键使用**部分唯一索引**（`WHERE is_deleted = 0`）。MySQL 8 无原生 partial unique：可用生成列（如 `active_username = IF(is_deleted=0, username, NULL)` + `UNIQUE(active_username)`，依赖 InnoDB 多 NULL 不冲突），或软删后改写业务键。  
+- FK 父业务键在两边均保持硬 `UNIQUE`，与软删共存时占用键空间（见 §3.3）。  
 - 布尔/枚举的 `CHECK`：MySQL 8.0.16+ 强制 CHECK；更早版本靠应用层。  
 - 外键：InnoDB 下开启；导数据时建议先关 FK 检查再按依赖序导入。
 
 ### 5.2 迁移步骤（简述）
 
-1. 冻结写路径或进入维护窗；确认 `schema_migrations.version = '1'`。  
+1. 冻结写路径或进入维护窗；确认 `schema_migrations.version = '2'`。  
 2. 按 §5.1 生成 MySQL DDL（可由同结构脚本改类型；保持表名/列名不变）。  
 3. 导出 SQLite → CSV/JSONL（或 `sqlite3 .dump` 后改写类型）。  
 4. MySQL 建库建表 → 按 FK 依赖序导入 → 校验行数与抽样业务键。  
-5. 切换 `platform` 连接串；跑 Monitor/研究 API 冒烟（登录、读合约、下仿真单、查实验）。  
+5. 切换 `platform` 连接串；跑 Monitor/研究 API 冒烟（登录、读合约、下仿真单、查实验、菜单鉴权）。  
 6. 保留 SQLite 文件只读归档一段时间。
 
 双写期非首期目标；一次性切换即可。
@@ -183,6 +211,7 @@ sqlite3 data/platform/platform.db < schemas/sql/platform_v1.sqlite.sql
 
 | 项 | 说明 |
 |---|---|
+| 独立 `sys_permissions` | 若按钮/API 权限需与菜单树解耦，可再拆表；现用 `sys_menus.permission` + `sys_role_menus` |
 | 实验 ACL | Phase 3 多用户：`experiment_acl(experiment_id, grantee, perm)` |
 | 持仓/资金历史 | 若需时点回放：`position_snapshots` / `balance_snapshots` |
 | Postgres | 与 MySQL 类似的类型替换；优先 `TIMESTAMPTZ` + `JSONB` |
@@ -195,3 +224,4 @@ sqlite3 data/platform/platform.db < schemas/sql/platform_v1.sqlite.sql
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v0.1.0 | 2026-12-07 | 首版：platform.db 表设计 + SQLite DDL + MySQL 迁移说明 |
+| v0.2.0 | 2026-12-07 | `sys_` RBAC 重命名；新增 `sys_menus`/`sys_role_menus`；全业务表软删；`schema_migrations`→`2` |

@@ -1,8 +1,12 @@
--- mystabx platform.db schema v1 (SQLite)
+-- mystabx platform.db schema v1 (SQLite) — revision 2
 -- Authoritative path: data/platform/platform.db
 -- Design: docs/database-design.md
 -- Portable toward MySQL: explicit PKs, TEXT ISO-8601 timestamps, INTEGER 0/1 booleans,
 -- JSON-as-TEXT, decimal-as-TEXT. Avoid SQLite-only AUTOINCREMENT reliance for app IDs.
+-- Soft delete: business tables carry is_deleted + deleted_at.
+-- Non-FK natural keys (username/role code/menu code/settings key): partial UNIQUE
+-- WHERE is_deleted = 0. FK-parent business keys keep hard UNIQUE (soft-delete keeps key).
+-- MySQL mapping: see docs §5.
 -- Apply with: sqlite3 data/platform/platform.db < schemas/sql/platform_v1.sqlite.sql
 
 PRAGMA foreign_keys = ON;
@@ -10,7 +14,7 @@ PRAGMA foreign_keys = ON;
 BEGIN;
 
 -- ---------------------------------------------------------------------------
--- Schema bookkeeping
+-- Schema bookkeeping (not a soft-deletable business table)
 -- ---------------------------------------------------------------------------
 CREATE TABLE schema_migrations (
   version       TEXT NOT NULL PRIMARY KEY,
@@ -20,37 +24,102 @@ CREATE TABLE schema_migrations (
 
 -- ---------------------------------------------------------------------------
 -- Auth / RBAC (architecture D7; solo defaults to one local owner)
+-- Tables use sys_ prefix; menus + role_menus for menu permission assignment.
 -- ---------------------------------------------------------------------------
-CREATE TABLE users (
+CREATE TABLE sys_users (
   id              TEXT NOT NULL PRIMARY KEY,   -- UUID / opaque id
-  username        TEXT NOT NULL UNIQUE,
+  username        TEXT NOT NULL,
   display_name    TEXT,
   status          TEXT NOT NULL DEFAULT 'active'
                   CHECK (status IN ('active', 'disabled')),
   is_local_owner  INTEGER NOT NULL DEFAULT 0
                   CHECK (is_local_owner IN (0, 1)),
+  is_deleted      INTEGER NOT NULL DEFAULT 0
+                  CHECK (is_deleted IN (0, 1)),
+  deleted_at      TEXT,                         -- ISO-8601 UTC; NULL when active
   created_at      TEXT NOT NULL,
   updated_at      TEXT NOT NULL
 );
 
-CREATE TABLE roles (
+CREATE UNIQUE INDEX uq_sys_users_username_active
+  ON sys_users(username) WHERE is_deleted = 0;
+
+CREATE TABLE sys_roles (
   id           TEXT NOT NULL PRIMARY KEY,
-  code         TEXT NOT NULL UNIQUE,           -- owner|researcher|trader|risk_admin|admin
+  code         TEXT NOT NULL,                   -- owner|researcher|trader|risk_admin|admin
   name         TEXT NOT NULL,
-  description  TEXT
+  description  TEXT,
+  is_deleted   INTEGER NOT NULL DEFAULT 0
+               CHECK (is_deleted IN (0, 1)),
+  deleted_at   TEXT,
+  created_at   TEXT NOT NULL,
+  updated_at   TEXT NOT NULL
 );
 
-CREATE TABLE user_roles (
+CREATE UNIQUE INDEX uq_sys_roles_code_active
+  ON sys_roles(code) WHERE is_deleted = 0;
+
+CREATE TABLE sys_user_roles (
   user_id     TEXT NOT NULL,
   role_id     TEXT NOT NULL,
   granted_at  TEXT NOT NULL,
   granted_by  TEXT,
+  is_deleted  INTEGER NOT NULL DEFAULT 0
+              CHECK (is_deleted IN (0, 1)),
+  deleted_at  TEXT,
   PRIMARY KEY (user_id, role_id),
-  FOREIGN KEY (user_id) REFERENCES users(id),
-  FOREIGN KEY (role_id) REFERENCES roles(id)
+  FOREIGN KEY (user_id) REFERENCES sys_users(id),
+  FOREIGN KEY (role_id) REFERENCES sys_roles(id)
 );
 
-CREATE INDEX idx_user_roles_role ON user_roles(role_id);
+CREATE INDEX idx_sys_user_roles_role ON sys_user_roles(role_id);
+CREATE INDEX idx_sys_user_roles_active ON sys_user_roles(user_id) WHERE is_deleted = 0;
+
+-- Menu tree + permission codes (directory / menu / button). Assignment via sys_role_menus.
+CREATE TABLE sys_menus (
+  id           TEXT NOT NULL PRIMARY KEY,
+  parent_id    TEXT,                            -- NULL = root
+  code         TEXT NOT NULL,                   -- stable menu code
+  name         TEXT NOT NULL,
+  menu_type    TEXT NOT NULL
+               CHECK (menu_type IN ('directory', 'menu', 'button')),
+  path         TEXT,                            -- route path (menu)
+  component    TEXT,                            -- frontend component
+  permission   TEXT,                            -- perm string, e.g. system:user:list
+  icon         TEXT,
+  sort_order   INTEGER NOT NULL DEFAULT 0,
+  is_visible   INTEGER NOT NULL DEFAULT 1
+               CHECK (is_visible IN (0, 1)),
+  status       TEXT NOT NULL DEFAULT 'active'
+               CHECK (status IN ('active', 'disabled')),
+  is_deleted   INTEGER NOT NULL DEFAULT 0
+               CHECK (is_deleted IN (0, 1)),
+  deleted_at   TEXT,
+  created_at   TEXT NOT NULL,
+  updated_at   TEXT NOT NULL,
+  FOREIGN KEY (parent_id) REFERENCES sys_menus(id)
+);
+
+CREATE UNIQUE INDEX uq_sys_menus_code_active
+  ON sys_menus(code) WHERE is_deleted = 0;
+CREATE INDEX idx_sys_menus_parent ON sys_menus(parent_id);
+CREATE INDEX idx_sys_menus_perm ON sys_menus(permission) WHERE is_deleted = 0;
+
+CREATE TABLE sys_role_menus (
+  role_id     TEXT NOT NULL,
+  menu_id     TEXT NOT NULL,
+  granted_at  TEXT NOT NULL,
+  granted_by  TEXT,
+  is_deleted  INTEGER NOT NULL DEFAULT 0
+              CHECK (is_deleted IN (0, 1)),
+  deleted_at  TEXT,
+  PRIMARY KEY (role_id, menu_id),
+  FOREIGN KEY (role_id) REFERENCES sys_roles(id),
+  FOREIGN KEY (menu_id) REFERENCES sys_menus(id)
+);
+
+CREATE INDEX idx_sys_role_menus_menu ON sys_role_menus(menu_id);
+CREATE INDEX idx_sys_role_menus_active ON sys_role_menus(role_id) WHERE is_deleted = 0;
 
 -- ---------------------------------------------------------------------------
 -- Settings (D7; writes must be audited via platform)
@@ -62,18 +131,23 @@ CREATE TABLE settings (
   owner_user_id  TEXT,                         -- NULL when scope=system
   key            TEXT NOT NULL,
   value_json     TEXT NOT NULL,                 -- JSON document as TEXT
+  is_deleted     INTEGER NOT NULL DEFAULT 0
+                 CHECK (is_deleted IN (0, 1)),
+  deleted_at     TEXT,
   updated_at     TEXT NOT NULL,
   updated_by     TEXT,
-  FOREIGN KEY (owner_user_id) REFERENCES users(id),
+  FOREIGN KEY (owner_user_id) REFERENCES sys_users(id),
   CHECK (
     (scope = 'system' AND owner_user_id IS NULL)
     OR (scope = 'user' AND owner_user_id IS NOT NULL)
   )
 );
 
--- SQLite UNIQUE treats NULLs as distinct; use partial uniques (MySQL: see docs).
-CREATE UNIQUE INDEX uq_settings_system_key ON settings(key) WHERE scope = 'system';
-CREATE UNIQUE INDEX uq_settings_user_key ON settings(owner_user_id, key) WHERE scope = 'user';
+-- Partial uniques: active rows only (MySQL: see docs §5).
+CREATE UNIQUE INDEX uq_settings_system_key
+  ON settings(key) WHERE scope = 'system' AND is_deleted = 0;
+CREATE UNIQUE INDEX uq_settings_user_key
+  ON settings(owner_user_id, key) WHERE scope = 'user' AND is_deleted = 0;
 CREATE INDEX idx_settings_owner ON settings(owner_user_id);
 
 -- ---------------------------------------------------------------------------
@@ -82,7 +156,7 @@ CREATE INDEX idx_settings_owner ON settings(owner_user_id);
 -- ---------------------------------------------------------------------------
 CREATE TABLE products (
   id                 TEXT NOT NULL PRIMARY KEY,
-  product_code       TEXT NOT NULL UNIQUE,      -- e.g. rb, ag, IF
+  product_code       TEXT NOT NULL UNIQUE,      -- e.g. rb, ag, IF (FK parent; soft-delete keeps key)
   exchange           TEXT NOT NULL,             -- SHFE/DCE/CZCE/CFFEX/INE/GFEX
   name               TEXT NOT NULL,
   product_class      TEXT,                      -- commodity|financial|...
@@ -91,13 +165,16 @@ CREATE TABLE products (
   currency           TEXT NOT NULL DEFAULT 'CNY',
   is_active          INTEGER NOT NULL DEFAULT 1
                      CHECK (is_active IN (0, 1)),
+  is_deleted         INTEGER NOT NULL DEFAULT 0
+                     CHECK (is_deleted IN (0, 1)),
+  deleted_at         TEXT,
   created_at         TEXT NOT NULL,
   updated_at         TEXT NOT NULL
 );
 
 CREATE TABLE instruments (
   id               TEXT NOT NULL PRIMARY KEY,
-  instrument_id    TEXT NOT NULL UNIQUE,        -- e.g. rb2501
+  instrument_id    TEXT NOT NULL UNIQUE,        -- e.g. rb2501 (FK parent; soft-delete keeps key)
   product_code     TEXT NOT NULL,
   exchange         TEXT NOT NULL,
   symbol           TEXT NOT NULL,               -- display / CTP InstrumentID
@@ -108,6 +185,9 @@ CREATE TABLE instruments (
   is_trading       INTEGER NOT NULL DEFAULT 1
                    CHECK (is_trading IN (0, 1)),
   meta_json        TEXT,                        -- optional CTP/extension fields
+  is_deleted       INTEGER NOT NULL DEFAULT 0
+                   CHECK (is_deleted IN (0, 1)),
+  deleted_at       TEXT,
   created_at       TEXT NOT NULL,
   updated_at       TEXT NOT NULL,
   FOREIGN KEY (product_code) REFERENCES products(product_code)
@@ -118,9 +198,12 @@ CREATE INDEX idx_instruments_exchange ON instruments(exchange);
 
 CREATE TABLE trading_calendars (
   id                    TEXT NOT NULL PRIMARY KEY,
-  calendar_id           TEXT NOT NULL UNIQUE,   -- e.g. CN_FUTURES
+  calendar_id           TEXT NOT NULL UNIQUE,   -- e.g. CN_FUTURES (FK parent)
   name                  TEXT NOT NULL,
   night_session_rule_id TEXT,                   -- versioned night-session rule
+  is_deleted            INTEGER NOT NULL DEFAULT 0
+                        CHECK (is_deleted IN (0, 1)),
+  deleted_at            TEXT,
   created_at            TEXT NOT NULL,
   updated_at            TEXT NOT NULL
 );
@@ -132,6 +215,9 @@ CREATE TABLE trading_days (
   is_trading_day INTEGER NOT NULL
                  CHECK (is_trading_day IN (0, 1)),
   note           TEXT,
+  is_deleted     INTEGER NOT NULL DEFAULT 0
+                 CHECK (is_deleted IN (0, 1)),
+  deleted_at     TEXT,
   FOREIGN KEY (calendar_id) REFERENCES trading_calendars(calendar_id),
   UNIQUE (calendar_id, trade_date)
 );
@@ -140,10 +226,13 @@ CREATE INDEX idx_trading_days_date ON trading_days(trade_date);
 
 CREATE TABLE continuous_rules (
   id            TEXT NOT NULL PRIMARY KEY,
-  rule_id       TEXT NOT NULL UNIQUE,           -- e.g. RULE_v1
+  rule_id       TEXT NOT NULL UNIQUE,           -- e.g. RULE_v1 (FK parent)
   product_code  TEXT,                          -- NULL = multi-product / global
   version       INTEGER NOT NULL,
   spec_json     TEXT NOT NULL,
+  is_deleted    INTEGER NOT NULL DEFAULT 0
+                CHECK (is_deleted IN (0, 1)),
+  deleted_at    TEXT,
   created_at    TEXT NOT NULL,
   created_by    TEXT,
   FOREIGN KEY (product_code) REFERENCES products(product_code)
@@ -154,10 +243,13 @@ CREATE TABLE continuous_rules (
 -- ---------------------------------------------------------------------------
 CREATE TABLE data_snapshots (
   id              TEXT NOT NULL PRIMARY KEY,
-  snapshot_id     TEXT NOT NULL UNIQUE,         -- data_snapshot_id
+  snapshot_id     TEXT NOT NULL UNIQUE,         -- data_snapshot_id (FK parent)
   description     TEXT,
   manifest_path   TEXT NOT NULL,                -- relative to data/
   checksum        TEXT,
+  is_deleted      INTEGER NOT NULL DEFAULT 0
+                  CHECK (is_deleted IN (0, 1)),
+  deleted_at      TEXT,
   created_at      TEXT NOT NULL,
   created_by      TEXT
 );
@@ -172,6 +264,9 @@ CREATE TABLE data_snapshot_entries (
   relative_path   TEXT NOT NULL,
   checksum        TEXT,
   byte_size       INTEGER,
+  is_deleted      INTEGER NOT NULL DEFAULT 0
+                  CHECK (is_deleted IN (0, 1)),
+  deleted_at      TEXT,
   FOREIGN KEY (snapshot_id) REFERENCES data_snapshots(snapshot_id)
 );
 
@@ -190,7 +285,10 @@ CREATE TABLE data_gaps (
                   CHECK (severity IN ('info', 'warning', 'error')),
   reported_at     TEXT NOT NULL,
   resolved_at     TEXT,
-  note            TEXT
+  note            TEXT,
+  is_deleted      INTEGER NOT NULL DEFAULT 0
+                  CHECK (is_deleted IN (0, 1)),
+  deleted_at      TEXT
 );
 
 CREATE INDEX idx_data_gaps_symbol ON data_gaps(symbol, dataset_kind, start_ts);
@@ -205,9 +303,12 @@ CREATE TABLE strategies (
   owner_user_id      TEXT NOT NULL,
   description        TEXT,
   latest_revision    INTEGER NOT NULL DEFAULT 0,
+  is_deleted         INTEGER NOT NULL DEFAULT 0
+                     CHECK (is_deleted IN (0, 1)),
+  deleted_at         TEXT,
   created_at         TEXT NOT NULL,
   updated_at         TEXT NOT NULL,
-  FOREIGN KEY (owner_user_id) REFERENCES users(id)
+  FOREIGN KEY (owner_user_id) REFERENCES sys_users(id)
 );
 
 CREATE INDEX idx_strategies_owner ON strategies(owner_user_id);
@@ -222,6 +323,9 @@ CREATE TABLE strategy_revisions (
   comment         TEXT,
   created_by      TEXT NOT NULL,
   created_at      TEXT NOT NULL,
+  is_deleted      INTEGER NOT NULL DEFAULT 0
+                  CHECK (is_deleted IN (0, 1)),
+  deleted_at      TEXT,
   FOREIGN KEY (strategy_id) REFERENCES strategies(strategy_id),
   UNIQUE (strategy_id, revision),
   CHECK (source_text IS NOT NULL OR code_path IS NOT NULL)
@@ -249,11 +353,14 @@ CREATE TABLE experiments (
   params_json          TEXT,
   status               TEXT NOT NULL DEFAULT 'created'
                        CHECK (status IN ('created', 'running', 'succeeded', 'failed', 'cancelled')),
+  is_deleted           INTEGER NOT NULL DEFAULT 0
+                       CHECK (is_deleted IN (0, 1)),
+  deleted_at           TEXT,
   created_at           TEXT NOT NULL,
   created_by           TEXT,
   finished_at          TEXT,
   error_message        TEXT,
-  FOREIGN KEY (owner_user_id) REFERENCES users(id),
+  FOREIGN KEY (owner_user_id) REFERENCES sys_users(id),
   FOREIGN KEY (strategy_id) REFERENCES strategies(strategy_id),
   FOREIGN KEY (data_snapshot_id) REFERENCES data_snapshots(snapshot_id),
   FOREIGN KEY (continuous_rule_id) REFERENCES continuous_rules(rule_id)
@@ -273,6 +380,9 @@ CREATE TABLE experiment_artifacts (
   relative_path   TEXT NOT NULL,                -- under data/
   content_type    TEXT,
   checksum        TEXT,
+  is_deleted      INTEGER NOT NULL DEFAULT 0
+                  CHECK (is_deleted IN (0, 1)),
+  deleted_at      TEXT,
   created_at      TEXT NOT NULL,
   FOREIGN KEY (experiment_id) REFERENCES experiments(experiment_id)
 );
@@ -295,6 +405,9 @@ CREATE TABLE backtest_jobs (
   worker_id            TEXT,
   trace_id             TEXT,
   error_message        TEXT,
+  is_deleted           INTEGER NOT NULL DEFAULT 0
+                       CHECK (is_deleted IN (0, 1)),
+  deleted_at           TEXT,
   created_at           TEXT NOT NULL,
   started_at           TEXT,
   finished_at          TEXT,
@@ -319,13 +432,16 @@ CREATE TABLE trading_accounts (
   display_name    TEXT,
   currency        TEXT NOT NULL DEFAULT 'CNY',
   owner_user_id   TEXT,
+  is_deleted      INTEGER NOT NULL DEFAULT 0
+                  CHECK (is_deleted IN (0, 1)),
+  deleted_at      TEXT,
   created_at      TEXT NOT NULL,
-  FOREIGN KEY (owner_user_id) REFERENCES users(id)
+  FOREIGN KEY (owner_user_id) REFERENCES sys_users(id)
 );
 
 CREATE TABLE orders (
   id                 TEXT NOT NULL PRIMARY KEY,
-  client_order_id    TEXT NOT NULL UNIQUE,      -- global unique across audit
+  client_order_id    TEXT NOT NULL UNIQUE,      -- global unique across audit (FK parent)
   account_id         TEXT NOT NULL,
   instrument_id      TEXT NOT NULL,
   direction          TEXT NOT NULL
@@ -353,6 +469,9 @@ CREATE TABLE orders (
   trace_id           TEXT,
   actor              TEXT,
   reject_reason      TEXT,
+  is_deleted         INTEGER NOT NULL DEFAULT 0
+                     CHECK (is_deleted IN (0, 1)),
+  deleted_at         TEXT,
   insert_time        TEXT NOT NULL,
   update_time        TEXT NOT NULL,
   FOREIGN KEY (account_id) REFERENCES trading_accounts(account_id),
@@ -379,6 +498,9 @@ CREATE TABLE order_fills (
   trade_time         TEXT NOT NULL,
   exchange_trade_id  TEXT,
   trace_id           TEXT,
+  is_deleted         INTEGER NOT NULL DEFAULT 0
+                     CHECK (is_deleted IN (0, 1)),
+  deleted_at         TEXT,
   FOREIGN KEY (client_order_id) REFERENCES orders(client_order_id),
   FOREIGN KEY (account_id) REFERENCES trading_accounts(account_id),
   FOREIGN KEY (instrument_id) REFERENCES instruments(instrument_id)
@@ -397,6 +519,9 @@ CREATE TABLE positions (
   long_avg_price   TEXT,
   short_avg_price  TEXT,
   asof_time        TEXT NOT NULL,
+  is_deleted       INTEGER NOT NULL DEFAULT 0
+                   CHECK (is_deleted IN (0, 1)),
+  deleted_at       TEXT,
   updated_at       TEXT NOT NULL,
   FOREIGN KEY (account_id) REFERENCES trading_accounts(account_id),
   FOREIGN KEY (instrument_id) REFERENCES instruments(instrument_id),
@@ -413,6 +538,9 @@ CREATE TABLE account_balances (
   close_profit      TEXT,
   position_profit   TEXT,
   asof_time         TEXT NOT NULL,
+  is_deleted        INTEGER NOT NULL DEFAULT 0
+                    CHECK (is_deleted IN (0, 1)),
+  deleted_at        TEXT,
   updated_at        TEXT NOT NULL,
   FOREIGN KEY (account_id) REFERENCES trading_accounts(account_id)
 );
@@ -427,6 +555,9 @@ CREATE TABLE risk_config_versions (
   content_hash   TEXT NOT NULL,
   content_json   TEXT NOT NULL,                 -- normalized limits
   effective_from TEXT,
+  is_deleted     INTEGER NOT NULL DEFAULT 0
+                 CHECK (is_deleted IN (0, 1)),
+  deleted_at     TEXT,
   created_at     TEXT NOT NULL,
   created_by     TEXT NOT NULL,
   note           TEXT
@@ -450,7 +581,10 @@ CREATE TABLE audit_index (
   action            TEXT NOT NULL,
   payload_hash      TEXT,
   jsonl_path        TEXT,                       -- relative under data/audit/
-  jsonl_offset      INTEGER
+  jsonl_offset      INTEGER,
+  is_deleted        INTEGER NOT NULL DEFAULT 0
+                    CHECK (is_deleted IN (0, 1)),
+  deleted_at        TEXT
 );
 
 CREATE INDEX idx_audit_time ON audit_index(event_time);
@@ -460,38 +594,62 @@ CREATE INDEX idx_audit_order ON audit_index(client_order_id);
 CREATE INDEX idx_audit_category ON audit_index(category, event_time);
 
 -- ---------------------------------------------------------------------------
--- Seed: solo local owner + baseline roles/settings
+-- Seed: solo local owner + baseline roles / menus / settings
 -- ---------------------------------------------------------------------------
-INSERT INTO roles (id, code, name, description) VALUES
-  ('role-owner', 'owner', 'Local Owner', 'Solo machine owner; research + sim'),
-  ('role-researcher', 'researcher', 'Researcher', 'Research / factor / backtest'),
-  ('role-trader', 'trader', 'Trader', 'Simulation order intents'),
-  ('role-risk-admin', 'risk_admin', 'Risk Admin', 'Risk threshold writes'),
-  ('role-admin', 'admin', 'Admin', 'Platform administration');
+INSERT INTO sys_roles (id, code, name, description, is_deleted, deleted_at, created_at, updated_at) VALUES
+  ('role-owner', 'owner', 'Local Owner', 'Solo machine owner; research + sim', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('role-researcher', 'researcher', 'Researcher', 'Research / factor / backtest', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('role-trader', 'trader', 'Trader', 'Simulation order intents', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('role-risk-admin', 'risk_admin', 'Risk Admin', 'Risk threshold writes', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('role-admin', 'admin', 'Admin', 'Platform administration', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z');
 
-INSERT INTO users (id, username, display_name, status, is_local_owner, created_at, updated_at)
+INSERT INTO sys_users (id, username, display_name, status, is_local_owner, is_deleted, deleted_at, created_at, updated_at)
 VALUES (
   'user-local-owner',
   'local-owner',
   'Local Owner',
   'active',
   1,
+  0,
+  NULL,
   '1970-01-01T00:00:00Z',
   '1970-01-01T00:00:00Z'
 );
 
-INSERT INTO user_roles (user_id, role_id, granted_at, granted_by) VALUES
-  ('user-local-owner', 'role-owner', '1970-01-01T00:00:00Z', 'system'),
-  ('user-local-owner', 'role-researcher', '1970-01-01T00:00:00Z', 'system'),
-  ('user-local-owner', 'role-trader', '1970-01-01T00:00:00Z', 'system');
+INSERT INTO sys_user_roles (user_id, role_id, granted_at, granted_by, is_deleted, deleted_at) VALUES
+  ('user-local-owner', 'role-owner', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('user-local-owner', 'role-researcher', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('user-local-owner', 'role-trader', '1970-01-01T00:00:00Z', 'system', 0, NULL);
 
-INSERT INTO settings (id, scope, owner_user_id, key, value_json, updated_at, updated_by) VALUES
+INSERT INTO sys_menus (id, parent_id, code, name, menu_type, path, component, permission, icon, sort_order, is_visible, status, is_deleted, deleted_at, created_at, updated_at) VALUES
+  ('menu-monitor', NULL, 'monitor', 'Monitor', 'directory', '/monitor', NULL, NULL, 'monitor', 10, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-research', NULL, 'research', 'Research', 'directory', '/research', NULL, NULL, 'research', 20, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-system', NULL, 'system', 'System', 'directory', '/system', NULL, NULL, 'setting', 90, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-system-users', 'menu-system', 'system.users', 'Users', 'menu', '/system/users', 'system/Users', 'system:user:list', NULL, 1, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-system-roles', 'menu-system', 'system.roles', 'Roles', 'menu', '/system/roles', 'system/Roles', 'system:role:list', NULL, 2, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-system-menus', 'menu-system', 'system.menus', 'Menus', 'menu', '/system/menus', 'system/Menus', 'system:menu:list', NULL, 3, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z');
+
+INSERT INTO sys_role_menus (role_id, menu_id, granted_at, granted_by, is_deleted, deleted_at) VALUES
+  ('role-owner', 'menu-monitor', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('role-owner', 'menu-research', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('role-owner', 'menu-system', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('role-owner', 'menu-system-users', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('role-owner', 'menu-system-roles', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('role-owner', 'menu-system-menus', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('role-admin', 'menu-system', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('role-admin', 'menu-system-users', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('role-admin', 'menu-system-roles', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('role-admin', 'menu-system-menus', '1970-01-01T00:00:00Z', 'system', 0, NULL);
+
+INSERT INTO settings (id, scope, owner_user_id, key, value_json, is_deleted, deleted_at, updated_at, updated_by) VALUES
   (
     'set-system-data-root',
     'system',
     NULL,
     'data.root',
     '"./data"',
+    0,
+    NULL,
     '1970-01-01T00:00:00Z',
     'system'
   ),
@@ -501,6 +659,8 @@ INSERT INTO settings (id, scope, owner_user_id, key, value_json, updated_at, upd
     NULL,
     'monitor.url',
     '"http://127.0.0.1:8787"',
+    0,
+    NULL,
     '1970-01-01T00:00:00Z',
     'system'
   ),
@@ -510,15 +670,19 @@ INSERT INTO settings (id, scope, owner_user_id, key, value_json, updated_at, upd
     'user-local-owner',
     'workspace',
     '{"data_root":"./data","monitor_url":"http://127.0.0.1:8787","research_api_url":"http://127.0.0.1:8000"}',
+    0,
+    NULL,
     '1970-01-01T00:00:00Z',
     'system'
   );
 
-INSERT INTO trading_calendars (id, calendar_id, name, night_session_rule_id, created_at, updated_at)
+INSERT INTO trading_calendars (id, calendar_id, name, night_session_rule_id, is_deleted, deleted_at, created_at, updated_at)
 VALUES (
   'cal-cn-futures',
   'CN_FUTURES',
   'China Futures',
+  NULL,
+  0,
   NULL,
   '1970-01-01T00:00:00Z',
   '1970-01-01T00:00:00Z'
@@ -526,9 +690,9 @@ VALUES (
 
 INSERT INTO schema_migrations (version, applied_at, description)
 VALUES (
-  '1',
+  '2',
   '1970-01-01T00:00:00Z',
-  'platform_v1 initial schema'
+  'platform_v1 rev2: sys_ RBAC+menus, soft delete on business tables'
 );
 
 COMMIT;
