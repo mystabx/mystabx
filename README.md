@@ -10,7 +10,7 @@
 
 仓库：https://github.com/mystabx/mystabx.git  
 许可证：MIT No Attribution（见 [LICENSE](./LICENSE)）  
-文档版本：**v0.3.8**（2026-12-07，Asia/Shanghai）  
+文档版本：**v0.3.9**（2026-12-07，Asia/Shanghai）  
 本机工作目录约定：`/Users/x/Documents/mystabx`。
 
 ## 文档
@@ -26,13 +26,14 @@
 | [数据库设计](./docs/database-design.md) | `platform.db` 表结构、软删、`sys_*` RBAC、SQLite→MySQL | 后端 / 数据 |
 | [认证与加密](./docs/auth-security.md) | 登录 JWT/refresh、口令哈希、PII 字段加密、密钥管理、Gateway 边界 | 全栈 / 安全 |
 | [数据权限拦截](./docs/data-permission-intercept.md) | 请求级 Principal、行级 `data_scope` 拦截、部门闭包缓存、默认拒绝与旁路 | 后端 / 安全 |
+| [审计 / 风险日志](./docs/audit-logging.md) | 通用审计工具、异步写路径、交易风险类别、租户与订单关联 | 架构 / 风控 / 合规 |
 
 ### 阅读顺序
 
 1. 先读 **产品设计**：确认「做什么 / 不做什么」、语言与前端选型、分期目标。  
 2. 再读 **架构设计**：按模块落地边界；实现存储与取数时以 **§8** 与铁律为准；CTP 回调路径读 **§9** 与 [异步风险备忘](./docs/ctp-async-risks.md)；C++ 二进制参数面读 **§17.2** 与 [cli-config.md](./docs/cli-config.md)。  
-3. 实现身份与库表时读 **数据库设计** + **认证与加密**；落地行级过滤时读 **数据权限拦截**。  
-4. 「必须 / 禁止」以架构、认证与数据权限拦截文档验收判据为准，不以口头约定为准。
+3. 实现身份与库表时读 **数据库设计** + **认证与加密**；落地行级过滤时读 **数据权限拦截**；审计/交易风险日志读 **审计 / 风险日志**。  
+4. 「必须 / 禁止」以架构、认证、数据权限拦截与审计文档验收判据为准，不以口头约定为准。
 
 ### 与既有仓库的关系
 
@@ -71,6 +72,7 @@ P0 仓骨架已落地：`ui/`（Vue 3 + Vite）、`platform/`（CMake C++20）�
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.3.9 | 2026-12-07 | 通用审计 / 交易风险日志架构（异步写路径、可配置类别） |
 | v0.3.8 | 2026-12-07 | 高性能数据权限拦截设计（Principal / 双层强制 / 部门闭包缓存） |
 | v0.3.7 | 2026-12-07 | 租户 + 组织/部门数据隔离；platform.db rev4（`sys_tenants`/`sys_depts`/`data_scope`）；菜单 RBAC 按租户 |
 | v0.3.6 | 2026-12-07 | 平台 C++ 工具 CLI11 配置/CLI 规划（cli-config）；架构 §17.2 与产品 Phase 0–3 同步 |

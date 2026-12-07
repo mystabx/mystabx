@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.4.1 |
+| 文档版本 | v0.4.2 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | schema revision 4；与 [架构 §8](./architecture.md) / [产品设计](./product-design.md) / [认证与加密](./auth-security.md) / [数据权限拦截](./data-permission-intercept.md) 对齐 |
+| 状态 | schema revision 4；与 [架构 §8](./architecture.md) / [产品设计](./product-design.md) / [认证与加密](./auth-security.md) / [数据权限拦截](./data-permission-intercept.md) / [审计 / 风险日志](./audit-logging.md) 对齐 |
 | 权威库路径 | `data/platform/platform.db` |
 | DDL | [`schemas/sql/platform_v1.sqlite.sql`](../schemas/sql/platform_v1.sqlite.sql) |
 | `schema_migrations.version` | `4` |
@@ -33,7 +33,7 @@
 | 实验 / 回测任务 / 产物索引 | D4/D5 | `experiments`, `experiment_artifacts`, `backtest_jobs` |
 | 账户与交易流水 | D6 | `trading_accounts`, `orders`, `order_fills`, `positions`, `account_balances` |
 | 风控配置版本 | R5 | `risk_config_versions`（按租户） |
-| 审计检索索引 | D8 | `audit_index`（正文在 `data/audit/*.jsonl`） |
+| 审计检索索引 | D8 | `audit_index`（正文在 `data/audit/*.jsonl`；写路径与类别见 [审计 / 风险日志](./audit-logging.md)） |
 | 版本记账 | — | `schema_migrations` |
 
 ### 1.2 明确不进本库
@@ -200,7 +200,7 @@
 | strategy / experiment 元数据 | `platform` 经鉴权 API | Worker 不可绕过；带 `tenant_id` |
 | orders / fills / positions / balances | **Runtime 单写者** | 盘中内存为准；落库带会话 `tenant_id` |
 | risk_config_versions | Guardian 配置面 | 无审计不生效（R5）；按租户版本 |
-| audit_index | Runtime / Monitor / Catalog | JSONL 先追加，再可选建索引 |
+| audit_index | Runtime / Monitor / Catalog / FastAPI（异步 Writer） | JSONL 先追加，再批量建索引；热路径禁止同步写；见 [audit-logging.md](./audit-logging.md) |
 
 ### 3.5 与文件布局的关系
 
@@ -294,3 +294,4 @@ sqlite3 data/platform/platform.db < schemas/sql/platform_v1.sqlite.sql
 | v0.3.0 | 2026-12-07 | rev3：口令哈希与 PII 密文列；`sys_refresh_tokens` / `sys_crypto_keys`；对齐认证文档 |
 | v0.4.0 | 2026-12-07 | rev4：`sys_tenants` / `sys_depts` / `sys_role_depts`；租户隔离 + 组织 data_scope；菜单 RBAC 按租户；`schema_migrations`→`4` |
 | v0.4.1 | 2026-12-07 | §2.2 交叉链接 [数据权限拦截](./data-permission-intercept.md) |
+| v0.4.2 | 2026-12-07 | D8/`audit_index` 交叉链接 [审计 / 风险日志](./audit-logging.md) |

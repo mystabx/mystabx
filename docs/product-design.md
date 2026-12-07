@@ -2,10 +2,10 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.7 |
+| 文档版本 | v0.3.8 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿，供实现立项；不含实现代码 |
-| 配套文档 | [架构设计](./architecture.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
+| 配套文档 | [架构设计](./architecture.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [数据权限拦截](./data-permission-intercept.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
 | 许可证语境 | MIT No Attribution（根目录 `LICENSE`）；便于机构二次分发与内化 |
 
 ---
@@ -130,7 +130,7 @@
 | M5 | 策略/信号运行时（仿真） | C++ | 加载钉死版本的策略逻辑，驱动下单意图 |
 | M6 | 风控 Guardian | C++（配置本地权威） | 手数、持仓、亏损、流控、断线只平不开 |
 | M7 | CTP Gateway | C++ | Md/Td、回调入队、与运行时 IPC |
-| M8 | 审计与 Monitor API | C++ 服务 + 轻量存储 | 参数版本、操作者、订单全链路；供前端订阅 |
+| M8 | 审计与 Monitor API | C++ 服务 + 轻量存储 | 参数版本、操作者、订单全链路与**交易风险日志**；异步只追加；供前端订阅（见 [audit-logging.md](./audit-logging.md)） |
 | M9 | Web 前端 | Vue 3 + Vite | 研究浏览、盯盘、**策略编辑器**、回测结果、运维视图（非权威） |
 | M11 | 策略定义与受控运行 | `research.strategy` + 沙箱 Worker | 用户 Python 策略的保存/版本、回测编排；不进入 Gateway/C++ 进程 |
 | M10 | 运维与部署 | 脚本 + 容器可选 | 单机一键起仿真栈；机构试点扩拓扑 |
@@ -296,7 +296,7 @@ flowchart LR
 | US3 | 作为交易员，我能在 SimNow 仿真中看到行情、下单、撤单、持仓资金与回报一致 | 与柜台查询可对账；断线状态可见 |
 | US4 | 作为风控，我能配置最大手数/亏损阈值，越限被拒并留审计 | 改 Python/前端不能绕过 |
 | US5 | 作为 IT，我能在干净机器上按文档拉起最小栈 | 健康检查通过 |
-| US6 | 作为合规，我能按订单 ID 追踪从信号到回报的事件链 | 结构化审计可检索 |
+| US6 | 作为合规，我能按订单 ID 追踪从信号到回报的事件链 | 结构化审计可检索（`client_order_id` / `trace_id`；见 [audit-logging.md](./audit-logging.md)） |
 | US7 | 作为用户，我能在前端流畅滚动万行级因子表并实时看行情图而不卡顿 | 虚拟滚动 + 图表不进深层响应式；见架构前端章节验收 |
 | US8 | 作为研究员，我能在前端编辑 Python 策略并选用历史数据完成回测、查看净值与成交 | 脚本经策略 API 校验；结果可复现；越权或危险导入被拒 |
 | US9 | 作为管理员，我能按角色分配菜单/按钮权限，未授权用户看不到入口且 API 拒绝 | 授权读写 `sys_role_menus`；前端藏入口 + 服务端鉴权；软删授权后权限立即失效 |
@@ -384,7 +384,7 @@ flowchart LR
 - C++ Runtime 对接 IPC；Guardian 基础规则（含风险自动停 / 只平不开）。  
 - Monitor API（WS/HTTP）供 Vue 盯盘与委托视图。  
 - **策略编辑器（Monaco）+ 保存版本 + 提交历史回测 + 结果页**；受控 Worker 沙箱。  
-- 审计日志与对账清单。  
+- 审计日志与对账清单（Runtime/Guardian **异步审计写路径**；交易风险类别可检索；见 [audit-logging.md](./audit-logging.md)）。  
 - **运维/联调 CLI（在范围内，非替代 UI）：** `query_account` / `query_position` / `query_trade` 等只读对账；可选受控 `buy`/`sell`/`cancel`（意图经 Guardian，密钥仅 env/文件）；`ParseError` 稳定退出码供脚本；细节 [cli-config.md](./cli-config.md)。灵感来自 CLI11/ctporder 工程用法，**不是**把 mystabx 定位成 ctporder。  
 - **可选扩展（不改产品身份）：** 规则/脚本化自动交易的串行外观（「发 → 等结果 → 下一条」），面向脚本化与中低复杂度自动化；内部仍走 Guardian + Gateway。能力灵感来自串行执行更稳的工程经验，**不是**把 mystabx 定位成某第三方脚本工具的克隆（见 [ctp-async-risks.md](./ctp-async-risks.md)）。
 
@@ -461,3 +461,4 @@ flowchart LR
 | v0.3.5 | 2026-12-07 | 纳入 CTP 异步多线程风险已决约束；Phase 2–3 可选规则/脚本串行自动化映射；链接 [ctp-async-risks.md](./ctp-async-risks.md) |
 | v0.3.6 | 2026-12-07 | Phase 0–3 纳入平台 C++ CLI11 工具规划（联调子命令/密钥 env/聚合 CLI）；链接 [cli-config.md](./cli-config.md) |
 | v0.3.7 | 2026-12-07 | 租户隔离 + 组织/部门 `data_scope` 产品口径；菜单 RBAC 按租户；US10；对齐 schema rev4 |
+| v0.3.8 | 2026-12-07 | 交叉链接 [审计 / 风险日志](./audit-logging.md)；M8/US6/Phase 2 明确异步审计与交易风险检索 |

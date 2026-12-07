@@ -2,10 +2,10 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.1.0 |
+| 文档版本 | v0.1.1 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
-| 配套文档 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) |
+| 配套文档 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [审计 / 风险日志](./audit-logging.md) |
 | Schema | `platform.db` revision **4**（`sys_tenants` / `sys_depts` / `data_scope`） |
 
 > 本文规定：**请求级主体（Principal）如何解析、在何处强制行级数据范围、如何用缓存避免部门闭包 N+1、默认拒绝与平台管理员旁路规则**。  
@@ -252,7 +252,7 @@ WHERE tenant_id = :principal.tenant_id
 
 1. **旁路默认关闭**；须 Principal 显式 flag + 该路由白名单双重满足。  
 2. 列表管理 API 若旁路部门范围，仍必须 `tenant_id = principal.tenant_id`。  
-3. 每次旁路命中写审计：`actor`, `bypass_flags`, `path`, `trace_id`。  
+3. 每次旁路命中写审计：`actor`, `bypass_flags`, `path`, `trace_id`（类别建议 `auth.bypass`；异步写路径见 [审计 / 风险日志](./audit-logging.md)）。  
 4. **禁止**全局中间件「admin 则不过滤」而不区分路由。  
 5. `is_local_owner` **不是**跨租户上帝模式；只在本租户 + 配置允许时抬 `bypass.dept_scope`。  
 6. JWT 内**不得**自带 `bypass=true`；旗标仅服务端根据角色/用户列计算。
@@ -407,3 +407,4 @@ platform/runtime/Monitor     # 同契约验票与过滤（实现语言不限）
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v0.1.0 | 2026-12-07 | 首版：请求级 Principal、API+查询双层拦截、部门闭包缓存、行谓词、默认拒绝、旁路规则、SQLite 优先性能与失效 |
+| v0.1.1 | 2026-12-07 | 旁路审计交叉链接 [审计 / 风险日志](./audit-logging.md) |

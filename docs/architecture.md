@@ -2,15 +2,16 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.8 |
+| 文档版本 | v0.3.9 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
-| 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [数据权限拦截](./data-permission-intercept.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
+| 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [数据权限拦截](./data-permission-intercept.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
 | 参考（只读） | 既有单机实现铁律：`Stabx/v-c++/mystabx/_docs/architecture.md`；外部工程风险摘要：[微信文章](https://mp.weixin.qq.com/s/ilaiLHhTQ02IZscygPS5Ew)（见备忘，**非**产品对标）；CLI11 用法灵感：[微信文章](https://mp.weixin.qq.com/s/v2TFhr-TQqKNG8nefVBOZw)（见 [cli-config.md](./cli-config.md)，**非** ctporder 对标） |
 
 > 本文描述目标架构与工程约定，不包含实现代码。  
 > 修订时必须抬版本号并更新文末变更记录。  
-> `platform.db` 表级 DDL 与软删细则以 [数据库设计](./database-design.md) 为权威；本文只写架构落点与强制点。
+> `platform.db` 表级 DDL 与软删细则以 [数据库设计](./database-design.md) 为权威；本文只写架构落点与强制点。  
+> **文档同步：** 凡改变产品行为或系统边界的功能 / schema / 安全改动，须在同一任务内更新 `docs/`（及 README 索引/版本）；详见 Project `principles/docs-sync-with-features.md`。
 
 ---
 
@@ -417,7 +418,7 @@ Python FactorSpec  --compile-->  C++ ExecutionPlan
 | D5 | 实验与回测结果 | 按 `experiment_id` 点查元数据；报告/明细按需扫描 | Runtime/编排写产物；元数据进库 | 研究用户、`ui/` |
 | D6 | 仿真/交易流水：委托、成交、持仓、资金 | 按 `client_order_id`/账户**点查**；按时间范围审计扫描；盘中以内存为权威 | `platform/runtime`（单写者） | Monitor、`research.sim`、`ui/` |
 | D7 | 权限与系统设置 | 点查为主；变更低频、必须审计 | **权威在 `platform/`**：`sys_tenants` / `sys_depts` / `sys_users` / `sys_roles` / `sys_user_roles` / `sys_menus` / `sys_role_menus` / `sys_role_depts` + `settings`；`research.auth`/`settings` 只做客户端 API | 全栈 |
-| D8 | 审计日志 | **只追加**；按时间/`trace_id`/`actor` 检索 | Runtime / Monitor / Catalog 写 | 合规查询、运维 |
+| D8 | 审计日志 | **只追加**；按时间/`trace_id`/`actor`/`client_order_id` 检索；热路径仅入队 | Runtime / Monitor / Catalog / FastAPI 写（异步） | 合规查询、运维；细则见 [审计 / 风险日志](./audit-logging.md) |
 
 ### 8.2 存储选型与分层（少而明确）
 
@@ -440,7 +441,7 @@ Python FactorSpec  --compile-->  C++ ExecutionPlan
 | D5 实验/回测 | 元数据 **SQLite**；大文件 **Parquet/JSON 报告** 落 `data/artifacts/` | 可检索 + 大对象外置 | 仅散落无索引的文件 |
 | D6 交易流水 | 盘中 **Runtime 内存权威**；落库 **SQLite**（或按日滚动）；导出 Parquet 供研究 | 满足单写者与对账；点查订单 | 多进程各写一套账 |
 | D7 权限/设置 | **SQLite**（`platform` 权威库；`sys_*` + `settings`） | API 在 `research.*`，存储与强制在 `platform/`；**租户谓词 + 菜单 RBAC + data_scope**，见 §8.7 | 仅放在前端 localStorage；独立 `sys_permissions` 表（首版不做）；云 SaaS 运营面 |
-| D8 审计 | **只追加 JSONL**（按日切割）+ SQLite 索引表（可选） | 写入简单、难篡改叙事清晰；检索用索引 | 复杂 ELK 首期必选 |
+| D8 审计 | **只追加 JSONL**（按日切割）+ SQLite `audit_index`（可延迟） | 热路径 `try_push` 入有界环/队列；写线程批量落盘；交易风险类禁止静默丢 | 复杂 ELK 首期必选；见 [audit-logging.md](./audit-logging.md) |
 
 嵌入式库文件建议路径：`data/platform/platform.db`（catalog、RBAC、settings、订单流水、实验元数据分 schema/表前缀）。PII 主密钥、JWT 签名密钥与 CTP 账号**永不**入库明文；走本地密钥文件 / 环境变量（见 [认证与加密](./auth-security.md)）。
 
@@ -783,7 +784,7 @@ Runtime（或并列小服务）暴露：
 | `GET /v1/snapshot` | 持仓、资金、连接状态只读快照 |
 | `WS /v1/stream` | 行情摘要、委托回报、告警（可二进制帧） |
 | `POST /v1/intent/*` | 受控意图（需角色；仍经 Guardian） |
-| `GET /v1/audit` | 审计查询 |
+| `GET /v1/audit` | 审计查询（租户隔离；实现见 [audit-logging.md](./audit-logging.md)） |
 
 - 默认绑 `127.0.0.1`；机构部署经反向代理与鉴权。  
 - **前端只许走 Monitor / 研究 API**，不许直连 Gateway SHM/UDS 或 CTP。
@@ -909,6 +910,7 @@ flowchart LR
 ### 14.1 可审计 / 可复现
 
 - 意图、回报、风控拒绝、配置变更：结构化日志（`ts, actor, trace_id, client_order_id, payload_hash`）。  
+- **权威设计：** [审计 / 风险日志](./audit-logging.md)（异步环缓冲、可配置类别、`tenant_id`、保留策略、热路径禁止项）。  
 - 实验钉死 `engine_version` + `data_snapshot_id` + `code_hash` + 连续合约 `rule_id`。
 
 ### 14.2 安全
@@ -956,6 +958,7 @@ mystabx/
 │   ├── database-design.md
 │   ├── auth-security.md
 │   ├── data-permission-intercept.md  # 行级 data_scope 拦截与缓存
+│   ├── audit-logging.md              # 通用审计 / 交易风险日志（异步写）
 │   ├── ctp-async-risks.md
 │   └── cli-config.md              # C++ 工具 CLI11 / 配置约定
 ├── research/                    # Python 包根（无 mystabx/ 包裹层）
@@ -1157,3 +1160,4 @@ flowchart TD
 | v0.3.6 | 2026-12-07 | 平台 C++ 工具采用 CLI11：§3.4 依赖、§4 工具 CLI 进程、§17.2 配置优先级/密钥/退出码；链接 [cli-config.md](./cli-config.md) |
 | v0.3.7 | 2026-12-07 | 租户硬隔离 + 组织 `data_scope`；§8.7/`sys_tenants`/`sys_depts`；菜单 RBAC 按租户；验收 A16/A17；对齐 schema rev4 |
 | v0.3.8 | 2026-12-07 | 交叉链接 [数据权限拦截](./data-permission-intercept.md)；§8.7 行级拦截摘要与仓布局入口 |
+| v0.3.9 | 2026-12-07 | 交叉链接 [审计 / 风险日志](./audit-logging.md)；D8 异步写与热路径约束；文档同步原则注记 |
