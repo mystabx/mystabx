@@ -38,15 +38,16 @@ onMounted(async () => {
     <div class="wd-grid">
       <section class="wd-card">
         <h3>平台状态</h3>
-        <p>Vue 壳已对齐参考交易台布局：顶栏分区 + 侧栏模块入口。</p>
+        <p>Vue 壳对齐 Stabx 参考：顶栏五分区 + 分区侧栏；MYSTABX 字标居中顶栏。</p>
         <p class="muted">Studio API：{{ health }}</p>
       </section>
       <section class="wd-card">
         <h3>快捷入口</h3>
         <ul>
-          <li>交易中心 → 盯盘 / 行情缓冲 / 仿真 / 风控</li>
-          <li>策略中心 → 研究工作室 / 策略编辑 / 回测</li>
-          <li>系统管理 → 用户 · 角色 · 菜单 · 审计</li>
+          <li>交易中心 → 行情中心 / 交易终端 / 持仓与资金 / 委托与成交</li>
+          <li>策略中心 → 策略实验室 / 回测分析 / 参数优化 / 组合管理</li>
+          <li>数据中心 → 渠道管理 / 合约信息 / 交易日历 / 对账 / 复盘</li>
+          <li>系统管理 → 用户 / 风控 / 日志 / 设置 / 合规 / 压测</li>
         </ul>
       </section>
       <section class="wd-card">

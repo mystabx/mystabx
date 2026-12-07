@@ -10,4 +10,4 @@
 
 运行时优先使用透明底 PNG；JPG 为设计稿备份。顶栏蓝底上用白底徽章包住 wordmark，保证蓝/红品牌色可读。
 
-| （由 light PNG 派生） | `wordmark-on-brand.png` | 顶栏蓝底：白字 + 红 X，无白底徽章 |
+| （由 light PNG 派生） | `wordmark-on-brand.png` | 顶栏蓝底居中：白字 + 红 X，无白底徽章 |

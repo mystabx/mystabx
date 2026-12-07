@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.12 |
+| 文档版本 | v0.3.15 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
 | 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [数据权限拦截](./data-permission-intercept.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
@@ -864,7 +864,7 @@ ui/
   public/brand/    # 设计稿 wordmark/icon（PNG 透明底；登录/顶栏/工作台用 <img>，浅底用 wordmark-dark、深底用 wordmark-light）
 ```
 
-壳布局约定：登录页独立全屏（品牌 wordmark 置顶左角）；登录后默认 `/workbench`。顶栏承载一级分区（工作台 / 交易 / 策略 / 系统），选中项底部白色下划线。左侧常驻深色密排期货侧栏：快捷操作、主功能、可折叠 EXT 分组（合约/品种/基差/保证金/策略/系统），底部行情条 + 主题/设置。列表页底部分页条默认每页 30。主题经 `data-theme` + tokens 全局作用于侧栏外内容区/表格/横幅。
+壳布局约定：登录页独立全屏（品牌 wordmark 置顶左角）；登录后默认 `/workbench`。蓝色顶栏一级分区对齐 Stabx 参考：工作台 / 交易中心 / 策略中心 / 数据中心 / 系统管理；**MYSTABX 字标（`wordmark-on-brand.png`）水平居中**于顶栏，左右分别为分区导航与主题/通知/用户。工作台无侧栏；其余分区侧栏只展示该分区参考菜单（交易：行情/终端/持仓/委托；策略：实验室/回测/优化/组合；数据：渠道/合约/日历/对账/复盘；系统：用户/风控/日志/设置/合规/压测），底部环境脚（SimNow 仿真）。列表页底部分页条默认每页 30。主题经 `data-theme` + tokens 作用于内容区与浅色侧栏。
 
 策略编辑器推荐 **Monaco Editor**（VS Code 同款内核）：Python 高亮、只读 diff 看 revision。编辑器内容经 API 保存；**不**在浏览器解释执行用户策略。
 
@@ -1176,3 +1176,4 @@ flowchart TD
 | v0.3.12 | 2026-12-07 | 补齐 studio 合同：前端路由/视图、Vite 代理与 API 客户端、settings 键 `studio_api_url`，以及架构图标签 |
 | v0.3.13 | 2026-12-07 | §12.5 登录分栏与 AppShell 顶栏/侧栏目录约定；默认落地 `/workbench` |
 | v0.3.14 | 2026-12-07 | Gateway `third_party/ctp`：官方 SDK 头文件入库、framework 本机放置；宏源仿真配置 example（不含 SimNow / 不含口令） |
+| v0.3.15 | 2026-12-07 | §12.5 AppShell：Stabx 参考五分区顶栏 + 分区侧栏菜单；MYSTABX 字标顶栏居中；工作台无侧栏 |
