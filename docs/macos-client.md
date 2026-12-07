@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.9.1 |
+| 文档版本 | v0.9.2 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 登录/主页均无栏；Fincept 终端壳 + 工作台…量化族 + P7 分析族演示；Assets：AppIcon + AccentColor + Wordmark；本地鉴权；Bridge/C++ 仅预留 |
+| 状态 | 登录/主页均无栏；Fincept 终端壳模块演示至 P8（设置/个人资料）；Assets：AppIcon + AccentColor + Wordmark；本地鉴权；Bridge/C++ 仅预留 |
 | 配套 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [客户端鉴权](./auth-client.md) · [仓库说明](../README.md) |
 
 ---
@@ -109,10 +109,12 @@ Swift
 | 资讯 | `NewsBoardView`（P5）：快讯列表 + 分类/影响筛选 + BREAKING 可选 + 详情（自适应） |
 | 量化族 | `QuantFamilyBoardView`（P6）：回测 / 策略 / 节点 / 代码 / 量化实验室 / QuantLib 可切换壳+演示交互 |
 | 分析 | `AnalyticsFamilyBoardView`（P7）：顶栏「分析」+ 子导航（期权曲面热力示意 / 筛选器 / 关系图 / 估值 / 地缘） |
+| 设置 | `SettingsBoardView`（P8）：主题偏好 / Pulse·COMPACT·密度本地偏好 / 凭证摘要 / 关于 |
+| 个人资料 | `ProfileBoardView`（P8）：账号与会话摘要 / 本机单操作者口径 / 退出登录 |
 | 右侧栏 | Market Pulse 固定 268；宽 < 980 或关 PULSE 时收起 |
 | 底栏 | ONLINE / DEMO FEED / tab / lat / READY |
 
-源码：`Mystabx/App/Shell/`（含 Markets / Trade / Portfolio / News / Quant / Analytics）。演示数据，未接 CTP / 引擎。加密/AI对话/设置/资料等仍占位。
+源码：`Mystabx/App/Shell/`。演示数据，未接 CTP / 引擎。加密 / AI对话仍占位。
 
 产品能力映射仍见 [product-design.md](./product-design.md) §5.3。
 
@@ -132,6 +134,7 @@ Swift
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.9.2 | 2026-12-08 | P8 设置/个人资料：主题与本地偏好、账号会话摘要 |
 | v0.9.1 | 2026-12-08 | P7 分析族：分析顶栏 + 曲面/筛选/关系/估值/地缘演示壳 |
 | v0.9.0 | 2026-12-08 | P6 量化族：回测/策略/节点/代码/实验室/QuantLib 演示壳 |
 | v0.8.9 | 2026-12-08 | P5 资讯：快讯列表 / 分类影响筛选 / BREAKING 可选 / 详情 |

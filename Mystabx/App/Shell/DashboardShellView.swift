@@ -18,8 +18,8 @@ struct DashboardShellView: View {
     @State private var showCommandPalette = false
     @State private var showChatPlaceholder = false
     /// Fincept PULSE session toggle — hide rail to give the grid full width.
-    @State private var showMarketPulse = true
-    @State private var compactTiles = false
+    @State private var showMarketPulse = LocalDeskPrefs.showPulseDefault
+    @State private var compactTiles = LocalDeskPrefs.compactDefault
 
     /// Fincept board is always deep-black chrome; login theme toggle still available via 视图菜单.
     private var palette: TerminalPalette { TerminalPalette(isDark: true) }
@@ -398,6 +398,10 @@ struct DashboardShellView: View {
                         }
                     case .analytics:
                         AnalyticsFamilyBoardView(palette: palette)
+                    case .settings:
+                        SettingsBoardView(palette: palette)
+                    case .profile:
+                        ProfileBoardView(palette: palette)
                     default:
                         ScrollView {
                             placeholderModule
