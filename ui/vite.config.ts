@@ -13,10 +13,10 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     proxy: {
-      '/research-api': {
+      '/studio-api': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/research-api/, ''),
+        rewrite: (path) => path.replace(/^\/studio-api/, ''),
       },
       '/monitor-api': {
         target: 'http://127.0.0.1:8787',

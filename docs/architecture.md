@@ -205,7 +205,7 @@ localhost
 └── data/                  （含 platform.db：catalog / sys_* RBAC·菜单 / 流水）
 ```
 
-单机默认仍用同一套 `sys_*` 表：种子 `local-owner`（`is_local_owner=1`）绑定 `owner`（及 researcher/trader）角色与 Monitor/Studio/System 菜单；不必先配多角色，但鉴权路径与机构相同（见 §8.7）。
+单机默认仍用同一套 `sys_*` 表：种子 `local-owner`（`is_local_owner=1`）绑定 `owner`（及 analyst/trader）角色与 Monitor/Studio/System 菜单；不必先配多角色，但鉴权路径与机构相同（见 §8.7）。
 
 ### 4.3 机构试点拓扑（Phase 3）
 
@@ -844,8 +844,13 @@ ui/
   index.html
   src/
     main.ts
-    app/           # 壳、路由、布局
-    views/         # workbench / market / studio / strategy / risk
+    app/           # 壳、路由
+    layouts/       # AppShell：顶栏分区 + 侧栏 + 内容区
+    views/
+      auth/        # LoginView：左右分栏登录
+      workbench/   # 工作台首页（无侧栏）
+      market/ studio/ sim/ risk/ system/
+    styles/        # tokens、base、auth-page（登录专用）
     features/
       market/      # WS 客户端、环形缓冲、rAF 刷新
       grid/        # 表格封装
@@ -853,8 +858,10 @@ ui/
       strategy/    # Monaco 编辑器、版本列表、回测表单与报告
     shared/api/    # Monitor / Studio API 类型
     shared/auth/
-  public/
+  public/brand/    # wordmark / icon
 ```
+
+壳布局约定：登录页独立全屏；登录后默认 `/workbench`。顶栏承载一级分区（工作台 / 交易 / 策略 / 系统），侧栏承载分区内二级入口；工作台分区不展示侧栏。
 
 策略编辑器推荐 **Monaco Editor**（VS Code 同款内核）：Python 高亮、只读 diff 看 revision。编辑器内容经 API 保存；**不**在浏览器解释执行用户策略。
 
@@ -1164,3 +1171,4 @@ flowchart TD
 | v0.3.10 | 2026-12-07 | §2 链接根 README 分层架构总览 SVG（`docs/assets/architecture-overview.svg`） |
 | v0.3.11 | 2026-12-07 | 移除 Stabx/simnow 等外部仓「只读参考」元叙述；§22 改为本仓策略兼容与模块边界 |
 | v0.3.12 | 2026-12-07 | 补齐 studio 合同：前端路由/视图、Vite 代理与 API 客户端、settings 键 `studio_api_url`，以及架构图标签 |
+| v0.3.13 | 2026-12-07 | §12.5 登录分栏与 AppShell 顶栏/侧栏目录约定；默认落地 `/workbench` |

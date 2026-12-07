@@ -150,7 +150,7 @@ mystabx 以 **Python 研究 + C++ 多模块核心 + Vue 前端** 为权威形态
 | `sys_tenants` | 租户（自托管多法人/部署单元）；种子 `local` |
 | `sys_depts` | **组织/部门树**（`parent_id`）；用户挂主部门 |
 | `sys_users` | 登录用户；属租户+部门；`is_local_owner=1` 标记 solo owner（种子 `local-owner`）；可选 `data_scope` 收紧 |
-| `sys_roles` | 角色；**租户内**业务键 `code`：`owner` / `researcher` / `trader` / `risk_admin` / `admin`；带 **`data_scope`** |
+| `sys_roles` | 角色；**租户内**业务键 `code`：`owner` / `analyst` / `trader` / `risk_admin` / `admin`；带 **`data_scope`** |
 | `sys_user_roles` | 用户 ↔ 角色多对多；一人可兼多角色（须同租户） |
 | `sys_menus` | **租户内**菜单树：`menu_type=directory\|menu\|button`；可选 `permission` |
 | `sys_role_menus` | **角色 ↔ 菜单授权**——菜单权限分配主路径（随角色落在租户内） |
@@ -189,7 +189,7 @@ mystabx 以 **Python 研究 + C++ 多模块核心 + Vue 前端** 为权威形态
 | 租户 | 默认单一 `local` | 可多租户（自托管）；非云 SaaS 运营 |
 | 部门 | 默认根部门 `ROOT` | 维护组织树；用户挂部门 |
 | 用户 | 默认一个 `local-owner` | 多用户；可禁用 |
-| 角色 / 数据范围 | 种子 owner=`all`，researcher/trader 更窄 | 按岗赋角色与 `data_scope`；改授权须审计 |
+| 角色 / 数据范围 | 种子 owner=`all`，analyst/trader 更窄 | 按岗赋角色与 `data_scope`；改授权须审计 |
 | 菜单管理 | owner 可见 System，日常可不进 | admin/owner 维护本租户菜单与授权 |
 
 **软删对产品行为的影响（与库表一致）：**
@@ -298,7 +298,7 @@ flowchart LR
 
 ## 8. 前端框架规划（产品结论）
 
-> 本仓库当前**尚无**前端代码；以下为规划，落地目录建议 `ui/`（见架构文档仓库布局）。
+> 仓库已落地 `ui/`（Vue 3 + Vite + TypeScript）。登录页与主壳布局对齐交易台参考：登录为左右分栏品牌区 + 表单区；登录后主壳为蓝色顶栏分区导航 + 侧栏模块入口 + 内容区（工作台无侧栏）。
 
 ### 8.1 决策准则
 
@@ -336,6 +336,17 @@ flowchart LR
 - **是**：研究浏览、**策略脚本编辑与回测结果查看**、仿真监控、配置与审计只读/受控操作台。  
 - **不是**：订单权威、风控权威、CTP 会话持有者；**不是**用户 Python 的执行主机。  
 - 关掉浏览器，策略与 Guardian 必须仍可按配置运行（产品原则 P1/P8）。
+
+### 8.5 登录与主壳信息架构（落地）
+
+| 面 | 结构 | 说明 |
+|---|---|---|
+| 登录 `/login` | 左品牌叙事 + 右登录表单（窄屏仅表单） | `LoginView.vue`；主题切换在表单区右上；mock 登录后进工作台 |
+| 主壳 | 顶栏：工作台 / 交易中心 / 策略中心 / 系统管理 | `AppShell.vue`；工作台全宽，其余分区带侧栏 |
+| 工作台 `/workbench` | 首页概览，无侧栏 | 默认登录落地页 |
+| 交易中心 | 盯盘、行情缓冲、仿真交易、风控预检 | 侧栏切换 |
+| 策略中心 | 研究工作室、策略编辑、历史回测 | 侧栏切换 |
+| 系统管理 | 用户 / 角色 / 权限 / 菜单 / 审计 / 字段 | 侧栏切换 |
 
 ---
 
@@ -456,3 +467,4 @@ flowchart LR
 | v0.3.8 | 2026-12-07 | 交叉链接 [审计 / 风险日志](./audit-logging.md)；M8/US6/Phase 2 明确异步审计与交易风险检索 |
 | v0.3.9 | 2026-12-07 | 移除对外部仓的「只读参考」对比叙述；策略兼容口径改为本仓多进程边界 |
 | v0.3.12 | 2026-12-07 | 补齐 studio 合同：前端路由/视图、Vite 代理与 API 客户端、settings 键 `studio_api_url`，以及架构图标签 |
+| v0.3.13 | 2026-12-07 | §8 登录分栏与主壳顶栏/侧栏信息架构落地说明；默认落地 `/workbench` |
