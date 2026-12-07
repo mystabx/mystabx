@@ -4,14 +4,14 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from research import __version__
-from research.api.routers import admin, auth, factor, health, settings
+from studio import __version__
+from studio.api.routers import admin, auth, factor, health, settings
 
 app = FastAPI(
-    title="mystabx research API",
+    title="mystabx studio API",
     version=__version__,
     description=(
-        "Python research HTTP surface. "
+        "Python studio HTTP surface. "
         "Does not hold order authority; does not connect to CTP."
     ),
 )
@@ -37,7 +37,7 @@ app.include_router(admin.router, prefix="/v1")
 def main() -> None:
     # Bind localhost only by default (same posture as Monitor).
     uvicorn.run(
-        "research.api.app:app",
+        "studio.api.app:app",
         host="127.0.0.1",
         port=8000,
         reload=False,

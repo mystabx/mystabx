@@ -12,7 +12,7 @@
       <stop offset="0%" stop-color="#1f4d63"/>
       <stop offset="100%" stop-color="#2a6578"/>
     </linearGradient>
-    <linearGradient id="researchFill" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="studioFill" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#1f5c4f"/>
       <stop offset="100%" stop-color="#2a7363"/>
     </linearGradient>
@@ -51,12 +51,12 @@
     <text x="84" y="218" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="13" fill="#5b6572">ui/ · 研究浏览 / 盯盘 / 策略编辑 · 只连 Monitor 与研究 API</text>
   </g>
 
-  <!-- Layer 2: Research -->
+  <!-- Layer 2: Studio -->
   <g filter="url(#soft)">
     <rect x="56" y="262" width="620" height="96" rx="12" fill="#ffffff" stroke="#c7d8d2" stroke-width="1.25"/>
-    <rect x="56" y="262" width="10" height="96" rx="5" fill="url(#researchFill)"/>
-    <text x="84" y="294" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" letter-spacing="0.08em" fill="#1f5c4f">LAYER 02 · RESEARCH</text>
-    <text x="84" y="322" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="20" font-weight="700" fill="#1a2332">Research · FastAPI / Python</text>
+    <rect x="56" y="262" width="10" height="96" rx="5" fill="url(#studioFill)"/>
+    <text x="84" y="294" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" letter-spacing="0.08em" fill="#1f5c4f">LAYER 02 · STUDIO</text>
+    <text x="84" y="322" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="20" font-weight="700" fill="#1a2332">Studio · FastAPI / Python</text>
     <text x="84" y="344" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="13" fill="#5b6572">studio/ · 用户 API · Notebook · 编排 · nanobind → studio._engine</text>
   </g>
 

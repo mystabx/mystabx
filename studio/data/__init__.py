@@ -1,5 +1,5 @@
 """Catalog / history access orchestration stubs."""
 
-from research.data.access import DataAccess
+from studio.data.access import DataAccess
 
 __all__ = ["DataAccess"]

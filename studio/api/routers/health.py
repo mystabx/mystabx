@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from research import __version__
+from studio import __version__
 
 router = APIRouter(tags=["health"])
 
@@ -11,6 +11,6 @@ router = APIRouter(tags=["health"])
 def health() -> dict:
     return {
         "status": "ok",
-        "service": "mystabx-research-api",
+        "service": "mystabx-studio-api",
         "version": __version__,
     }

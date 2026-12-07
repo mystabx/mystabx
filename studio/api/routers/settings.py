@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from research.settings import SettingsClient
+from studio.settings import SettingsClient
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 

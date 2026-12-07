@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.1.4 |
+| 文档版本 | v0.1.5 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
 | 配套文档 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [数据库设计](./database-design.md) · [数据权限拦截](./data-permission-intercept.md) · [C++ CLI/配置（CLI11）](./cli-config.md) |
@@ -20,7 +20,7 @@
 1. **可认证身份**：每个 API / 写操作可归因到 `sys_users.id`（`actor`），并展开 RBAC（角色 + 菜单权限码）。  
 2. **传输保护**：浏览器与本机/机构入口之间使用 TLS（或等价本机 loopback 信任边界说明）。  
 3. **静态保护**：口令不可逆；敏感用户 PII 字段级加密；密钥不进 `platform.db`。  
-4. **与现有分层一致**：`research.auth` / `ui` 只做客户端；**强制与落库在 `platform`（Monitor 等）**。  
+4. **与现有分层一致**：`studio.auth` / `ui` 只做客户端；**强制与落库在 `platform`（Monitor 等）**。  
 5. **solo → institution 同一套契约**：单用户可本地简化 UX，不取消权威校验（见产品 / 架构 solo 口径）。
 
 ### 1.2 非目标
@@ -53,9 +53,9 @@
 ## 2. 角色与权威分层
 
 ```text
-Vue ui/  ──HTTP(S)/WS──►  research API (FastAPI)  ──►  platform Monitor（权威）
+Vue ui/  ──HTTP(S)/WS──►  studio API (FastAPI)  ──►  platform Monitor（权威）
                               │                          │
-                              │ research.auth 预检         │ RBAC 强制 + platform.db
+                              │ studio.auth 预检         │ RBAC 强制 + platform.db
                               ▼                          ▼
                          展示/藏按钮                   sys_* + settings + 审计
 ```
@@ -63,8 +63,8 @@ Vue ui/  ──HTTP(S)/WS──►  research API (FastAPI)  ──►  platform 
 | 层 | 职责 | 禁止 |
 |---|---|---|
 | `ui/src/shared/auth` | 持有登录态（access 内存优先）、路由守卫、按权限藏菜单 | 把 Tick 热流放进 Pinia；把 refresh 明文写 localStorage（见 §3.4） |
-| `research.auth` | SDK / Notebook 侧登录与 `can()` 预检 | 信任客户端结果做强制 |
-| FastAPI `research.api` | 对 UI/SDK 暴露 `/auth/*`；校验 JWT；转发或本地读权威库（实现期二选一，见 §3.5） | 跳过 RBAC 写 settings / 策略 |
+| `studio.auth` | SDK / Notebook 侧登录与 `can()` 预检 | 信任客户端结果做强制 |
+| FastAPI `studio.api` | 对 UI/SDK 暴露 `/auth/*`；校验 JWT；转发或本地读权威库（实现期二选一，见 §3.5） | 跳过 RBAC 写 settings / 策略 |
 | platform Monitor | **权威**：验票、展开角色与 `sys_menus.permission`、写审计 | 信任未验票的 `actor` 头 |
 | C++ Gateway | 柜台会话；不识别终端用户 | 接受来自 UI 的「用户 JWT」当 CTP 登录 |
 
@@ -78,7 +78,7 @@ RBAC 表与菜单权限以 [数据库设计](./database-design.md) 为准：`sys
 
 ### 3.1 为何选 JWT + refresh（而非纯服务端 Session）
 
-- UI 与 research API、Monitor 可能分端口；Bearer JWT 利于同机多进程与日后反向代理。  
+- UI 与 studio API、Monitor 可能分端口；Bearer JWT 利于同机多进程与日后反向代理。  
 - 短时 **access JWT** + 可吊销 **refresh**（库内只存哈希）兼顾无状态校验与登出/失窃吊销。  
 - solo 下仍走同一套 API；可「本机 owner 自动建会话」，但签发逻辑与机构模式相同。
 
@@ -125,15 +125,15 @@ Access JWT **不**承载完整权限码列表（避免超大 token）；服务�
 | 项 | solo | 仍然强制 |
 |---|---|---|
 | 首启 | 种子 `local-owner`；`password_hash IS NULL` 时允许**本机首次设密**或「仅 loopback 无口令开发模式」（须显式配置 `auth.allow_loopback_anonymous=true`，默认 **false** 于非开发） | 生产 / 机构关闭匿名；一切写操作仍记 `actor` |
-| 角色 | 预置 owner + researcher + trader | Guardian / 风控写仍按角色 |
+| 角色 | 预置 owner + analyst + trader | Guardian / 风控写仍按角色 |
 | SSO | 无 | API 形状预留日后 OIDC |
 
 ### 3.5 FastAPI 与 Monitor 的验票分工
 
 **推荐（Phase 1–2）：**
 
-1. research FastAPI 与 Monitor **共用**同一 JWT 验签密钥（或公钥）。  
-2. 登录/刷新/设密等身份写路径由 **单一权威服务**处理（默认挂在 research API 或 Monitor 其一；另一个只验票）。首期建议：**research API 管登录签发**，Monitor **只验 access JWT** 并强制 RBAC（与「权威在 platform」不矛盾：用户表仍在 `platform.db`，API 进程以受控方式打开该库或经本地 RPC）。  
+1. studio FastAPI 与 Monitor **共用**同一 JWT 验签密钥（或公钥）。  
+2. 登录/刷新/设密等身份写路径由 **单一权威服务**处理（默认挂在 studio API 或 Monitor 其一；另一个只验票）。首期建议：**studio API 管登录签发**，Monitor **只验 access JWT** 并强制 RBAC（与「权威在 platform」不矛盾：用户表仍在 `platform.db`，API 进程以受控方式打开该库或经本地 RPC）。  
 3. 实现期选定后在部署文档写死；**禁止**两处各自签发互不认可的 token。
 
 ### 3.6 TLS 与本机开发
@@ -264,7 +264,7 @@ data/
 
 前端：`Authorization: Bearer <access>`；401 时尝试 refresh，失败跳登录页。权限路由与藏按钮仍须服务端拒绝（架构 A10）。
 
-现有骨架（`research/auth` stub、`ui/src/shared/auth/session.ts`）实现期按本文替换「写死 local-dev」行为。
+管理面（首期）：`GET/POST/DELETE /v1/admin/roles|menus` 与 `GET/POST /v1/admin/permissions` 直接读写 `platform.db` 的 `sys_*`（权限码派生自 `sys_menus.permission`）。登录签发仍待按本文替换；现有骨架（`studio/auth` stub、`ui/src/shared/auth/session.ts`）仍是本地演示会话。
 
 ---
 
@@ -311,3 +311,4 @@ data/
 | v0.1.2 | 2026-12-07 | 交叉链接 [数据权限拦截](./data-permission-intercept.md)；Schema 标注对齐 rev4 |
 | v0.1.3 | 2026-12-07 | 平台工具 CLI 目录名改为 `ctp-gateway` / `runtime` |
 | v0.1.4 | 2026-12-07 | 平台工具 CLI 目录名改回 `gateway` / `runtime` |
+| v0.1.5 | 2026-12-07 | 标注管理面 roles/menus/permissions 已读写 platform.db sys_*；登录签发仍待落地 |

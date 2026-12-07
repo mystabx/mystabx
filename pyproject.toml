@@ -1,7 +1,7 @@
 [project]
-name = "mystabx-research"
+name = "mystabx-studio"
 version = "0.1.0"
-description = "mystabx research SDK and FastAPI research API surface"
+description = "mystabx studio SDK and FastAPI studio API surface"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT-0" }
@@ -21,14 +21,14 @@ dev = [
 ]
 
 [project.scripts]
-mystabx-research-api = "research.api.app:main"
+mystabx-studio-api = "studio.api.app:main"
 
 [build-system]
 requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["research"]
+packages = ["studio"]
 
 [tool.uv]
 package = true

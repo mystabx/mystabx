@@ -56,6 +56,7 @@ async function runQuery() {
 
 onMounted(() => {
   document.addEventListener('click', onDocClick)
+  void admin.loadRbac()
   void runQuery()
 })
 onUnmounted(() => document.removeEventListener('click', onDocClick))

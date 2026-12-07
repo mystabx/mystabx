@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.4.2 |
+| 文档版本 | v0.4.4 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | schema revision 4；与 [架构 §8](./architecture.md) / [产品设计](./product-design.md) / [认证与加密](./auth-security.md) / [数据权限拦截](./data-permission-intercept.md) / [审计 / 风险日志](./audit-logging.md) 对齐 |
 | 权威库路径 | `data/platform/platform.db` |
@@ -49,8 +49,9 @@
 
 ### 1.3 Solo 与机构 / 租户
 
-- 种子含本地租户 `local`（`tenant-local`）、根部门 `ROOT`、`local-owner`（`is_local_owner=1`）及 `owner`/`researcher`/`trader` 角色。  
-- 种子菜单含 Monitor / Research / System（用户·角色·菜单·部门·租户），并赋给 `owner`（及 System 子树给 `admin`）。  
+- 种子含本地租户 `local`（`tenant-local`）、根部门 `ROOT`、`local-owner`（`is_local_owner=1`）及 `owner`/`analyst`/`trader` 角色。  
+- 种子菜单含 Monitor / Studio / System（用户·角色·菜单·部门·租户），并赋给 `owner`（及 System 子树给 `admin`）。  
+- 工作区设置 JSON 键为 **`studio_api_url`**（由 `research_api_url` 更名）。已有本地 `platform.db` 不会自动改写该键：请更新 `settings.value_json`，或按本仓种子重新灌库。
 - **自托管多租户**（多法人/多部署单元在同一 `platform.db` 内用 `tenant_id` 隔离）在 schema 内；**云上 SaaS 商业运营**仍是产品非目标。  
 - 实验 ACL、跨用户分享表留到 Phase 3；首版用 `owner_user_id` + `data_scope` 即可升级。
 
@@ -158,7 +159,7 @@
 
 - 行级主键：`id` **TEXT**（UUID 或应用生成的不透明串）。**不**依赖 SQLite `AUTOINCREMENT` 作为跨库业务 ID。  
 - 业务键另列并 `UNIQUE`：`instrument_id`、`snapshot_id`、`client_order_id`、`strategy_id` 等（全局不透明 ID 仍硬唯一）。  
-- FK 优先引用业务键（与 Monitor/研究 API 对外 ID 一致），或引用 `id`；DDL 中已写明。  
+- FK 优先引用业务键（与 Monitor / Studio API 对外 ID 一致），或引用 `id`；DDL 中已写明。  
 - 身份 / RBAC / 菜单 / 租户 / 部门相关表统一 **`sys_` 前缀**。
 
 ### 3.2 类型（SQLite 落地）
@@ -196,7 +197,7 @@
 | 数据 | 权威写者 | 备注 |
 |---|---|---|
 | catalog / snapshot / gap | `platform/catalog`（受控） | 经校验后写；共享元数据 |
-| tenants / depts / RBAC / menus | `platform`（Monitor 等） | `research.*` 仅客户端；写须审计 |
+| tenants / depts / RBAC / menus | `platform`（Monitor 等） | `studio.*` 仅客户端；写须审计 |
 | strategy / experiment 元数据 | `platform` 经鉴权 API | Worker 不可绕过；带 `tenant_id` |
 | orders / fills / positions / balances | **Runtime 单写者** | 盘中内存为准；落库带会话 `tenant_id` |
 | risk_config_versions | Guardian 配置面 | 无审计不生效（R5）；按租户版本 |
@@ -264,7 +265,7 @@ sqlite3 data/platform/platform.db < schemas/sql/platform_v1.sqlite.sql
 2. 按 §5.1 生成 MySQL DDL（可由同结构脚本改类型；保持表名/列名不变）。  
 3. 导出 SQLite → CSV/JSONL（或 `sqlite3 .dump` 后改写类型）。**PII 密文列与 `password_hash` 原样搬迁**；主密钥单独在新主机注入（见 [认证与加密 §5.4](./auth-security.md)）。  
 4. MySQL 建库建表 → 按 FK 依赖序导入（先 `sys_tenants` → `sys_depts` → 用户/角色…）→ 校验行数与抽样业务键。  
-5. 切换 `platform` 连接串；跑 Monitor/研究 API 冒烟（登录、租户隔离、部门 data_scope、刷新、读本人 PII、下仿真单、查实验、菜单鉴权）。  
+5. 切换 `platform` 连接串；跑 Monitor / Studio API 冒烟（登录、租户隔离、部门 data_scope、刷新、读本人 PII、下仿真单、查实验、菜单鉴权）。  
 6. 保留 SQLite 文件只读归档一段时间。
 
 双写期非首期目标；一次性切换即可。
@@ -295,3 +296,5 @@ sqlite3 data/platform/platform.db < schemas/sql/platform_v1.sqlite.sql
 | v0.4.0 | 2026-12-07 | rev4：`sys_tenants` / `sys_depts` / `sys_role_depts`；租户隔离 + 组织 data_scope；菜单 RBAC 按租户；`schema_migrations`→`4` |
 | v0.4.1 | 2026-12-07 | §2.2 交叉链接 [数据权限拦截](./data-permission-intercept.md) |
 | v0.4.2 | 2026-12-07 | D8/`audit_index` 交叉链接 [审计 / 风险日志](./audit-logging.md) |
+| v0.4.3 | 2026-12-07 | 种子菜单 `menu-studio`（`/studio`）；设置键 `studio_api_url`（原 `research_api_url`，已有库需手工改 JSON 或重灌） |
+| v0.4.4 | 2026-12-07 | 种子菜单中文名对齐系统管理面；studio API 已读写 `sys_roles`/`sys_menus`/`sys_role_menus`（缺库自动灌 DDL） |

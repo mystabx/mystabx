@@ -1,48 +1,90 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useAdminStore } from '@/stores/admin'
-import type { Role } from '@/shared/types/admin'
+import type { DataScope, Role } from '@/shared/types/admin'
+import { deleteRole, queryRoles, saveRole } from '@/shared/api/admin'
 import ModalDialog from '@/components/common/ModalDialog.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import PaginationBar from '@/components/common/PaginationBar.vue'
 import { usePagination } from '@/shared/usePagination'
 
 const admin = useAdminStore()
-const q = ref('')
-const scopeFilter = ref<'全部' | 'solo' | 'institution'>('全部')
+const qDraft = ref('')
+const scopeFilter = ref<'全部' | DataScope>('全部')
+const rows = ref<Role[]>([])
+const queryError = ref('')
+const querying = ref(false)
 const showEdit = ref(false)
 const showDel = ref(false)
 const editing = ref<Role | null>(null)
 const form = reactive<Role>({
-  id: '', code: '', name: '', scope: 'institution', description: '', permissionIds: [], menuIds: [], userIds: [],
+  id: '', code: '', name: '', dataScope: 'self', description: '', permissionCodes: [], menuIds: [], userIds: [],
 })
 
-const filtered = computed(() =>
-  admin.roles.filter((r) => {
-    if (scopeFilter.value !== '全部' && r.scope !== scopeFilter.value) return false
-    const s = q.value.trim().toLowerCase()
-    if (!s) return true
-    return [r.code, r.name, r.description].join(' ').toLowerCase().includes(s)
-  }),
-)
-const { page, pageSize, pageCount, total, paged, setPage, setPageSize } = usePagination(filtered, 30)
+const scopeOptions: Array<{ value: '全部' | DataScope; label: string }> = [
+  { value: '全部', label: '全部' },
+  { value: 'all', label: '全部数据' },
+  { value: 'dept_and_children', label: '部门及下级' },
+  { value: 'dept', label: '本部门' },
+  { value: 'self', label: '仅本人' },
+  { value: 'custom', label: '自定义' },
+]
+
+const { page, pageSize, pageCount, total, paged, setPage, setPageSize } = usePagination(rows, 30)
 const tableData = computed(() => paged.value)
-watch([q, scopeFilter], () => setPage(1))
 
 function scopeLabel(scope: string) {
-  if (scope === 'solo') return '个人'
-  if (scope === 'institution') return '机构'
-  return scope
+  return scopeOptions.find((x) => x.value === scope)?.label || scope
 }
+
+async function runQuery() {
+  querying.value = true
+  queryError.value = ''
+  try {
+    rows.value = await queryRoles({
+      q: qDraft.value,
+      dataScope: scopeFilter.value === '全部' ? '' : scopeFilter.value,
+    })
+    admin.roles = rows.value
+    setPage(1)
+  } catch {
+    rows.value = []
+    queryError.value = '角色查询失败，请确认 Studio API 已启动'
+  } finally {
+    querying.value = false
+  }
+}
+
+onMounted(async () => {
+  if (!admin.menus.length) {
+    try {
+      await admin.loadRbac()
+    } catch {
+      /* runQuery surfaces errors */
+    }
+  }
+  await runQuery()
+})
+
+watch(scopeFilter, () => {
+  void runQuery()
+})
 
 function openCreate() {
   editing.value = null
-  Object.assign(form, { id: '', code: '', name: '', scope: 'institution', description: '', permissionIds: [], menuIds: [], userIds: [] })
+  Object.assign(form, {
+    id: '', code: '', name: '', dataScope: 'self', description: '', permissionCodes: [], menuIds: [], userIds: [],
+  })
   showEdit.value = true
 }
 function openEdit(row: Role) {
   editing.value = row
-  Object.assign(form, { ...row, permissionIds: [...row.permissionIds], menuIds: [...row.menuIds], userIds: [...row.userIds] })
+  Object.assign(form, {
+    ...row,
+    permissionCodes: [...row.permissionCodes],
+    menuIds: [...row.menuIds],
+    userIds: [...row.userIds],
+  })
   showEdit.value = true
 }
 function toggle(list: string[], id: string) {
@@ -50,25 +92,40 @@ function toggle(list: string[], id: string) {
   if (i >= 0) list.splice(i, 1)
   else list.push(id)
 }
-function save() {
+async function save() {
   if (!form.code.trim() || !form.name.trim()) return
-  admin.upsertRole({
-    ...form,
-    id: form.id || `r_${Date.now().toString(36)}`,
-    permissionIds: [...form.permissionIds],
-    menuIds: [...form.menuIds],
-    userIds: [...form.userIds],
-    builtin: editing.value?.builtin,
-  })
-  showEdit.value = false
+  queryError.value = ''
+  try {
+    await saveRole({
+      ...form,
+      menuIds: [...form.menuIds],
+      permissionCodes: [...form.permissionCodes],
+      userIds: [...form.userIds],
+      builtin: editing.value?.builtin,
+    })
+    showEdit.value = false
+    await runQuery()
+    await admin.loadRbac()
+  } catch {
+    queryError.value = '保存角色失败'
+  }
 }
 function askDel(row: Role) {
   editing.value = row
   showDel.value = true
 }
-function confirmDel() {
-  if (editing.value) admin.removeRole(editing.value.id)
-  showDel.value = false
+async function confirmDel() {
+  if (!editing.value) return
+  queryError.value = ''
+  try {
+    await deleteRole(editing.value.id)
+    showDel.value = false
+    await runQuery()
+    await admin.loadRbac()
+  } catch {
+    queryError.value = '删除角色失败（内置角色不可删）'
+    showDel.value = false
+  }
 }
 </script>
 
@@ -76,13 +133,22 @@ function confirmDel() {
   <div class="page">
     <div class="toolbar">
       <div class="chip-row">
-        <button class="chip" :class="{ active: scopeFilter==='全部' }" type="button" @click="scopeFilter='全部'">全部</button>
-        <button class="chip" :class="{ active: scopeFilter==='solo' }" type="button" @click="scopeFilter='solo'">个人</button>
-        <button class="chip" :class="{ active: scopeFilter==='institution' }" type="button" @click="scopeFilter='institution'">机构</button>
+        <button
+          v-for="opt in scopeOptions"
+          :key="opt.value"
+          class="chip"
+          :class="{ active: scopeFilter === opt.value }"
+          type="button"
+          @click="scopeFilter = opt.value"
+        >
+          {{ opt.label }}
+        </button>
       </div>
-      <div class="search-box"><span class="icon">⌕</span><input class="input" v-model="q" placeholder="搜索角色" /></div>
+      <div class="search-box"><span class="icon">⌕</span><input class="input" v-model="qDraft" placeholder="搜索角色" @keyup.enter="runQuery" /></div>
+      <button class="btn btn-ghost btn-sm" type="button" :disabled="querying" @click="runQuery">查询</button>
       <button class="btn btn-primary btn-sm" type="button" @click="openCreate">新建角色</button>
     </div>
+    <p v-if="queryError" class="error-line">{{ queryError }}</p>
 
     <div class="card table-wrap">
       <vxe-table
@@ -103,13 +169,13 @@ function confirmDel() {
           </template>
         </vxe-column>
         <vxe-column field="name" title="名称" min-width="120" />
-        <vxe-column field="scope" title="范围" width="100" align="center">
+        <vxe-column field="dataScope" title="数据范围" width="120" align="center">
           <template #default="{ row }">
-            <span class="tag" :class="row.scope==='solo'?'tag-accent':'tag-blue'">{{ scopeLabel(row.scope) }}</span>
+            <span class="tag tag-blue">{{ scopeLabel(row.dataScope) }}</span>
           </template>
         </vxe-column>
-        <vxe-column field="permissionIds" title="权限数" width="80" align="right">
-          <template #default="{ row }">{{ row.permissionIds.length }}</template>
+        <vxe-column field="permissionCodes" title="权限数" width="80" align="right">
+          <template #default="{ row }">{{ row.permissionCodes.length }}</template>
         </vxe-column>
         <vxe-column field="menuIds" title="菜单数" width="80" align="right">
           <template #default="{ row }">{{ row.menuIds.length }}</template>
@@ -140,36 +206,19 @@ function confirmDel() {
 
     <ModalDialog v-if="showEdit" :title="editing ? '编辑角色' : '新建角色'" wide @close="showEdit=false">
       <div class="form-grid">
-        <div class="field"><label>角色码</label><input class="input" v-model="form.code" /></div>
+        <div class="field"><label>角色码</label><input class="input" v-model="form.code" :disabled="!!editing?.builtin" /></div>
         <div class="field"><label>名称</label><input class="input" v-model="form.name" /></div>
-        <div class="field"><label>范围</label>
-          <select class="select" v-model="form.scope">
-            <option value="solo">个人（solo）</option>
-            <option value="institution">机构（institution）</option>
+        <div class="field"><label>数据范围</label>
+          <select class="select" v-model="form.dataScope">
+            <option v-for="opt in scopeOptions.filter(x => x.value !== '全部')" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
           </select>
         </div>
         <div class="field full"><label>说明</label><textarea class="textarea" v-model="form.description" /></div>
-        <div class="field full"><label>权限</label>
-          <div class="checks">
-            <label v-for="p in admin.permissions" :key="p.id" class="check">
-              <input type="checkbox" :checked="form.permissionIds.includes(p.id)" @change="toggle(form.permissionIds, p.id)" />
-              <span>{{ p.name }} <span class="muted mono">{{ p.code }}</span></span>
-            </label>
-          </div>
-        </div>
-        <div class="field full"><label>菜单</label>
+        <div class="field full"><label>菜单授权</label>
           <div class="checks">
             <label v-for="m in admin.menus" :key="m.id" class="check">
               <input type="checkbox" :checked="form.menuIds.includes(m.id)" @change="toggle(form.menuIds, m.id)" />
-              <span>{{ m.title }} <span class="muted">{{ m.path }}</span></span>
-            </label>
-          </div>
-        </div>
-        <div class="field full"><label>用户</label>
-          <div class="checks">
-            <label v-for="u in admin.users" :key="u.id" class="check">
-              <input type="checkbox" :checked="form.userIds.includes(u.id)" @change="toggle(form.userIds, u.id)" />
-              <span>{{ u.displayName }} <span class="muted">{{ u.username }}</span></span>
+              <span>{{ m.title }} <span class="muted mono">{{ m.code }}</span></span>
             </label>
           </div>
         </div>
@@ -200,4 +249,5 @@ function confirmDel() {
 .table-wrap :deep(.mx-vxe) { flex:1; min-height:240px; }
 .checks { display:grid; grid-template-columns:1fr 1fr; gap:8px; max-height:160px; overflow:auto; }
 .check { display:flex; gap:8px; align-items:flex-start; color:var(--text-2); font-size:12px; }
+.error-line { margin:0; color:var(--danger, #c44); font-size:12px; }
 </style>

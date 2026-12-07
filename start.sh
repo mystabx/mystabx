@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # mystabx local stack launcher (architecture §4.2 Phase 1 topology)
-# Starts: platform C++ (gateway + runtime/engine), research FastAPI, ui Vite.
+# Starts: platform C++ (gateway + runtime/engine), studio FastAPI, ui Vite.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -12,8 +12,8 @@ LOG_DATE="$(TZ=Asia/Shanghai date +%Y-%m-%d)"
 LOG_DIR="${RUN_DIR}/logs/${LOG_DATE}"
 mkdir -p "$LOG_DIR"
 
-RESEARCH_HOST="127.0.0.1"
-RESEARCH_PORT="8000"
+STUDIO_HOST="127.0.0.1"
+STUDIO_PORT="8000"
 UI_HOST="127.0.0.1"
 UI_PORT="5173"
 MONITOR_BIND="127.0.0.1:8787"
@@ -118,37 +118,37 @@ start_cpp_layer() {
   ok "C++ runtime/engine (mystabx-runtime) started (skeleton; Monitor bind ${MONITOR_BIND} when sockets land)"
 }
 
-start_research_api() {
+start_studio_api() {
   require_cmd uv
-  if port_in_use "$RESEARCH_HOST" "$RESEARCH_PORT"; then
-    die "research API port ${RESEARCH_HOST}:${RESEARCH_PORT} already in use"
+  if port_in_use "$STUDIO_HOST" "$STUDIO_PORT"; then
+    die "studio API port ${STUDIO_HOST}:${STUDIO_PORT} already in use"
   fi
-  local log_file="${LOG_DIR}/research-api.log"
-  log "starting Python research API (FastAPI/uvicorn ${RESEARCH_HOST}:${RESEARCH_PORT}) → ${log_file}"
+  local log_file="${LOG_DIR}/studio-api.log"
+  log "starting Python studio API (FastAPI/uvicorn ${STUDIO_HOST}:${STUDIO_PORT}) → ${log_file}"
   (
     cd "$ROOT"
     # Prefer project console script; falls back via uv env.
-    uv run mystabx-research-api
+    uv run mystabx-studio-api
   ) >"$log_file" 2>&1 &
   local pid=$!
-  track "research-api" "$pid"
+  track "studio-api" "$pid"
 
   # Wait briefly for listen / early crash
   local i
   for i in 1 2 3 4 5 6 7 8 9 10; do
     if ! kill -0 "$pid" >/dev/null 2>&1; then
-      die "research API exited early — see ${log_file}"
+      die "studio API exited early — see ${log_file}"
     fi
-    if port_in_use "$RESEARCH_HOST" "$RESEARCH_PORT"; then
-      ok "Python research API listening on http://${RESEARCH_HOST}:${RESEARCH_PORT}/ (pid ${pid})"
+    if port_in_use "$STUDIO_HOST" "$STUDIO_PORT"; then
+      ok "Python studio API listening on http://${STUDIO_HOST}:${STUDIO_PORT}/ (pid ${pid})"
       return
     fi
     sleep 0.3
   done
   if ! kill -0 "$pid" >/dev/null 2>&1; then
-    die "research API exited early — see ${log_file}"
+    die "studio API exited early — see ${log_file}"
   fi
-  warn "research API still starting; check ${log_file}"
+  warn "studio API still starting; check ${log_file}"
 }
 
 start_ui() {
@@ -194,16 +194,16 @@ main() {
 
   ensure_platform_build
   start_cpp_layer
-  start_research_api
+  start_studio_api
   start_ui
 
   local ui_url="http://${UI_HOST}:${UI_PORT}/"
   echo
   log "stack ready — frontend:"
   blue_link "$ui_url"
-  log "research API: http://${RESEARCH_HOST}:${RESEARCH_PORT}/"
+  log "studio API: http://${STUDIO_HOST}:${STUDIO_PORT}/"
   log "Monitor (architecture): http://${MONITOR_BIND}/  (skeleton: not listening yet)"
-  log "Ctrl+C stops tracked long-running layers (research + ui)"
+  log "Ctrl+C stops tracked long-running layers (studio + ui)"
   echo
 
   # Wait on long-running children only

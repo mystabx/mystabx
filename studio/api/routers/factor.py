@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from research.factor import FactorSpec, compile_plan
+from studio.factor import FactorSpec, compile_plan
 
 router = APIRouter(prefix="/factor", tags=["factor"])
 
@@ -19,4 +19,4 @@ def compile_factor(body: FactorCompileIn) -> dict:
     plan = compile_plan(
         FactorSpec(name=body.name, inputs=list(body.inputs), asof_ts=body.asof_ts)
     )
-    return {"plan": plan, "engine": "research._engine (not linked in skeleton)"}
+    return {"plan": plan, "engine": "studio._engine (not linked in skeleton)"}

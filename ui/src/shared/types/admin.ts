@@ -1,5 +1,7 @@
 export type ThemeMode = 'dark' | 'light'
 
+export type DataScope = 'all' | 'dept_and_children' | 'dept' | 'self' | 'custom'
+
 export interface AuthUser {
   id: string
   username: string
@@ -8,24 +10,31 @@ export interface AuthUser {
   mode: 'solo' | 'institution'
 }
 
+/** Derived from sys_menus.permission — no separate sys_permissions table. */
 export interface Permission {
   id: string
   code: string
   name: string
   module: string
-  action: string
-  description: string
+  menuId: string
+  menuCode: string
+  menuPath: string
   enabled: boolean
+  description: string
 }
 
 export interface MenuNode {
   id: string
   parentId: string | null
+  code: string
   title: string
+  menuType: 'directory' | 'menu' | 'button'
   path: string
+  component: string
   icon: string
   order: number
   visible: boolean
+  status: 'active' | 'disabled'
   permissionCode?: string
   children?: MenuNode[]
 }
@@ -34,9 +43,9 @@ export interface Role {
   id: string
   code: string
   name: string
-  scope: 'solo' | 'institution'
+  dataScope: DataScope
   description: string
-  permissionIds: string[]
+  permissionCodes: string[]
   menuIds: string[]
   userIds: string[]
   builtin?: boolean

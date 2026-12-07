@@ -1,5 +1,5 @@
 """System / user settings client stubs."""
 
-from research.settings.client import SettingsClient, WorkspaceSettings
+from studio.settings.client import SettingsClient, WorkspaceSettings
 
 __all__ = ["SettingsClient", "WorkspaceSettings"]

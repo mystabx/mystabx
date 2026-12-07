@@ -10,7 +10,7 @@ control_uds = "/tmp/mystabx-control.sock"
 [monitor]
 bind = "127.0.0.1:8787"
 
-[research_api]
+[studio_api]
 bind = "127.0.0.1:8000"
 
 [risk]

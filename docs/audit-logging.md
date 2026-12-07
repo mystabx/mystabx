@@ -318,7 +318,7 @@ Python（FastAPI）与 C++（Runtime）各自实现，**共享字段字典与 `s
 
 ```text
 platform/runtime/audit/     # C++ 环缓冲 + Writer + 配置
-research/api/…/audit.py     # FastAPI 依赖注入 emit（读 Principal）
+studio/api/…/audit.py     # FastAPI 依赖注入 emit（读 Principal）
 data/audit/date=*.jsonl
 schemas/…                   # 事件信封 schema（实现期）
 ```

@@ -28,7 +28,7 @@
 
 | 非目标 | 说明 |
 |---|---|
-| 独立权限微服务 | 首期嵌入 research FastAPI / Monitor；同一套 Principal 契约 |
+| 独立权限微服务 | 首期嵌入 studio FastAPI / Monitor；同一套 Principal 契约 |
 | 云 SaaS 运营面跨租户运营账号 | 产品非目标；若未来需要须单独「运营主体」设计 |
 | ORM 全局魔法过滤器无审计 | 禁止「看不见的隐式 SQL」而无显式 Principal 绑定点 |
 | Gateway / CTP 路径行过滤 | Gateway 不认用户；交易意图在 Runtime/Monitor 已鉴权后注入 `actor` |
@@ -115,7 +115,7 @@ Load / cache Principal 快照
 
 | 入口 | Principal 来源 |
 |---|---|
-| research FastAPI（UI/SDK） | 验 JWT → 绑定 Principal（推荐首期主路径） |
+| studio FastAPI（UI/SDK） | 验 JWT → 绑定 Principal（推荐首期主路径） |
 | Monitor（C++/并列服务） | 验同一 access JWT（或公钥）；展开规则与 FastAPI **同契约** |
 | strategy-worker | 任务创建时固化 `actor` + `tenant_id` + 范围快照；Worker **不得**自抬范围 |
 | Gateway | **无**用户 Principal |
@@ -388,10 +388,10 @@ UI/SDK
 ## 11. 实现勾子（非规范代码，仅目录暗示）
 
 ```text
-research/api/
+studio/api/
   deps/principal.py          # get_principal / require_perm
   middleware/auth.py         # 可选：统一 401
-research/auth/
+studio/auth/
   scope.py                   # effective_data_scope 算法
   dept_closure.py            # forest + closure 缓存
   row_filter.py              # 谓词应用

@@ -46,7 +46,7 @@ CTP 多线程回调
 |---|---|---|
 | `platform/gateway` | 会话、编解码、回调入队、IPC | 否（实现细节） |
 | `platform/runtime` | 订单/持仓单写者、Guardian、有序事件投递 | 否；策略接口按平台契约 |
-| `research` / 沙箱 Worker | 研究、受控策略脚本 | 否；**禁止** `dlopen` CTP |
+| `studio` / 沙箱 Worker | 研究、受控策略脚本 | 否；**禁止** `dlopen` CTP |
 | `ui/` | 展示与意图 | 否；只连 Monitor |
 
 细则与验收见 [架构 §9.2 / §9.5](./architecture.md#92-回调纪律硬约束)、[§10](./architecture.md#10-策略运行时订单状态机与风控)、验收 A2 / A15。

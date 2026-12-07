@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from research.auth import AuthClient
+from studio.auth import AuthClient
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

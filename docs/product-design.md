@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.19 |
+| 文档版本 | v0.3.20 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿，供实现立项；不含实现代码 |
 | 配套文档 | [架构设计](./architecture.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [数据权限拦截](./data-permission-intercept.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
@@ -347,7 +347,7 @@ flowchart LR
 | 交易中心 | 行情中心、交易终端、持仓与资金、委托与成交 | 侧栏切换（`/trade/*`） |
 | 策略中心 | 策略实验室、回测分析、参数优化、组合管理 | 侧栏切换（`/strategy/*`） |
 | 数据中心 | 渠道管理、合约信息、交易日历、收盘对账、复盘记录 | 侧栏切换（`/data/*`） |
-| 系统管理 | 用户管理、风控设置、运行日志、系统设置、合规取证、压测静默 | 侧栏切换（`/system/*`）且每项是功能页：用户查询表单（分段筛选全部/个人/机构 + 搜索 +「查询」按钮）提交 `GET /v1/admin/users`（`q` / `mode`；不随输入即时过滤；模式列中文「个人/机构」可附英文次级标记；列表默认 **vxe-table** 紧凑表头/虚拟滚动，用户/角色/审计已接入；绑定角色为多选下拉；页内不显示标题）；风控 `GET/PUT /v1/admin/risk`；日志为审计列表；设置 `GET/PUT /v1/settings/workspace`；合规 `GET /v1/admin/compliance`；压测 `GET/POST /v1/admin/stability`。均为 Studio 进程内副本，不写 Guardian、不连 CTP。RBAC 管理面路由保留但不进主侧栏 |
+| 系统管理 | 用户管理、风控设置、运行日志、系统设置、合规取证、压测静默 | 侧栏切换（`/system/*`）且每项是功能页：用户查询表单（分段筛选全部/个人/机构 + 搜索 +「查询」按钮）提交 `GET /v1/admin/users`（`q` / `mode`；不随输入即时过滤；模式列中文「个人/机构」可附英文次级标记；列表默认 **vxe-table** 紧凑表头/虚拟滚动；绑定角色下拉数据来自 `GET /v1/admin/roles`；页内不显示标题）；风控 `GET/PUT /v1/admin/risk`；日志为审计列表；设置 `GET/PUT /v1/settings/workspace`；合规 `GET /v1/admin/compliance`；压测 `GET/POST /v1/admin/stability`。用户/风控/合规/压测仍为 Studio 进程内副本（不写 Guardian、不连 CTP）。**RBAC 管理面**路由 `/system/roles|menus|permissions` 保留但不进主侧栏：角色/菜单读写 `platform.db` 的 `sys_roles` / `sys_menus` / `sys_role_menus`（`GET/POST/DELETE /v1/admin/roles|menus`）；权限列表派生自 `sys_menus.permission`（`GET/POST /v1/admin/permissions`，无独立 `sys_permissions` 表） |
 
 ---
 
@@ -475,3 +475,4 @@ flowchart LR
 | v0.3.17 | 2026-12-07 | §8.5：顶栏选中白底线、头像按显示名取字；用户管理查询表单分段筛选+提交查询、模式中文标签、表头/行高紧凑 |
 | v0.3.18 | 2026-12-07 | §8.5：白色底线仅「工作台」选中时显示，其它分区只用高亮 |
 | v0.3.19 | 2026-12-07 | §8.5：导航禁拖拽幽灵；用户/角色/审计接 vxe-table；绑定角色下拉；弹窗与浅色下拉美化 |
+| v0.3.20 | 2026-12-07 | §8.5：角色/菜单/权限管理面接入 `platform.db` sys_* 与 `/v1/admin/{roles,menus,permissions}`；权限码派生自菜单 |

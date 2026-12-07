@@ -14,7 +14,7 @@ endif()
 
 option(MYSTABX_BUILD_GATEWAY "Build mystabx-gateway (CTP optional)" ON)
 option(MYSTABX_BUILD_RUNTIME "Build mystabx-runtime" ON)
-option(MYSTABX_BUILD_BINDINGS "Build nanobind research._engine (requires Python)" OFF)
+option(MYSTABX_BUILD_BINDINGS "Build nanobind studio._engine (requires Python)" OFF)
 option(MYSTABX_WITH_CTP "Link real CTP SDK under gateway/third_party/ctp" OFF)
 
 enable_testing()

@@ -1,4 +1,4 @@
-from research.sim import SimClient
+from studio.sim import SimClient
 
 
 def main() -> None:

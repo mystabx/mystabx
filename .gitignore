@@ -38,6 +38,8 @@ data/history/
 data/ticks/
 data/ctp/**
 !data/ctp/README.md
+data/platform/*.db
+data/platform/*.db-*
 experiments/
 data/artifacts/
 *.key

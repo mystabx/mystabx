@@ -33,22 +33,23 @@ class UserRecord:
 
 
 def _seed() -> list[UserRecord]:
+    # role_ids align with schemas/sql platform seed (sys_roles.id)
     rows = [
-        ("u1", "owner", "本机 Owner", "owner@localhost", "active", ["r1"], "solo", "2026-12-07 15:20:11"),
-        ("u2", "analyst", "研究员 林清", "linqing@example.com", "active", ["r2"], "institution", "2026-12-07 14:02:44"),
-        ("u3", "trader", "交易员 周衡", "zhouheng@example.com", "active", ["r3"], "institution", "2026-12-06 21:18:03"),
-        ("u4", "risk", "风控 沈岚", "shenlan@example.com", "active", ["r4"], "institution", "2026-12-07 09:41:27"),
-        ("u5", "guest", "只读访客", "guest@example.com", "disabled", ["r5"], "institution", None),
-        ("u6", "ops", "运维 何舟", "hezhou@example.com", "active", ["r4"], "institution", "2026-12-05 18:11:02"),
-        ("u7", "quant_a", "量化 陈启", "chenqi@example.com", "active", ["r2"], "institution", "2026-12-07 08:22:19"),
-        ("u8", "quant_b", "量化 陆远", "luyuan@example.com", "active", ["r2"], "institution", "2026-12-06 16:40:55"),
-        ("u9", "trader_b", "交易员 韩奕", "hanyi@example.com", "active", ["r3"], "institution", "2026-12-07 10:05:33"),
-        ("u10", "trader_c", "交易员 许宁", "xuning@example.com", "disabled", ["r3"], "institution", None),
-        ("u11", "audit", "审计 纪岚", "jilan@example.com", "active", ["r4"], "institution", "2026-12-04 12:18:47"),
-        ("u12", "viewer", "观察员 白露", "bailu@example.com", "active", ["r5"], "institution", "2026-12-03 09:01:12"),
-        ("u13", "desk_a", "席位助理 宋柯", "songke@example.com", "active", ["r5"], "institution", "2026-12-02 21:44:08"),
-        ("u14", "desk_b", "席位助理 梁舟", "liangzhou@example.com", "active", ["r5"], "institution", "2026-12-01 15:27:36"),
-        ("u15", "temp", "临时账号", "temp@example.com", "disabled", ["r5"], "institution", None),
+        ("u1", "owner", "本机 Owner", "owner@localhost", "active", ["role-owner"], "solo", "2026-12-07 15:20:11"),
+        ("u2", "analyst", "研究员 林清", "linqing@example.com", "active", ["role-analyst"], "institution", "2026-12-07 14:02:44"),
+        ("u3", "trader", "交易员 周衡", "zhouheng@example.com", "active", ["role-trader"], "institution", "2026-12-06 21:18:03"),
+        ("u4", "risk", "风控 沈岚", "shenlan@example.com", "active", ["role-risk-admin"], "institution", "2026-12-07 09:41:27"),
+        ("u5", "guest", "只读访客", "guest@example.com", "disabled", ["role-analyst"], "institution", None),
+        ("u6", "ops", "运维 何舟", "hezhou@example.com", "active", ["role-admin"], "institution", "2026-12-05 18:11:02"),
+        ("u7", "quant_a", "量化 陈启", "chenqi@example.com", "active", ["role-analyst"], "institution", "2026-12-07 08:22:19"),
+        ("u8", "quant_b", "量化 陆远", "luyuan@example.com", "active", ["role-analyst"], "institution", "2026-12-06 16:40:55"),
+        ("u9", "trader_b", "交易员 韩奕", "hanyi@example.com", "active", ["role-trader"], "institution", "2026-12-07 10:05:33"),
+        ("u10", "trader_c", "交易员 许宁", "xuning@example.com", "disabled", ["role-trader"], "institution", None),
+        ("u11", "audit", "审计 纪岚", "jilan@example.com", "active", ["role-risk-admin"], "institution", "2026-12-04 12:18:47"),
+        ("u12", "viewer", "观察员 白露", "bailu@example.com", "active", ["role-analyst"], "institution", "2026-12-03 09:01:12"),
+        ("u13", "desk_a", "席位助理 宋柯", "songke@example.com", "active", ["role-trader"], "institution", "2026-12-02 21:44:08"),
+        ("u14", "desk_b", "席位助理 梁舟", "liangzhou@example.com", "active", ["role-trader"], "institution", "2026-12-01 15:27:36"),
+        ("u15", "temp", "临时账号", "temp@example.com", "disabled", ["role-analyst"], "institution", None),
     ]
     return [
         UserRecord(

@@ -1,4 +1,4 @@
-from research.factor import FactorSpec, compile_plan
+from studio.factor import FactorSpec, compile_plan
 
 
 def main() -> None:

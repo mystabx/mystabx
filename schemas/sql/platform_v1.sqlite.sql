@@ -12,6 +12,9 @@
 -- Crypto key material and JWT secrets live outside this DB (data/secrets/, env).
 -- MySQL mapping: see docs/database-design.md §5.
 -- Apply with: sqlite3 data/platform/platform.db < schemas/sql/platform_v1.sqlite.sql
+-- Settings JSON key studio_api_url was renamed from research_api_url.
+-- Existing local DBs: rewrite that key in settings.value_json (or re-seed);
+-- this file does not auto-migrate already-applied databases.
 
 PRAGMA foreign_keys = ON;
 
@@ -115,7 +118,7 @@ CREATE INDEX idx_sys_users_dept ON sys_users(dept_id) WHERE is_deleted = 0;
 CREATE TABLE sys_roles (
   id           TEXT NOT NULL PRIMARY KEY,
   tenant_id    TEXT NOT NULL,
-  code         TEXT NOT NULL,                   -- owner|researcher|trader|risk_admin|admin (per tenant)
+  code         TEXT NOT NULL,                   -- owner|analyst|trader|risk_admin|admin (per tenant)
   name         TEXT NOT NULL,
   description  TEXT,
   data_scope   TEXT NOT NULL DEFAULT 'self'
@@ -818,7 +821,7 @@ INSERT INTO sys_roles (
   is_deleted, deleted_at, created_at, updated_at
 ) VALUES
   ('role-owner', 'tenant-local', 'owner', 'Local Owner', 'Solo machine owner; research + sim', 'all', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('role-researcher', 'tenant-local', 'researcher', 'Researcher', 'Research / factor / backtest', 'dept_and_children', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('role-analyst', 'tenant-local', 'analyst', 'Analyst', 'Research / factor / backtest', 'dept_and_children', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
   ('role-trader', 'tenant-local', 'trader', 'Trader', 'Simulation order intents', 'dept', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
   ('role-risk-admin', 'tenant-local', 'risk_admin', 'Risk Admin', 'Risk threshold writes', 'all', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
   ('role-admin', 'tenant-local', 'admin', 'Admin', 'Platform administration', 'all', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z');
@@ -851,25 +854,25 @@ INSERT INTO sys_users (
 
 INSERT INTO sys_user_roles (user_id, role_id, granted_at, granted_by, is_deleted, deleted_at) VALUES
   ('user-local-owner', 'role-owner', '1970-01-01T00:00:00Z', 'system', 0, NULL),
-  ('user-local-owner', 'role-researcher', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('user-local-owner', 'role-analyst', '1970-01-01T00:00:00Z', 'system', 0, NULL),
   ('user-local-owner', 'role-trader', '1970-01-01T00:00:00Z', 'system', 0, NULL);
 
 INSERT INTO sys_menus (
   id, tenant_id, parent_id, code, name, menu_type, path, component, permission,
   icon, sort_order, is_visible, status, is_deleted, deleted_at, created_at, updated_at
 ) VALUES
-  ('menu-monitor', 'tenant-local', NULL, 'monitor', 'Monitor', 'directory', '/monitor', NULL, NULL, 'monitor', 10, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('menu-research', 'tenant-local', NULL, 'research', 'Research', 'directory', '/research', NULL, NULL, 'research', 20, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('menu-system', 'tenant-local', NULL, 'system', 'System', 'directory', '/system', NULL, NULL, 'setting', 90, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('menu-system-users', 'tenant-local', 'menu-system', 'system.users', 'Users', 'menu', '/system/users', 'system/Users', 'system:user:list', NULL, 1, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('menu-system-roles', 'tenant-local', 'menu-system', 'system.roles', 'Roles', 'menu', '/system/roles', 'system/Roles', 'system:role:list', NULL, 2, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('menu-system-menus', 'tenant-local', 'menu-system', 'system.menus', 'Menus', 'menu', '/system/menus', 'system/Menus', 'system:menu:list', NULL, 3, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('menu-system-depts', 'tenant-local', 'menu-system', 'system.depts', 'Departments', 'menu', '/system/depts', 'system/Depts', 'system:dept:list', NULL, 4, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('menu-system-tenants', 'tenant-local', 'menu-system', 'system.tenants', 'Tenants', 'menu', '/system/tenants', 'system/Tenants', 'system:tenant:list', NULL, 5, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z');
+  ('menu-monitor', 'tenant-local', NULL, 'monitor', '交易监视', 'directory', '/monitor', NULL, NULL, 'monitor', 10, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-studio', 'tenant-local', NULL, 'studio', '研究工作室', 'directory', '/studio', NULL, NULL, 'studio', 20, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-system', 'tenant-local', NULL, 'system', '系统管理', 'directory', '/system', NULL, NULL, 'setting', 90, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-system-users', 'tenant-local', 'menu-system', 'system.users', '用户管理', 'menu', '/system/users', 'system/Users', 'system:user:list', NULL, 1, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-system-roles', 'tenant-local', 'menu-system', 'system.roles', '角色管理', 'menu', '/system/roles', 'system/Roles', 'system:role:list', NULL, 2, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-system-menus', 'tenant-local', 'menu-system', 'system.menus', '菜单管理', 'menu', '/system/menus', 'system/Menus', 'system:menu:list', NULL, 3, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-system-depts', 'tenant-local', 'menu-system', 'system.depts', '部门管理', 'menu', '/system/depts', 'system/Depts', 'system:dept:list', NULL, 4, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-system-tenants', 'tenant-local', 'menu-system', 'system.tenants', '租户管理', 'menu', '/system/tenants', 'system/Tenants', 'system:tenant:list', NULL, 5, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z');
 
 INSERT INTO sys_role_menus (role_id, menu_id, granted_at, granted_by, is_deleted, deleted_at) VALUES
   ('role-owner', 'menu-monitor', '1970-01-01T00:00:00Z', 'system', 0, NULL),
-  ('role-owner', 'menu-research', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('role-owner', 'menu-studio', '1970-01-01T00:00:00Z', 'system', 0, NULL),
   ('role-owner', 'menu-system', '1970-01-01T00:00:00Z', 'system', 0, NULL),
   ('role-owner', 'menu-system-users', '1970-01-01T00:00:00Z', 'system', 0, NULL),
   ('role-owner', 'menu-system-roles', '1970-01-01T00:00:00Z', 'system', 0, NULL),
@@ -914,7 +917,8 @@ INSERT INTO settings (id, tenant_id, scope, owner_user_id, key, value_json, is_d
     'user',
     'user-local-owner',
     'workspace',
-    '{"data_root":"./data","monitor_url":"http://127.0.0.1:8787","research_api_url":"http://127.0.0.1:8000"}',
+    -- studio_api_url (formerly research_api_url; update existing local DB JSON manually)
+    '{"data_root":"./data","monitor_url":"http://127.0.0.1:8787","studio_api_url":"http://127.0.0.1:8000"}',
     0,
     NULL,
     '1970-01-01T00:00:00Z',
