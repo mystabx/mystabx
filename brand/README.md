@@ -11,7 +11,7 @@
 | `mystabx-wordmark-light.jpg` | — | 设计稿备份（白底，勿直接用于登录 UI） |
 | `mystabx-wordmark-dark.jpg` | — | 设计稿备份（深色底，勿直接用于登录 UI） |
 
-macOS App 图标写入 `Mystabx/Resources/Assets.xcassets/AppIcon.appiconset/`（16–512 及 @2x；**同一张**全出血 master 缩放；系统再遮罩）。预览 512pt 应对齐红框校对：无白边圆角框。
+macOS App 图标写入 `Mystabx/Resources/Assets.xcassets/AppIcon.appiconset/`（16–512 及 @2x；**同一张**全出血 master 缩放为 **RGBA** PNG；系统再遮罩）。预览 512pt 应对齐红框校对：无白边圆角框。工程显式 `CFBundleIconName/File=AppIcon`。若 Dock 仍是系统占位格，检查是否有无 `Assets.car` / `AppIcon.icns` 的旧 DerivedData 副本仍被 Launch Services 索引，删掉坏副本后 clean build 并重新固定到 Dock。
 
 `AccentColor.colorset`：品牌蓝 `#2647D2`（浅色）/ 略提亮（深色），与 AppIcon 底板一致；终端强调色用 `Color.accentColor`。
 

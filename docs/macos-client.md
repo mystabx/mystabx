@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.8.1 |
+| 文档版本 | v0.8.2 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
 | 状态 | 登录/主页均无栏；Fincept 双层顶栏 + Dashboard 演示台（无全局 ticker）；Assets：全出血 AppIcon + AccentColor + Wordmark；本地鉴权；Bridge/C++ 仅预留 |
 | 配套 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [客户端鉴权](./auth-client.md) · [仓库说明](../README.md) |
@@ -62,7 +62,7 @@ Targets：`mystabx`（App）· `mystabxTests` · `mystabxUITests`。Scheme：`my
 
 | Asset | 说明 |
 |---|---|
-| `AppIcon` | 各尺寸同源：`brand/mystabx-icon-app-fullbleed.png`（蓝底白 M **全出血**，已去设计稿圆角白框） |
+| `AppIcon` | 各尺寸同源 RGBA：`brand/mystabx-icon-app-fullbleed.png`（蓝底白 M **全出血**）；`INFOPLIST_KEY_CFBundleIconName/File=AppIcon`；勿保留无 `Assets.car` 的旧 DerivedData 副本，否则 Dock 会显示系统占位格图标 |
 | `AccentColor` | 品牌蓝（对齐 AppIcon 底板）；工作台强调色用 `Color.accentColor` |
 | `WordmarkLight` / `WordmarkDark` | 透明字标；顶栏/登录随深浅主题切换 |
 
@@ -126,6 +126,7 @@ Swift
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.8.2 | 2026-12-08 | AppIcon 全套改 RGBA + 显式 CFBundleIconName/File；避免无 Assets.car 的旧构建让 Dock 显示占位图标 |
 | v0.8.1 | 2026-12-08 | 加大文件/导航与模块导航点击热区；删除中间滚动 ticker；主网格随窗自适应填满；模块与工具栏菜单中文化（股指等期货语境） |
 | v0.8.0 | 2026-12-08 | 登录后顶栏按 Fincept 截图改为双层（工具栏 + DASHBOARD…PROFILE 模块导航）；橙强调→Accent |
 | v0.7.1 | 2026-12-07 | AppIcon 全出血重导出（去圆角白框）；AccentColor 写入并贯穿终端强调色 |
