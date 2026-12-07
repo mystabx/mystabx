@@ -1,4 +1,4 @@
-# C++ / CMake (sources live under platform/)
+# C++ / CMake (sources at repo root: engine/ runtime/ gateway/ …)
 build/
 cmake-build-*/
 compile_commands.json
@@ -9,29 +9,6 @@ out/
 *.dylib
 *.dll
 *.exe
-
-# Python (sources live under studio/)
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-*.egg-info/
-.eggs/
-dist/
-wheelhouse/
-
-# UI (Vue / Vite / Node under ui/)
-ui/node_modules/
-ui/dist/
-ui/.vite/
-ui/coverage/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
 
 # Data & secrets (local)
 data/history/
@@ -52,7 +29,7 @@ deploy/config/*.local.toml
 deploy/config/hongyuan.local.toml
 
 # CTP SDK binaries (headers/docs committed; copy frameworks locally)
-platform/gateway/third_party/ctp/lib/
+gateway/third_party/ctp/lib/
 
 # Local editor / forge / commit template (keep on disk, not in repo)
 .cursor/
@@ -66,8 +43,21 @@ platform/gateway/third_party/ctp/lib/
 # Tool caches
 .cache/
 
+# Xcode / macOS client
+macos/build/
+**/xcuserdata/
+*.xcuserstate
+DerivedData/
+
 # IDE / OS
 .DS_Store
 .idea/
 .vscode/
 *.swp
+
+# Leftover local Python/Node caches (layers removed; ignore if reappear)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
