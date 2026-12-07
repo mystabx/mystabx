@@ -51,6 +51,9 @@ secrets/
 .gitmessage
 .zed/
 
+# Local start.sh runtime logs / pids
+.run/
+
 # Tool caches
 .cache/
 
