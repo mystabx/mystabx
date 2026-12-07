@@ -1,37 +1,72 @@
 # mystabx
 
-#### 介绍
-https://github.com/mystabx/mystabx.git
+面向金融机构的开源量化交易平台。
 
-#### 软件架构
-软件架构说明
+- **研究分析底座**（Python，`research/` 包根）
+- **高性能因子 / 回测 / 策略运行时**（C++，`platform/`）
+- **CTP 仿真与历史数据对接**（C++ `platform/gateway`，与计算引擎模块分离）
+- **高数据量 Web 前端**（Vue 3 + Vite，`ui/`；含策略 Python 编辑与回测）
+- **数据存储与交互**（历史 Parquet + 权威 SQLite + 热行情 SHM；见架构 §8）
 
+仓库：https://github.com/mystabx/mystabx.git  
+许可证：MIT No Attribution（见 [LICENSE](./LICENSE)）  
+文档版本：**v0.3.2**（2026-12-07，Asia/Shanghai）  
+本机工作目录约定：`/Users/x/Documents/mystabx`。
 
-#### 安装教程
+## 文档
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+完整设计以简体中文维护：
 
-#### 使用说明
+| 文档 | 说明 | 读者 |
+|---|---|---|
+| [产品设计](./docs/product-design.md) | 定位、用户、能力边界、前端选型、分期路线图、数据能力口径 | 产品 / 机构干系人 / 技术负责人 |
+| [架构设计](./docs/architecture.md) | 铁律、两语言与目录、CTP、数据存储（§8）、**策略编辑与受控回测（§6.1b）**、前端性能、部署与仓布局 | 架构师 / 核心开发 |
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+### 阅读顺序
 
-#### 参与贡献
+1. 先读 **产品设计**：确认「做什么 / 不做什么」、语言与前端选型、分期目标。  
+2. 再读 **架构设计**：按模块落地边界；实现存储与取数时以 **§8** 与铁律为准。  
+3. 「必须 / 禁止」以架构文档验收判据为准，不以口头约定为准。
 
-1.  Fork 本仓库
-2.  新建 Feat_xxx 分支
-3.  提交代码
-4.  新建 Pull Request
+### 与既有仓库的关系
 
+既有 `Stabx/v-c++/mystabx`、`Stabx/simnow-ctp` 为**只读参考**，不合并、不覆盖。其中单写者、CTP 回调零工作量、禁未来函数、风控不依赖上层等原则，已继承到本仓多进程架构。
 
-#### 特技
+## 语言、目录与数据边界（摘要）
 
-1.  使用 Readme\_XXX.md 来支持不同的语言，例如 Readme\_en.md, Readme\_zh.md
-2.  Gitee 官方博客 [blog.gitee.com](https://blog.gitee.com)
-3.  你可以 [https://gitee.com/explore](https://gitee.com/explore) 这个地址来了解 Gitee 上的优秀开源项目
-4.  [GVP](https://gitee.com/gvp) 全称是 Gitee 最有价值开源项目，是综合评定出的优秀开源项目
-5.  Gitee 官方提供的使用手册 [https://gitee.com/help](https://gitee.com/help)
-6.  Gitee 封面人物是一档用来展示 Gitee 会员风采的栏目 [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+| 层级 | 目录（按功能） | 技术 | 职责 |
+|---|---|---|---|
+| 研究与编排 | `research/`（`auth`/`settings`/`data`/`factor` 等 + `api` FastAPI） | Python | 用户侧 API、Notebook、实验、数据摄入编排；研究 HTTP 面默认 `127.0.0.1:8000` |
+| 计算与执行 | `platform/`（`engine`/`backtest`/`runtime` 等） | C++ | 因子、回测、策略、风控、Monitor；**权限/设置/流水权威存储** |
+| 柜台接入 | `platform/gateway` | C++ | CTP（SimNow 起步）；回调零工作量 |
+| 前端 | `ui/` | Vue 3 + Vite | 研究浏览与盯盘；只连 Monitor/研究 API，不直连 CTP |
+| 数据落盘 | `data/` | Parquet + SQLite + 审计日志 | 布局与交互见 [架构 §8](./docs/architecture.md) |
+
+Python 包根为 `research/`（例如 `from research.auth import ...`），经 **nanobind** 绑定 `research._engine`（不双轨 pybind11）。  
+热行情：Gateway → **共享内存 FlatBuffers** → Runtime；下单/控制：**UDS + FlatBuffers**。  
+`research.auth` / `research.settings` 是用户侧 API；校验、存储与强制在 `platform/`。
+
+前端性能约束（虚拟表、Canvas 图、热数据隔离响应式）见架构文档 §12。
+
+## 状态
+
+P0 仓骨架已落地：`ui/`（Vue 3 + Vite）、`platform/`（CMake C++20）、`research/`（Python 包 + FastAPI）。实现按 `docs/` 分期路线图推进；`data/` 仅保留布局说明，历史/产物内容 gitignore。
+
+## 参与贡献
+
+1. Fork 本仓库  
+2. 新建特性分支  
+3. 提交代码与文档  
+4. 发起 Pull Request  
+
+贡献前请先阅读 [架构设计中的铁律与语言边界](./docs/architecture.md)。
+
+## 文档变更记录（摘要）
+
+| 版本 | 日期 | 说明 |
+|---|---|---|
+| v0.3.2 | 2026-12-07 | 产品风险与待决项全部拍板（nanobind、vxe-table、旧仓不兼容等） |
+| v0.3.1 | 2026-12-07 | 前端策略编辑与历史回测（Monaco + 沙箱 Worker） |
+| v0.3.0 | 2026-12-07 | 数据存储与交互架构；根 README 合并原 docs 索引 |
+| v0.2.x | 2026-12-07 | C++ 核心、`platform/`/`research/` 命名、Vue 前端与包结构 |
+| v0.1.0 | 2026-12-07 | 首版产品与架构落库 |

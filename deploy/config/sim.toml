@@ -1,0 +1,23 @@
+# Dev skeleton config (architecture §17)
+
+[channel]
+mode = "sim"
+
+[ipc]
+md_shm = "/mystabx/md"
+control_uds = "/tmp/mystabx-control.sock"
+
+[monitor]
+bind = "127.0.0.1:8787"
+
+[research_api]
+bind = "127.0.0.1:8000"
+
+[risk]
+max_order_volume = 5
+max_daily_loss = 50000
+on_disconnect = "flatten_only"
+
+[data]
+root = "./data"
+continuous_rule = "RULE_v1"
