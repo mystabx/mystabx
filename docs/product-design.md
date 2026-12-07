@@ -2,10 +2,10 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.4.4 |
+| 文档版本 | v0.4.5 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 设计稿；仓库根 `mystabx.xcodeproj` 模板壳可编译；AppKit/C++ 桥待演进 |
-| 配套文档 | [架构设计](./architecture.md) · [macOS 客户端](./macos-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
+| 状态 | 设计稿；登录墙（本地鉴权）已接入；AppKit/C++ 桥待演进 |
+| 配套文档 | [架构设计](./architecture.md) · [macOS 客户端](./macos-client.md) · [客户端鉴权](./auth-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
 | 许可证语境 | MIT No Attribution（根目录 `LICENSE`） |
 
 ---
@@ -47,7 +47,7 @@
 | P2 | 性能热点在 C++ | 因子、大规模回放、订单热路径在 C++ |
 | P3 | CTP 边界极薄且可替换 | Gateway 只做柜台适配与回调入队；CTP 异步由平台吸收 |
 | P4 | 默认真仿真 | 未显式双闸不得连 live |
-| P5 | 本机单操作者 | 无登录墙、无角色矩阵；本地配置即操作面 |
+| P5 | 本机单操作者 | 本地登录墙（种子/本地用户哈希校验）；无机构 RBAC；远程鉴权仅协议预留 |
 | P6 | 原生优先 | 客户端以 Swift + AppKit 为默认实现语言；不维护 Vue / Web 前端 |
 
 ---
@@ -68,7 +68,7 @@
 |---|---|
 | Python `studio/` 研究 API / FastAPI | 已移除；研究编排改由原生 UI + C++ / 后续可选侧车 |
 | Vue / Vite Web 前端 | 已移除 |
-| 多用户登录、JWT、RBAC、租户、部门 ACL | 已移除设计与 schema |
+| 机构多用户 JWT / RBAC、租户、部门 ACL | 不做；本机可有本地登录墙（见 [auth-client.md](./auth-client.md)） |
 | 浏览器内执行用户策略 | 禁止 |
 | 云 SaaS 多租户运营 | 非目标 |
 
@@ -100,7 +100,8 @@
 
 | 原能力（已移除） | 原生规划 |
 |---|---|
-| 登录 / 用户 / 角色 / 菜单 / 权限页 | **取消**（无对应界面） |
+| 登录页 | **已接入**（SwiftUI，对照历史 Vue 气质；本地鉴权） |
+| 用户 / 角色 / 菜单 / 权限管理页 | **取消**（无机构 RBAC 界面） |
 | 行情 / 自选 / 仿真交易台 | 主窗口（AppKit）：行情表、盘口、下单与持仓 |
 | 策略工作台 / 回测页 | 策略列表、编辑器、回测结果与图表 |
 | Studio 研究浏览 | 「研究 / 实验」侧栏：快照、实验、产物索引 |
@@ -149,7 +150,7 @@
 |---|---|
 | UI 技术 | Swift + AppKit；UIKit 仅预留；C/C++/ObjC 仅局部底层；不维护 Vue |
 | 研究层 | 取消 Python studio 为一等 API |
-| 账号体系 | 单操作者；无 RBAC |
+| 账号体系 | 本机本地登录（哈希校验）；无机构 RBAC；远程协议预留 |
 | CTP 异步 | 平台吸收（见风险备忘） |
 | live | 构建开关 + 运行时 `allow_live` 双闸 |
 | 目录 | C++ 模块在仓库根；`platform/` 前缀目录取消 |
@@ -160,6 +161,7 @@
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.4.5 | 2026-12-07 | 本机登录墙（对照历史 Vue）+ 本地鉴权；见 auth-client.md |
 | v0.4.4 | 2026-12-07 | 对齐重组后的 `mystabx.xcodeproj` 与 Bridge 预留目录 |
 | v0.4.3 | 2026-12-07 | Xcode 工程上移仓库根 |
 | v0.4.2 | 2026-12-07 | 落地 AppKit 壳；Swift+AppKit 为主 |

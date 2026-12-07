@@ -1,0 +1,121 @@
+# mystabx 客户端鉴权（本地 + 远程预留）
+
+| 项 | 内容 |
+|---|---|
+| 文档版本 | v0.1.0 |
+| 日期 | 2026-12-07（Asia/Shanghai） |
+| 状态 | 本阶段：本地哈希校验已落地；远程仅为 stub |
+| 配套 | [macOS 客户端](./macos-client.md) · [产品设计](./product-design.md) · [架构设计](./architecture.md) |
+
+---
+
+## 1. 目标
+
+1. 冷启动先进入登录页；校验成功进入主界面。  
+2. **本地**用户信息校验：种子用户 + 可选 Application Support 覆盖文件。  
+3. **口令不明文落盘**：本地存 HMAC-SHA256 十六进制哈希。  
+4. 预留远程协议层（`AuthService` / `RemoteAuthClientStub`），传输与存储须加密（TLS + 哈希/KDF）。
+
+---
+
+## 2. UI 对照来源
+
+| 历史文件 | Commit | 说明 |
+|---|---|---|
+| `ui/src/views/auth/LoginView.vue` | `2f2506c`（登录气质定稿附近；同页亦见于 `51a00e8` / `47f80a2`） | 左右分栏、品牌文案、表单、主按钮 |
+| `ui/src/styles/auth-page.css` | `2f2506c` | 金色分割比栏宽、深蓝品牌渐变、`#1677ff` 主按钮 |
+| `ui/src/styles/auth-base.css` | `2f2506c` | 认证页基础样式 |
+| `ui/src/stores/auth.ts` | `2f2506c` | 历史 mock：`owner` / `mystabx` |
+
+原生实现：`Mystabx/App/Views/LoginView.swift`（SwiftUI），品牌字标来自 `brand/mystabx-wordmark-*.jpg` → Assets `WordmarkLight` / `WordmarkDark`。
+
+---
+
+## 3. 协议层形状
+
+```text
+UI (LoginView)
+  → AuthSessionController
+      → AuthService.authenticate(AuthCredentials) → AuthSessionToken
+            ├─ LocalAuthService      （本阶段默认）
+            └─ RemoteAuthClientStub  （未配置则 remoteNotConfigured）
+```
+
+| 类型 / 协议 | 职责 |
+|---|---|
+| `AuthCredentials` | `username` + `password`；预留 `passwordProof` / `clientChallenge` |
+| `AuthSessionToken` | `AuthenticatedUser` + 本地 `sessionID`（非 JWT） |
+| `AuthService` | `authenticate(_:)` 异步校验 |
+| `AuthServiceFactory` | `local` / `remote` 切换点（当前固定 local） |
+| `PasswordHasher` | `HMAC-SHA256(pepper, salt \|\| password)` → hex |
+| `LocalUserStore` | 种子用户 + `~/Library/Application Support/mystabx/local-users.json` |
+
+### 远程演进（本阶段不实现网络）
+
+1. **传输**：仅 HTTPS / TLS。  
+2. 优先 `GET /auth/challenge` → salt/nonce，再 `POST /auth/login` 提交 `passwordProof`（或等价 challenge/hash 字段），避免明文口令落日志。  
+3. **服务端存储**：Argon2id（或等价）口令哈希；refresh 只存哈希。  
+4. 客户端会话令牌进 **Keychain**；禁止把口令写入 UserDefaults / 文件。
+
+---
+
+## 4. 本地账号如何配置
+
+### 4.1 内置种子（默认可登录）
+
+| 用户名 | 演示密码 | salt | 算法 |
+|---|---|---|---|
+| `owner` | `mystabx` | `owner-seed-v1` | HMAC-SHA256，pepper=`mystabx.local.v1` |
+
+仓库内只提交哈希，不提交明文密码文件。
+
+### 4.2 覆盖文件（可选）
+
+路径：`~/Library/Application Support/mystabx/local-users.json`
+
+```json
+[
+  {
+    "id": "u-alice",
+    "username": "alice",
+    "displayName": "Alice",
+    "status": "active",
+    "passwordSalt": "alice-salt-v1",
+    "passwordHash": "<64-char-hex-hmac-sha256>",
+    "challengeAlgorithm": "hmac-sha256"
+  }
+]
+```
+
+同名用户会覆盖种子记录。`passwordHash` 必须为 64 位 hex；明文会被拒绝加载。
+
+生成示例（与客户端一致）：
+
+```bash
+python3 - <<'PY'
+import hmac, hashlib
+pepper = b"mystabx.local.v1"
+salt = b"alice-salt-v1"
+password = b"your-password"
+print(hmac.new(pepper, salt + password, hashlib.sha256).hexdigest())
+PY
+```
+
+---
+
+## 5. 源码位置
+
+| 路径 | 说明 |
+|---|---|
+| `Mystabx/App/Auth/` | 模型、协议、本地实现、远程 stub、会话控制器 |
+| `Mystabx/App/Views/LoginView.swift` | 登录 UI |
+| `Mystabx/App/Views/RootView.swift` | 登录 ↔ 主界面切换 |
+| `mystabxTests/AuthLocalTests.swift` | 哈希与本地登录单测 |
+
+---
+
+## 6. 变更记录
+
+| 版本 | 日期 | 说明 |
+|---|---|---|
+| v0.1.0 | 2026-12-07 | 首版：SwiftUI 登录气质复刻 + 本地 HMAC 校验 + 远程 stub |

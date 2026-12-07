@@ -14,8 +14,9 @@ struct mystabxApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView()
                 .environment(\.managedObjectContext, persistenceController.container.viewContext)
         }
+        .defaultSize(width: 1280, height: 800)
     }
 }

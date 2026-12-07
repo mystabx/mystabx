@@ -2,10 +2,10 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.4.4 |
+| 文档版本 | v0.4.5 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 设计稿；「必须 / 禁止」为可验收约束；Mac Xcode 工程已整理（模板壳可编译） |
-| 配套文档 | [产品设计](./product-design.md) · [macOS 客户端](./macos-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
+| 状态 | 设计稿；「必须 / 禁止」为可验收约束；登录 + 本地鉴权已接入；远程 stub 预留 |
+| 配套文档 | [产品设计](./product-design.md) · [macOS 客户端](./macos-client.md) · [客户端鉴权](./auth-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
 
 > 本文描述目标架构与工程约定；Mac 壳实现见 [macos-client.md](./macos-client.md) 与仓库根 `mystabx.xcodeproj`。  
 > 修订时必须抬版本号并更新文末变更记录。  
@@ -341,6 +341,7 @@ xcodebuild -scheme mystabx -configuration Debug -derivedDataPath DerivedData bui
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.4.5 | 2026-12-07 | 客户端本地鉴权协议层与登录墙；见 auth-client.md |
 | v0.4.4 | 2026-12-07 | 对齐用户新建工程重组：`mystabx.xcodeproj`、`Mystabx/{App,Resources}`、Bridge 预留 |
 | v0.4.3 | 2026-12-07 | Xcode 工程上移仓库根（去掉嵌套 `macos/`） |
 | v0.4.2 | 2026-12-07 | 落地 AppKit 壳；Swift+AppKit 为主；UIKit 仅预留 |

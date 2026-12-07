@@ -10,6 +10,7 @@ import CoreData
 
 struct ContentView: View {
     @Environment(\.managedObjectContext) private var viewContext
+    @Environment(AuthSessionController.self) private var session
 
     @FetchRequest(
         sortDescriptors: [NSSortDescriptor(keyPath: \Item.timestamp, ascending: true)],
@@ -17,7 +18,7 @@ struct ContentView: View {
     private var items: FetchedResults<Item>
 
     var body: some View {
-        NavigationView {
+        NavigationSplitView {
             List {
                 ForEach(items) { item in
                     NavigationLink {
@@ -28,14 +29,30 @@ struct ContentView: View {
                 }
                 .onDelete(perform: deleteItems)
             }
+            .navigationTitle("mystabx")
             .toolbar {
                 ToolbarItem {
                     Button(action: addItem) {
                         Label("Add Item", systemImage: "plus")
                     }
                 }
+                ToolbarItem {
+                    Button("退出登录") {
+                        session.logout()
+                    }
+                }
             }
-            Text("Select an item")
+        } detail: {
+            VStack(alignment: .leading, spacing: 12) {
+                if let user = session.session?.user {
+                    Text("已登录：\(user.displayName)（\(user.username)）")
+                        .font(.headline)
+                }
+                Text("Select an item")
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding()
         }
     }
 
@@ -79,5 +96,7 @@ private let itemFormatter: DateFormatter = {
 }()
 
 #Preview {
-    ContentView().environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
+    ContentView()
+        .environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
+        .environment(AuthSessionController())
 }

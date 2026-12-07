@@ -2,10 +2,10 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.2.1 |
+| 文档版本 | v0.3.0 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 仓库根 Xcode 工程已整理；AppIcon 已接入；模板壳可编译；Bridge/C++ 仅预留 |
-| 配套 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [仓库说明](../README.md) |
+| 状态 | 登录页 + 本地鉴权已接入；AppIcon 可用；Bridge/C++ 仅预留 |
+| 配套 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [客户端鉴权](./auth-client.md) · [仓库说明](../README.md) |
 
 ---
 
@@ -24,8 +24,8 @@
 mystabx/                         # 仓库根
 ├── mystabx.xcodeproj/           # 在此打开（Xcode 27+ JSON project.xcproj）
 ├── Mystabx/                     # App target 源码（folder reference）
-│   ├── App/                     # Swift 入口与视图
-│   └── Resources/               # Assets.xcassets（含 AppIcon）、xcdatamodeld
+│   ├── App/                     # Swift 入口、Auth、Login / Root 视图
+│   └── Resources/               # Assets.xcassets（AppIcon、Wordmark）、xcdatamodeld
 ├── MystabxBridge/               # ObjC++ 薄桥预留（无 target membership）
 ├── CppCore/                     # C ABI / C++ 接入预留（无 target membership）
 ├── SharedOptional/              # UIKit/Catalyst 预留（无 target membership）
@@ -74,19 +74,30 @@ Swift
 
 ---
 
-## 5. 已知限制
+## 5. 登录与鉴权（本阶段）
 
-- 当前为 Xcode 模板壳（SwiftUI + Core Data Item 列表），无盯盘 / 下单 / 策略业务 UI。
+- 冷启动：`RootView` → 未登录显示 `LoginView`；成功后进入 `ContentView`（模板主壳）。
+- 默认后端：`LocalAuthService`（HMAC-SHA256 校验种子用户 `owner`）。
+- 远程：`RemoteAuthClientStub` + `AuthService` 协议预留；细节见 [auth-client.md](./auth-client.md)。
+- UI 气质对照历史 Vue：`ui/src/views/auth/LoginView.vue` @ `2f2506c`。
+
+---
+
+## 6. 已知限制
+
+- 主界面仍为 Xcode 模板壳（SwiftUI + Core Data Item 列表），无盯盘 / 下单 / 策略业务 UI。
+- 远程鉴权未实现网络调用；会话元数据暂存 UserDefaults（口令永不落盘）。
 - 未接入任何 C++ 模块；Bridge / CppCore 仅为预留。
 - App Sandbox / Hardened Runtime 按模板开启；签名 Automatic。
 - `DerivedData/` 为本地产物，勿提交。
 
 ---
 
-## 6. 变更记录
+## 7. 变更记录
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.3.0 | 2026-12-07 | 登录页（对照历史 Vue）+ 本地 HMAC 鉴权 + 远程 stub；见 auth-client.md |
 | v0.2.1 | 2026-12-07 | 接入 macOS `AppIcon.appiconset`（由 `brand/` 蓝底白 M 全出血派生） |
 | v0.2.0 | 2026-12-07 | 整理用户新建工程：上移仓库根、`Mystabx/{App,Resources}`、Bridge/CppCore 预留；`mystabx.xcodeproj` |
 | v0.1.1 | 2026-12-07 | （历史）旧 AppKit 工程上移仓库根；随后代码树曾清空 |
