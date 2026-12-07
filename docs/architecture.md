@@ -2,10 +2,10 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.7 |
+| 文档版本 | v0.3.8 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
-| 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
+| 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [数据权限拦截](./data-permission-intercept.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
 | 参考（只读） | 既有单机实现铁律：`Stabx/v-c++/mystabx/_docs/architecture.md`；外部工程风险摘要：[微信文章](https://mp.weixin.qq.com/s/ilaiLHhTQ02IZscygPS5Ew)（见备忘，**非**产品对标）；CLI11 用法灵感：[微信文章](https://mp.weixin.qq.com/s/v2TFhr-TQqKNG8nefVBOZw)（见 [cli-config.md](./cli-config.md)，**非** ctporder 对标） |
 
 > 本文描述目标架构与工程约定，不包含实现代码。  
@@ -604,7 +604,8 @@ ui / research.sim → Monitor API（鉴权）→ runtime 意图
 - **用户侧**：`research.auth`、`research.settings`、以及 `ui` 上的登录态、菜单树展示与预检。  
 - **权威**：`platform` 内 `sys_*` 租户/组织/RBAC/菜单表与强制点（Monitor handlers、写 Catalog、读敏感流水、改 settings、改角色菜单授权、改 data_scope）。  
 - **表级权威文档**：[数据库设计](./database-design.md)（DDL：`schemas/sql/platform_v1.sqlite.sql`，`schema_migrations.version = 4`）。  
-- **登录会话与静态加密**：[认证与加密](./auth-security.md)（JWT access + refresh；口令 Argon2id；PII 字段级 AES-GCM；Gateway 不验用户 JWT；会话须携带 `tenant_id`）。
+- **登录会话与静态加密**：[认证与加密](./auth-security.md)（JWT access + refresh；口令 Argon2id；PII 字段级 AES-GCM；Gateway 不验用户 JWT；会话须携带 `tenant_id`）。  
+- **行级数据权限强制与性能路径**：[数据权限拦截](./data-permission-intercept.md)（请求级 Principal、API+查询双层拦截、部门闭包缓存、默认拒绝与旁路）。
 
 #### 8.7.1 身份 / 租户 / 组织 / RBAC / 菜单表（D7）
 
@@ -640,6 +641,8 @@ ui / research.sim → Monitor API（鉴权）→ runtime 意图
 ```
 
 写路径（租户、部门、用户、角色、菜单、授权、settings）一律经 `platform`，变更应进审计；`research.auth` 不得本地伪造授权结果充当强制。
+
+**行级拦截（摘要，细则见 [数据权限拦截](./data-permission-intercept.md)）：** 鉴权中间件绑定请求级 Principal（`tenant_id` / `user_id` / `dept_ids` / `effective_data_scope`）；功能 `permission` 在 API 层强制；`tenant_id` + `owner_dept_id`/`owner_user_id` 谓词在查询/Repository 层强制；部门子树闭包进程内缓存并在组织/角色变更时失效；默认拒绝；管理旁路不得跳过本租户谓词。
 
 | 资源 | 控制要点 |
 |---|---|
@@ -952,6 +955,7 @@ mystabx/
 │   ├── architecture.md
 │   ├── database-design.md
 │   ├── auth-security.md
+│   ├── data-permission-intercept.md  # 行级 data_scope 拦截与缓存
 │   ├── ctp-async-risks.md
 │   └── cli-config.md              # C++ 工具 CLI11 / 配置约定
 ├── research/                    # Python 包根（无 mystabx/ 包裹层）
@@ -1152,3 +1156,4 @@ flowchart TD
 | v0.3.5 | 2026-12-07 | 补充 CTP 原生异步多线程风险与有序事件总线（R14/§9.2.1/§9.5/A15）；链接 [ctp-async-risks.md](./ctp-async-risks.md) 与外部参考 URL |
 | v0.3.6 | 2026-12-07 | 平台 C++ 工具采用 CLI11：§3.4 依赖、§4 工具 CLI 进程、§17.2 配置优先级/密钥/退出码；链接 [cli-config.md](./cli-config.md) |
 | v0.3.7 | 2026-12-07 | 租户硬隔离 + 组织 `data_scope`；§8.7/`sys_tenants`/`sys_depts`；菜单 RBAC 按租户；验收 A16/A17；对齐 schema rev4 |
+| v0.3.8 | 2026-12-07 | 交叉链接 [数据权限拦截](./data-permission-intercept.md)；§8.7 行级拦截摘要与仓布局入口 |

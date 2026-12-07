@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.4.0 |
+| 文档版本 | v0.4.1 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | schema revision 4；与 [架构 §8](./architecture.md) / [产品设计](./product-design.md) / [认证与加密](./auth-security.md) 对齐 |
+| 状态 | schema revision 4；与 [架构 §8](./architecture.md) / [产品设计](./product-design.md) / [认证与加密](./auth-security.md) / [数据权限拦截](./data-permission-intercept.md) 对齐 |
 | 权威库路径 | `data/platform/platform.db` |
 | DDL | [`schemas/sql/platform_v1.sqlite.sql`](../schemas/sql/platform_v1.sqlite.sql) |
 | `schema_migrations.version` | `4` |
@@ -147,6 +147,8 @@
      → 按 data_scope 生成部门/本人行过滤
      → platform API 执行
 ```
+
+**拦截与性能（权威细则）：** 请求级 Principal、API 层功能权限 vs 查询层行过滤器、部门闭包缓存、索引谓词形状、TTL/组织变更失效、默认拒绝与管理旁路 → 见 [数据权限拦截](./data-permission-intercept.md)。本文件只定列与 `data_scope` 枚举语义，不重复缓存实现。
 
 ---
 
@@ -291,3 +293,4 @@ sqlite3 data/platform/platform.db < schemas/sql/platform_v1.sqlite.sql
 | v0.2.0 | 2026-12-07 | `sys_` RBAC 重命名；新增 `sys_menus`/`sys_role_menus`；全业务表软删；`schema_migrations`→`2` |
 | v0.3.0 | 2026-12-07 | rev3：口令哈希与 PII 密文列；`sys_refresh_tokens` / `sys_crypto_keys`；对齐认证文档 |
 | v0.4.0 | 2026-12-07 | rev4：`sys_tenants` / `sys_depts` / `sys_role_depts`；租户隔离 + 组织 data_scope；菜单 RBAC 按租户；`schema_migrations`→`4` |
+| v0.4.1 | 2026-12-07 | §2.2 交叉链接 [数据权限拦截](./data-permission-intercept.md) |

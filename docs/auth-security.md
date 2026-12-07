@@ -2,11 +2,11 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.1.1 |
+| 文档版本 | v0.1.2 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
-| 配套文档 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [数据库设计](./database-design.md) · [C++ CLI/配置（CLI11）](./cli-config.md) |
-| Schema | `platform.db` revision **3**（见 DDL / 库表文档） |
+| 配套文档 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [数据库设计](./database-design.md) · [数据权限拦截](./data-permission-intercept.md) · [C++ CLI/配置（CLI11）](./cli-config.md) |
+| Schema | `platform.db` revision **4**（见 DDL / 库表文档；认证列自 rev3） |
 
 > 本文规定 Vue UI ↔ FastAPI / Monitor 的认证会话，以及密码哈希、敏感用户信息静态加密与密钥管理。  
 > **不**包含实现代码；密钥与口令**永不**写入仓库。
@@ -69,6 +69,8 @@ Vue ui/  ──HTTP(S)/WS──►  research API (FastAPI)  ──►  platform 
 | C++ Gateway | 柜台会话；不识别终端用户 | 接受来自 UI 的「用户 JWT」当 CTP 登录 |
 
 RBAC 表与菜单权限以 [数据库设计](./database-design.md) 为准：`sys_users` / `sys_roles` / `sys_user_roles` / `sys_menus` / `sys_role_menus`。
+
+验票之后的**行级数据范围**（`tenant_id` + `data_scope` / 部门闭包 / 默认拒绝 / 管理旁路）不在本文展开，见 [数据权限拦截](./data-permission-intercept.md)。Access JWT 仍不承载完整 `dept_ids`；请求级 Principal 由服务端解析。
 
 ---
 
@@ -306,3 +308,4 @@ data/
 |---|---|---|
 | v0.1.0 | 2026-12-07 | 首版：JWT+refresh、Argon2id、PII 字段加密、密钥管理与 Gateway 边界；对齐 sys_ RBAC |
 | v0.1.1 | 2026-12-07 | Gateway/工具 CLI：口令禁止推荐 argv；交叉链接 [cli-config.md](./cli-config.md) |
+| v0.1.2 | 2026-12-07 | 交叉链接 [数据权限拦截](./data-permission-intercept.md)；Schema 标注对齐 rev4 |
