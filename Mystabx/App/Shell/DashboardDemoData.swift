@@ -86,6 +86,27 @@ struct NewsItem: Identifiable, Hashable {
     var source: String
     var headline: String
     var impact: String
+    var category: String
+    var breaking: Bool
+    var summary: String
+
+    init(
+        time: String,
+        source: String,
+        headline: String,
+        impact: String,
+        category: String = "宏观",
+        breaking: Bool = false,
+        summary: String = ""
+    ) {
+        self.time = time
+        self.source = source
+        self.headline = headline
+        self.impact = impact
+        self.category = category
+        self.breaking = breaking
+        self.summary = summary.isEmpty ? headline : summary
+    }
 }
 
 struct CalendarEvent: Identifiable, Hashable {
@@ -179,12 +200,66 @@ enum DashboardDemoData {
     ]
 
     static let news: [NewsItem] = [
-        .init(time: "09:42", source: "上期所", headline: "铜库存周度下降，夜盘持仓回升", impact: "中"),
-        .init(time: "10:05", source: "大商所", headline: "铁矿石仓单连续三日净流出", impact: "高"),
-        .init(time: "10:28", source: "中金所", headline: "股指期货成交额环比 +6.2%", impact: "中"),
-        .init(time: "11:01", source: "宏观", headline: "社融预期上修，债市情绪转弱", impact: "高"),
-        .init(time: "13:16", source: "能源", headline: "Brent 回落，SC 贴水扩大", impact: "中"),
-        .init(time: "14:02", source: "化工", headline: "PTA 装置检修预期增强", impact: "低"),
+        .init(
+            time: "14:48", source: "能源", headline: "OPEC+ 传出临时减产传闻，夜盘原油波动放大",
+            impact: "高", category: "能源", breaking: true,
+            summary: "市场传闻 OPEC+ 可能讨论临时性减产；SC 与 Brent 价差走阔。演示稿，非实盘快讯权威。"
+        ),
+        .init(
+            time: "14:22", source: "上期所", headline: "铜库存周度下降，夜盘持仓回升",
+            impact: "中", category: "有色",
+            summary: "上期所铜仓单周度回落，夜盘主力持仓增加，近月升水略收窄。"
+        ),
+        .init(
+            time: "13:55", source: "大商所", headline: "铁矿石仓单连续三日净流出",
+            impact: "高", category: "黑色", breaking: true,
+            summary: "铁矿石注册仓单连续净流出，成材-矿价差关注度上升。演示数据。"
+        ),
+        .init(
+            time: "13:16", source: "能源", headline: "Brent 回落，SC 贴水扩大",
+            impact: "中", category: "能源",
+            summary: "外盘原油回吐日内涨幅，SC 对 Brent 贴水扩大。"
+        ),
+        .init(
+            time: "12:40", source: "化工", headline: "PTA 装置检修预期增强",
+            impact: "低", category: "化工",
+            summary: "部分 PTA 装置检修预期升温，基差与加工费同步观察。"
+        ),
+        .init(
+            time: "11:28", source: "中金所", headline: "股指期货成交额环比 +6.2%",
+            impact: "中", category: "股指",
+            summary: "股指期货成交额环比回升，IF/IC 升水结构仍偏收敛。"
+        ),
+        .init(
+            time: "11:01", source: "宏观", headline: "社融预期上修，债市情绪转弱",
+            impact: "高", category: "宏观",
+            summary: "机构上修社融预期，利率债情绪偏弱；对商品风险偏好中性偏多。"
+        ),
+        .init(
+            time: "10:35", source: "宏观", headline: "人民币中间价小幅调升，离岸波动收敛",
+            impact: "中", category: "宏观",
+            summary: "中间价调升后离岸波动收敛，进口商品成本端短期压力缓和。"
+        ),
+        .init(
+            time: "10:05", source: "大商所", headline: "焦煤仓单小增，黑色链分化",
+            impact: "中", category: "黑色",
+            summary: "焦煤仓单小增，螺纹强于原料；关注成材库存周度。"
+        ),
+        .init(
+            time: "09:42", source: "上期所", headline: "黄金持仓回升，白银波动放大",
+            impact: "低", category: "贵金属",
+            summary: "贵金属持仓结构分化，黄金偏强、白银波动放大。"
+        ),
+        .init(
+            time: "09:18", source: "资讯", headline: "航运指数上行，软商品情绪跟涨",
+            impact: "低", category: "航运",
+            summary: "航运指数上行带动软商品情绪，盘面跟涨有限。"
+        ),
+        .init(
+            time: "08:55", source: "宏观", headline: "隔夜美债收益率回落，风险资产喘息",
+            impact: "中", category: "宏观",
+            summary: "隔夜美债收益率回落，亚太风险资产开盘情绪改善。"
+        ),
     ]
 
     static let calendar: [CalendarEvent] = [
