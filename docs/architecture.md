@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.9 |
+| 文档版本 | v0.3.10 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
 | 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [数据权限拦截](./data-permission-intercept.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
@@ -52,6 +52,8 @@
 ---
 
 ## 2. 逻辑分层
+
+根 README 可读图：[分层架构总览 SVG](./assets/architecture-overview.svg)（UI · research/FastAPI · platform/gateway · SQLite/Parquet/SHM）。
 
 ```mermaid
 flowchart TB
@@ -1161,3 +1163,4 @@ flowchart TD
 | v0.3.7 | 2026-12-07 | 租户硬隔离 + 组织 `data_scope`；§8.7/`sys_tenants`/`sys_depts`；菜单 RBAC 按租户；验收 A16/A17；对齐 schema rev4 |
 | v0.3.8 | 2026-12-07 | 交叉链接 [数据权限拦截](./data-permission-intercept.md)；§8.7 行级拦截摘要与仓布局入口 |
 | v0.3.9 | 2026-12-07 | 交叉链接 [审计 / 风险日志](./audit-logging.md)；D8 异步写与热路径约束；文档同步原则注记 |
+| v0.3.10 | 2026-12-07 | §2 链接根 README 分层架构总览 SVG（`docs/assets/architecture-overview.svg`） |

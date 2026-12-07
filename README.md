@@ -10,8 +10,16 @@
 
 仓库：https://github.com/mystabx/mystabx.git  
 许可证：MIT No Attribution（见 [LICENSE](./LICENSE)）  
-文档版本：**v0.3.9**（2026-12-07，Asia/Shanghai）  
+文档版本：**v0.3.10**（2026-12-07，Asia/Shanghai）  
 本机工作目录约定：`/Users/x/Documents/mystabx`。
+
+## 架构总览
+
+四层边界一图读懂：UI（Vue）→ 研究 API（FastAPI / `research/`）→ C++ `platform/`（引擎 + Gateway）→ 数据（SQLite / Parquet / SHM）。
+
+![mystabx 分层架构总览](./docs/assets/architecture-overview.svg)
+
+矢量图源文件：[docs/assets/architecture-overview.svg](./docs/assets/architecture-overview.svg)。细节与铁律见 [架构设计](./docs/architecture.md)。
 
 ## 文档
 
@@ -72,6 +80,7 @@ P0 仓骨架已落地：`ui/`（Vue 3 + Vite）、`platform/`（CMake C++20）�
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.3.10 | 2026-12-07 | README 嵌入分层架构总览图（`docs/assets/architecture-overview.svg`） |
 | v0.3.9 | 2026-12-07 | 通用审计 / 交易风险日志架构（异步写路径、可配置类别） |
 | v0.3.8 | 2026-12-07 | 高性能数据权限拦截设计（Principal / 双层强制 / 部门闭包缓存） |
 | v0.3.7 | 2026-12-07 | 租户 + 组织/部门数据隔离；platform.db rev4（`sys_tenants`/`sys_depts`/`data_scope`）；菜单 RBAC 按租户 |
