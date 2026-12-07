@@ -2,20 +2,21 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.2 |
+| 文档版本 | v0.3.3 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
-| 配套文档 | [产品设计](./product-design.md) · [仓库说明](../README.md) |
+| 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [仓库说明](../README.md) |
 | 参考（只读） | 既有单机实现铁律：`Stabx/v-c++/mystabx/_docs/architecture.md` |
 
 > 本文描述目标架构与工程约定，不包含实现代码。  
-> 修订时必须抬版本号并更新文末变更记录。
+> 修订时必须抬版本号并更新文末变更记录。  
+> `platform.db` 表级 DDL 与软删细则以 [数据库设计](./database-design.md) 为权威；本文只写架构落点与强制点。
 
 ---
 
 ## 0. 文档范围
 
-**在范围内：** 分层、两语言边界、C++ 内模块划分、进程拓扑、因子核心、**数据存储与交互**、**策略编辑与受控回测**、CTP Gateway、IPC、风控与审计、**前端性能架构**、部署、仓库布局、验收判据。  
+**在范围内：** 分层、两语言边界、C++ 内模块划分、进程拓扑、因子核心、**数据存储与交互**、**身份 / RBAC / 菜单权限**、**策略编辑与受控回测**、CTP Gateway、IPC、风控与审计、**前端性能架构**、部署、仓库布局、验收判据。  
 
 **不在范围内：** 具体类名级 API 冻结、券商商务准入、实盘开通流程细则（仅保留接口与闸门）。
 
@@ -194,8 +195,10 @@ localhost
 │     └── Monitor :8787      ↔ Vue DevServer / 静态托管
 ├── Python research 包 + research._engine
 ├── ui/（Vite 构建产物）
-└── data/
+└── data/                  （含 platform.db：catalog / sys_* RBAC·菜单 / 流水）
 ```
+
+单机默认仍用同一套 `sys_*` 表：种子 `local-owner`（`is_local_owner=1`）绑定 `owner`（及 researcher/trader）角色与 Monitor/Research/System 菜单；不必先配多角色，但鉴权路径与机构相同（见 §8.7）。
 
 ### 4.3 机构试点拓扑（Phase 3）
 
@@ -409,7 +412,7 @@ Python FactorSpec  --compile-->  C++ ExecutionPlan
 | D4 | 因子与特征矩阵 | 批写后按实验/合约区间扫描；研究侧随机读切片 | `platform/engine` 写出；编排来自 `research.factor` | `research.experiment`、`ui/` 大表 |
 | D5 | 实验与回测结果 | 按 `experiment_id` 点查元数据；报告/明细按需扫描 | Runtime/编排写产物；元数据进库 | 研究用户、`ui/` |
 | D6 | 仿真/交易流水：委托、成交、持仓、资金 | 按 `client_order_id`/账户**点查**；按时间范围审计扫描；盘中以内存为权威 | `platform/runtime`（单写者） | Monitor、`research.sim`、`ui/` |
-| D7 | 权限与系统设置 | 点查为主；变更低频、必须审计 | **权威在 `platform/`**；`research.auth`/`settings` 只做客户端 API | 全栈 |
+| D7 | 权限与系统设置 | 点查为主；变更低频、必须审计 | **权威在 `platform/`**：`sys_users` / `sys_roles` / `sys_user_roles` / `sys_menus` / `sys_role_menus` + `settings`；`research.auth`/`settings` 只做客户端 API | 全栈 |
 | D8 | 审计日志 | **只追加**；按时间/`trace_id`/`actor` 检索 | Runtime / Monitor / Catalog 写 | 合规查询、运维 |
 
 ### 8.2 存储选型与分层（少而明确）
@@ -432,7 +435,7 @@ Python FactorSpec  --compile-->  C++ ExecutionPlan
 | D4 因子 | **Parquet**（`data/factors/...`）+ 元数据行在 SQLite | 大矩阵列存；实验可复现 | 把因子矩阵塞进 SQLite BLOB |
 | D5 实验/回测 | 元数据 **SQLite**；大文件 **Parquet/JSON 报告** 落 `data/artifacts/` | 可检索 + 大对象外置 | 仅散落无索引的文件 |
 | D6 交易流水 | 盘中 **Runtime 内存权威**；落库 **SQLite**（或按日滚动）；导出 Parquet 供研究 | 满足单写者与对账；点查订单 | 多进程各写一套账 |
-| D7 权限/设置 | **SQLite**（`platform` 权威库） | 与用户确认边界一致：API 在 `research.*`，存储与强制在 `platform/` | 仅放在前端 localStorage |
+| D7 权限/设置 | **SQLite**（`platform` 权威库；`sys_*` + `settings`） | API 在 `research.*`，存储与强制在 `platform/`；菜单权限经角色绑定，见 §8.7 | 仅放在前端 localStorage；独立 `sys_permissions` 表（首版不做） |
 | D8 审计 | **只追加 JSONL**（按日切割）+ SQLite 索引表（可选） | 写入简单、难篡改叙事清晰；检索用索引 | 复杂 ELK 首期必选 |
 
 嵌入式库文件建议路径：`data/platform/platform.db`（catalog、RBAC、settings、订单流水、实验元数据分 schema/表前缀）。密钥与 CTP 账号**永不**入库明文；走本地密钥文件（已有约定）。
@@ -594,8 +597,36 @@ ui / research.sim → Monitor API（鉴权）→ runtime 意图
 
 边界保持用户已确认口径：
 
-- **用户侧**：`research.auth`、`research.settings`、以及 `ui` 上的登录态展示与预检。  
-- **权威**：`platform` 内 RBAC 表与强制点（Monitor handlers、写 Catalog、读敏感流水、改 settings）。
+- **用户侧**：`research.auth`、`research.settings`、以及 `ui` 上的登录态、菜单树展示与预检。  
+- **权威**：`platform` 内 `sys_*` RBAC/菜单表与强制点（Monitor handlers、写 Catalog、读敏感流水、改 settings、改角色菜单授权）。  
+- **表级权威文档**：[数据库设计](./database-design.md)（DDL：`schemas/sql/platform_v1.sqlite.sql`，`schema_migrations.version = 2`）。
+
+#### 8.7.1 身份 / RBAC / 菜单表（D7）
+
+| 表 | 职责 | 架构要点 |
+|---|---|---|
+| `sys_users` | 用户；`status`；`is_local_owner` 标记 solo owner | 活跃用户名部分唯一（`WHERE is_deleted = 0`） |
+| `sys_roles` | 角色；`code` 业务键（owner/researcher/trader/risk_admin/admin） | 同上；种子角色见库表设计 |
+| `sys_user_roles` | 用户↔角色 | 复合主键；软删后复权 = 复活行 |
+| `sys_menus` | 菜单树：`directory` / `menu` / `button`；`permission` 权限码；路由 `path`/`component` | 权限码挂菜单节点；首版无独立 permissions 表 |
+| `sys_role_menus` | **角色菜单授权**（分配/管理主路径） | 鉴权展开：用户→角色→菜单/`permission`；软删后复权 = 复活行 |
+
+**菜单权限分配流：**
+
+```text
+管理员维护 sys_menus 树
+        │
+        ▼
+按角色勾选节点 → UPSERT/复活 sys_role_menus（过滤 is_deleted=0）
+        │
+        ▼
+登录 / 会话：用户 → sys_user_roles → 角色集合 → 并集菜单树 + permission 码
+        │
+        ├─► ui：渲染侧栏/按钮（预检）
+        └─► platform Monitor / 研究 API：强制校验 permission / 菜单可达性
+```
+
+写路径（用户、角色、菜单、授权、settings）一律经 `platform`，变更应进审计；`research.auth` 不得本地伪造授权结果充当强制。
 
 | 资源 | 控制要点 |
 |---|---|
@@ -603,14 +634,25 @@ ui / research.sim → Monitor API（鉴权）→ runtime 意图
 | 实验结果 | 按 `owner`/`ACL`；未授权不可读他人产物路径（API 层拦截，不只靠藏按钮） |
 | 交易流水 | 仿真交易员 / 风控角色；研究只读角色默认不可见完整资金细节（可配） |
 | 设置与风控阈值 | 写操作双闸：权限 + 审计日志；无审计变更不生效（R5） |
+| 菜单 / 按钮 / 管理 API | 以 `sys_role_menus` + `sys_menus.permission` 为准；前端藏入口且服务端再鉴权 |
+
+#### 8.7.2 软删除（产品可见行为 ↔ 存储）
+
+除 `schema_migrations` 外，业务表均带 `is_deleted` + `deleted_at`（ISO-8601 UTC）。架构强制：
+
+1. **列表、登录身份、菜单展开、鉴权查询**一律 `is_deleted = 0`（含角色菜单展开）。  
+2. **连接表**（`sys_user_roles`、`sys_role_menus`）：撤销 = 软删；再次授予 = 将同行 `is_deleted` 置 0 并刷新 `granted_at`/`granted_by`，禁止为同一 `(a,b)` 再 INSERT。  
+3. **非 FK 自然键**（`username`、`sys_roles.code`、`sys_menus.code`、settings key）：软删后允许新活跃行复用同名（部分唯一索引）。  
+4. **FK 父业务键**（被他表 `REFERENCES`）：硬 UNIQUE，软删仍占键；需同键再建则先复活或改键/物理清理（见库表设计 §3.3）。  
+5. `status=disabled` 与软删正交：禁用可逆且仍占键；软删表示管理面移除。
 
 ### 8.8 分期建设
 
 | 阶段 | 存储与交互交付 |
 |---|---|
-| Phase 0–1 | `data/history` Parquet + manifests；SQLite 中 catalog/日历；`research.data` 读路径；引擎扫 Parquet |
-| Phase 2 | Runtime 流水落 SQLite；audit JSONL；Monitor 快照/WS；可选 `data/journal` |
-| Phase 3 | 实验 ACL、归档拷贝、Postgres 可选迁移、多盘冷温分离演练 |
+| Phase 0–1 | `data/history` Parquet + manifests；SQLite 中 catalog/日历 + **`sys_*` RBAC/菜单种子**；`research.data` / `research.auth` 读路径；引擎扫 Parquet |
+| Phase 2 | Runtime 流水落 SQLite；audit JSONL；Monitor 快照/WS；可选 `data/journal`；登录后按菜单树裁剪前端路由 |
+| Phase 3 | 菜单权限管理面与多用户流程；实验 ACL；归档拷贝；Postgres/MySQL 可选迁移；多盘冷温分离演练 |
 
 首期**不**依赖：分布式时序库、消息总线云服务、前端直连数据库文件。
 
@@ -833,13 +875,13 @@ flowchart LR
 |---|---|
 | 密钥 | CTP 账号等禁止进 git |
 | 网络 | Gateway 不对外；Monitor 默认本机或 mTLS |
-| 权限 | 研究用户 ≠ 发单角色；前端按 RBAC 藏按钮且服务端再鉴权 |
+| 权限 | 研究用户 ≠ 发单角色；前端按 **菜单/`permission`（`sys_role_menus`）** 藏按钮且服务端再鉴权；授权变更审计 |
 | 用户策略代码 | 沙箱 Worker；导入白名单；不进 C++/Gateway；保存与运行全审计 |
 | 供给链 | SBOM；CTP/采集库/AG Grid 等单独声明 |
 
 ### 14.3 多用户
 
-Phase 1 单用户；Phase 3 引入 `actor`、实验 ACL、发单 RBAC。非云 SaaS 多租户。
+Phase 1 默认单用户（种子 `local-owner` + 菜单授权已在 schema）；Phase 3 打开多 `actor`、菜单权限管理面、实验 ACL、发单 RBAC 流程。表模型不换。非云 SaaS 多租户。
 
 ### 14.4 许可证
 
@@ -868,7 +910,8 @@ mystabx/
 ├── docs/
 │   ├── README.md
 │   ├── product-design.md
-│   └── architecture.md
+│   ├── architecture.md
+│   └── database-design.md
 ├── research/                    # Python 包根（无 mystabx/ 包裹层）
 │   ├── auth/                    # 身份与权限（用户侧 API）
 │   ├── settings/                # 系统/用户设置（用户侧 API）
@@ -988,6 +1031,8 @@ flowchart TD
 | A10 | 无权限角色读他人 artifacts | API 拒绝；不仅前端藏入口 |
 | A11 | 用户策略尝试 `subprocess`/`socket` | Worker 拒绝或杀任务并审计 |
 | A12 | 策略回测未带 `data_snapshot_id` | 拒绝或失败（与 A9 一致） |
+| A13 | 角色未授权某 `sys_menus.permission` | 对应 API 拒绝；软删 `sys_role_menus` 后旧会话不得继续越权（须重鉴权或短 TTL） |
+| A14 | 鉴权/菜单展开查询 | 不得返回 `is_deleted=1` 的用户、角色、菜单或授权行 |
 | F1–F4 | 见 §12.6 | 前端性能与隔离 |
 
 ---
@@ -1039,3 +1084,4 @@ flowchart TD
 | v0.3.0 | 2026-12-07 | 新增 §8 数据存储与数据交互：分类、Parquet+SQLite+SHM 分层、目录、协议与权限边界；文档索引入口并入根 README |
 | v0.3.1 | 2026-12-07 | 策略编辑与受控回测：`research.strategy`、Monaco、沙箱 Worker、R13；与 Notebook 并存 |
 | v0.3.2 | 2026-12-07 | 与产品对齐：风险升为已决约束；绑定锁定 nanobind、默认 vxe-table、因子 DSL 分快慢路径、旧仓策略不兼容（仅概念映射） |
+| v0.3.3 | 2026-12-07 | 同步 D7：`sys_*` 五表、菜单权限分配流、软删鉴权强制；交叉链接数据库设计；验收 A13/A14 |
