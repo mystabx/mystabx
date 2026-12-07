@@ -3,8 +3,6 @@
 本地设计稿源文件（JPG 预览）。说明：仓库业务代码已重置，下表中的 `ui/public/brand/` 等路径为历史对应关系，仅作参考。
 
 | 源文件 | 历史 UI 路径 (`ui/public/brand/`) | 用途 |
-
-| 源文件 | UI 路径 (`ui/public/brand/`) | 用途 |
 |---|---|---|
 | `mystabx-icon-app.jpg` | `icon.png` / `icon.jpg` | App 图标、工作台角标 |
 | `mystabx-wordmark-light.jpg` | `wordmark-light.png` | 深色背景（登录左栏、深色表单、顶栏白底徽章） |
