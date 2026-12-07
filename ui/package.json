@@ -3,14 +3,15 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "mystabx Vue 3 research / monitor shell (architecture §12)",
+  "description": "mystabx Vue 3 studio / monitor shell (architecture §12)",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build",
-    "typecheck": "vue-tsc --noEmit --pretty false",
+    "build": "vue-tsc -p tsconfig.app.json --noEmit && vite build",
+    "typecheck": "vue-tsc -p tsconfig.app.json --noEmit --pretty false",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@vxe-ui/core": "4.5.15",
     "lightweight-charts": "5.3.0",
     "pinia": "4.1.0",
     "vue": "3.5.47",

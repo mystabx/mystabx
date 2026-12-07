@@ -1,9 +1,10 @@
 import { defineStore } from 'pinia'
+import { useAuthStore } from '@/stores/auth'
 
 /** Low-frequency UI auth state only — never store tick streams here. */
 export const useSessionStore = defineStore('session', {
-  state: () => ({
-    actor: 'local-dev',
-    roles: ['researcher'] as string[],
-  }),
+  getters: {
+    actor: () => useAuthStore().user?.username ?? 'anonymous',
+    roles: () => useAuthStore().user?.roleIds ?? [],
+  },
 })

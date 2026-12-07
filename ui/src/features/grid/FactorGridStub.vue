@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// vxe-table is a dependency for virtualized grids; wire columns in a later phase.
+// System admin lists use vxe-table; factor wide-grid columns land in a later phase.
 const rows = [
   { symbol: 'rb2501', factor: 'mom_20', value: 0 },
   { symbol: 'i2501', factor: 'mom_20', value: 0 },

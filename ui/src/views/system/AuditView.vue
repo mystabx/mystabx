@@ -20,6 +20,7 @@ const filtered = computed(() =>
   }),
 )
 const { page, pageSize, pageCount, total, paged, setPage, setPageSize } = usePagination(filtered, 30)
+const tableData = computed(() => paged.value)
 watch([q, resultFilter], () => setPage(1))
 
 function resultTag(r: AuditLog['result']) {
@@ -39,25 +40,41 @@ function resultTag(r: AuditLog['result']) {
     </div>
 
     <div class="card table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>时间</th><th>Actor</th><th>Action</th><th>Target</th><th>结果</th><th>trace_id</th><th>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in paged" :key="row.id">
-            <td class="mono">{{ row.time }}</td>
-            <td>{{ row.actor }}</td>
-            <td class="mono">{{ row.action }}</td>
-            <td class="mono">{{ row.target }}</td>
-            <td><span class="tag" :class="resultTag(row.result)">{{ row.result }}</span></td>
-            <td class="mono muted">{{ row.traceId }}</td>
-            <td><button class="btn btn-ghost btn-sm" type="button" @click="detail = row">详情</button></td>
-          </tr>
-        </tbody>
-      </table>
-      <div v-if="!filtered.length" class="empty">无匹配审计记录</div>
+      <vxe-table
+        class="mx-vxe"
+        :data="tableData"
+        border="inner"
+        stripe
+        height="100%"
+        :row-config="{ isHover: true, keyField: 'id' }"
+        :scroll-y="{ enabled: true, gt: 20 }"
+        show-overflow
+        empty-text="无匹配审计记录"
+      >
+        <vxe-column field="time" title="时间" min-width="150">
+          <template #default="{ row }"><span class="mono">{{ row.time }}</span></template>
+        </vxe-column>
+        <vxe-column field="actor" title="Actor" min-width="100" />
+        <vxe-column field="action" title="Action" min-width="120">
+          <template #default="{ row }"><span class="mono">{{ row.action }}</span></template>
+        </vxe-column>
+        <vxe-column field="target" title="Target" min-width="120">
+          <template #default="{ row }"><span class="mono">{{ row.target }}</span></template>
+        </vxe-column>
+        <vxe-column field="result" title="结果" width="100" align="center">
+          <template #default="{ row }">
+            <span class="tag" :class="resultTag(row.result)">{{ row.result }}</span>
+          </template>
+        </vxe-column>
+        <vxe-column field="traceId" title="trace_id" min-width="140">
+          <template #default="{ row }"><span class="mono muted">{{ row.traceId }}</span></template>
+        </vxe-column>
+        <vxe-column title="操作" width="90" fixed="right">
+          <template #default="{ row }">
+            <button class="btn btn-ghost btn-sm" type="button" @click="detail = row">详情</button>
+          </template>
+        </vxe-column>
+      </vxe-table>
     </div>
 
     <PaginationBar
@@ -84,8 +101,9 @@ function resultTag(r: AuditLog['result']) {
 </template>
 
 <style scoped>
-.page { display:flex; flex-direction:column; gap:10px; min-height:100%; }
-.table-wrap { overflow:auto; flex:1; }
+.page { display:flex; flex-direction:column; gap:10px; min-height:100%; height:100%; }
+.table-wrap { overflow:hidden; flex:1; min-height:0; display:flex; flex-direction:column; padding:0; }
+.table-wrap :deep(.mx-vxe) { flex:1; min-height:240px; }
 .detail-grid { display:grid; gap:10px; }
 .detail-grid .k { display:block; color:var(--text-3); font-size:12px; margin-bottom:4px; }
 .detail-grid p { margin:0; color:var(--text-2); line-height:1.5; }

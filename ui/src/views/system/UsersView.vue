@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useAdminStore } from '@/stores/admin'
 import type { SysUser } from '@/shared/types/admin'
 import { deleteUser, queryUsers, saveUser } from '@/shared/api/admin'
@@ -17,6 +17,7 @@ const querying = ref(false)
 const showEdit = ref(false)
 const showDel = ref(false)
 const editing = ref<SysUser | null>(null)
+const roleOpen = ref(false)
 const form = reactive<SysUser>({
   id: '', username: '', displayName: '', email: '', status: 'active', roleIds: [], mode: 'institution',
 })
@@ -28,6 +29,7 @@ const modeOptions = [
 ]
 
 const { page, pageSize, pageCount, total, paged, setPage, setPageSize } = usePagination(rows, 30)
+const tableData = computed(() => paged.value)
 
 function modeLabel(mode: string) {
   if (mode === 'solo') return '个人'
@@ -53,20 +55,33 @@ async function runQuery() {
 }
 
 onMounted(() => {
+  document.addEventListener('click', onDocClick)
   void runQuery()
 })
+onUnmounted(() => document.removeEventListener('click', onDocClick))
+
+function onDocClick(e: MouseEvent) {
+  const target = e.target as HTMLElement | null
+  if (!target?.closest('.role-dd')) roleOpen.value = false
+}
 
 function roleNames(ids: string[]) {
   return ids.map((id) => admin.roles.find((r) => r.id === id)?.name || id).join('、')
 }
+function roleSummary() {
+  if (!form.roleIds.length) return '选择角色'
+  return roleNames(form.roleIds)
+}
 function openCreate() {
   editing.value = null
   Object.assign(form, { id: '', username: '', displayName: '', email: '', status: 'active', roleIds: [], mode: 'institution' })
+  roleOpen.value = false
   showEdit.value = true
 }
 function openEdit(row: SysUser) {
   editing.value = row
   Object.assign(form, { ...row, roleIds: [...row.roleIds] })
+  roleOpen.value = false
   showEdit.value = true
 }
 function toggleRole(id: string) {
@@ -135,53 +150,64 @@ async function confirmDel() {
       <p v-if="queryError" class="query-error">{{ queryError }}</p>
 
       <div class="card table-wrap">
-        <table class="data-table users-table">
-          <thead>
-            <tr>
-              <th>用户名</th>
-              <th>显示名</th>
-              <th class="col-mode">模式</th>
-              <th>角色</th>
-              <th class="col-status">状态</th>
-              <th>最近登录</th>
-              <th class="ops">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in paged" :key="row.id">
-              <td class="mono">{{ row.username }}</td>
-              <td>{{ row.displayName }}</td>
-              <td class="col-mode">
-                <span class="tag mode-tag" :class="row.mode === 'solo' ? 'tag-accent' : 'tag-blue'">
-                  <span>{{ modeLabel(row.mode) }}</span>
-                  <small>{{ row.mode }}</small>
-                </span>
-              </td>
-              <td>{{ roleNames(row.roleIds) }}</td>
-              <td class="col-status"><span class="tag" :class="row.status==='active'?'tag-green':'tag-gray'">{{ row.status==='active'?'启用':'停用' }}</span></td>
-              <td class="muted mono">{{ row.lastLoginAt || '—' }}</td>
-              <td class="ops">
-                <button class="text-btn" type="button" @click="openEdit(row)">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                    <path d="M12 20h9" stroke-linecap="round" />
-                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3l1 1a2.1 2.1 0 0 1 0 3L10 18l-4 1 1-4 9.5-11.5Z" stroke-linejoin="round" />
-                  </svg>
-                  编辑
-                </button>
-                <button class="text-btn danger" type="button" :disabled="row.id==='u1'" @click="askDel(row)">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                    <path d="M3 6h18" stroke-linecap="round" />
-                    <path d="M8 6V4h8v2" stroke-linecap="round" />
-                    <path d="M6 6l1 14h10l1-14" stroke-linejoin="round" />
-                    <path d="M10 11v6M14 11v6" stroke-linecap="round" />
-                  </svg>
-                  删除
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <div v-if="!rows.length" class="empty">无匹配用户</div>
+        <vxe-table
+          class="mx-vxe users-vxe"
+          :data="tableData"
+          border="inner"
+          stripe
+          height="100%"
+          :row-config="{ isHover: true, keyField: 'id' }"
+          :column-config="{ resizable: true }"
+          :scroll-y="{ enabled: true, gt: 20 }"
+          show-overflow
+          empty-text="无匹配用户"
+        >
+          <vxe-column field="username" title="用户名" min-width="120">
+            <template #default="{ row }"><span class="mono">{{ row.username }}</span></template>
+          </vxe-column>
+          <vxe-column field="displayName" title="显示名" min-width="120" />
+          <vxe-column field="mode" title="模式" width="110" align="center">
+            <template #default="{ row }">
+              <span class="tag mode-tag" :class="row.mode === 'solo' ? 'tag-accent' : 'tag-blue'">
+                <span>{{ modeLabel(row.mode) }}</span>
+                <small>{{ row.mode }}</small>
+              </span>
+            </template>
+          </vxe-column>
+          <vxe-column field="roleIds" title="角色" min-width="140">
+            <template #default="{ row }">{{ roleNames(row.roleIds) }}</template>
+          </vxe-column>
+          <vxe-column field="status" title="状态" width="88" align="center">
+            <template #default="{ row }">
+              <span class="tag" :class="row.status === 'active' ? 'tag-green' : 'tag-gray'">
+                {{ row.status === 'active' ? '启用' : '停用' }}
+              </span>
+            </template>
+          </vxe-column>
+          <vxe-column field="lastLoginAt" title="最近登录" min-width="150">
+            <template #default="{ row }"><span class="muted mono">{{ row.lastLoginAt || '—' }}</span></template>
+          </vxe-column>
+          <vxe-column title="操作" width="160" fixed="right">
+            <template #default="{ row }">
+              <button class="text-btn" type="button" @click="openEdit(row)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M12 20h9" stroke-linecap="round" />
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3l1 1a2.1 2.1 0 0 1 0 3L10 18l-4 1 1-4 9.5-11.5Z" stroke-linejoin="round" />
+                </svg>
+                编辑
+              </button>
+              <button class="text-btn danger" type="button" :disabled="row.id === 'u1'" @click="askDel(row)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M3 6h18" stroke-linecap="round" />
+                  <path d="M8 6V4h8v2" stroke-linecap="round" />
+                  <path d="M6 6l1 14h10l1-14" stroke-linejoin="round" />
+                  <path d="M10 11v6M14 11v6" stroke-linecap="round" />
+                </svg>
+                删除
+              </button>
+            </template>
+          </vxe-column>
+        </vxe-table>
       </div>
     </div>
 
@@ -197,7 +223,7 @@ async function confirmDel() {
       />
     </div>
 
-    <ModalDialog v-if="showEdit" :title="editing ? '编辑用户' : '新建用户'" wide @close="showEdit=false">
+    <ModalDialog v-if="showEdit" :title="editing ? '编辑用户' : '新建用户'" wide @close="showEdit=false; roleOpen=false">
       <div class="form-grid">
         <div class="field"><label>用户名</label><input class="input" v-model="form.username" /></div>
         <div class="field"><label>显示名</label><input class="input" v-model="form.displayName" /></div>
@@ -212,17 +238,38 @@ async function confirmDel() {
           <select class="select" v-model="form.status"><option value="active">启用</option><option value="disabled">停用</option></select>
         </div>
         <div class="field full"><label>绑定角色</label>
-          <div class="checks">
-            <label v-for="r in admin.roles" :key="r.id" class="check">
-              <input type="checkbox" :checked="form.roleIds.includes(r.id)" @change="toggleRole(r.id)" />
-              <span>{{ r.name }} <span class="muted">({{ r.scope }})</span></span>
-            </label>
+          <div class="role-dd" @click.stop>
+            <button class="select role-dd-trigger" type="button" @click="roleOpen = !roleOpen">
+              <span class="role-dd-label" :class="{ placeholder: !form.roleIds.length }">{{ roleSummary() }}</span>
+            </button>
+            <div v-if="roleOpen" class="role-dd-panel" role="listbox" aria-multiselectable="true">
+              <label
+                v-for="r in admin.roles"
+                :key="r.id"
+                class="role-dd-item"
+                :class="{ on: form.roleIds.includes(r.id) }"
+              >
+                <input type="checkbox" :checked="form.roleIds.includes(r.id)" @change="toggleRole(r.id)" />
+                <span>{{ r.name }} <span class="muted">({{ r.scope }})</span></span>
+              </label>
+              <div v-if="!admin.roles.length" class="role-dd-empty">暂无角色</div>
+            </div>
           </div>
         </div>
       </div>
       <template #footer>
-        <button class="btn btn-ghost" type="button" @click="showEdit=false">取消</button>
-        <button class="btn btn-primary" type="button" @click="save">保存</button>
+        <button class="btn btn-ghost btn-icon" type="button" @click="showEdit=false; roleOpen=false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" stroke-linecap="round" />
+          </svg>
+          取消
+        </button>
+        <button class="btn btn-primary btn-icon" type="button" @click="save">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          保存
+        </button>
       </template>
     </ModalDialog>
 
@@ -316,34 +363,16 @@ async function confirmDel() {
   z-index: 5;
 }
 .table-wrap {
-  overflow: auto;
+  overflow: hidden;
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
 }
-.users-table th {
-  height: 34px;
-  padding: 0 10px;
-  background: linear-gradient(180deg, #f8fafd 0%, #f3f6fb 100%);
-  color: #6b7280;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  border-bottom: 1px solid var(--border);
-}
-.users-table td {
-  height: 36px;
-  padding: 0 10px;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-}
-.users-table tbody tr:nth-child(even) td {
-  background: color-mix(in srgb, var(--bg-3) 45%, transparent);
-}
-.users-table tbody tr:hover td {
-  background: var(--bg-hover);
-}
-.col-mode,
-.col-status {
-  text-align: center;
+.table-wrap :deep(.users-vxe) {
+  flex: 1;
+  min-height: 240px;
 }
 .mode-tag {
   gap: 4px;
@@ -355,10 +384,6 @@ async function confirmDel() {
   opacity: 0.72;
   font-weight: 400;
   text-transform: none;
-}
-.ops {
-  width: 160px;
-  white-space: nowrap;
 }
 .text-btn {
   display: inline-flex;
@@ -391,11 +416,60 @@ async function confirmDel() {
   opacity: 0.4;
   cursor: not-allowed;
 }
-.checks { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.check { display:flex; gap:8px; align-items:center; color:var(--text-2); }
-
-[data-theme='dark'] .users-table th {
-  background: linear-gradient(180deg, #101a2b 0%, #0d1626 100%);
-  color: #8d99ab;
+.role-dd {
+  position: relative;
+}
+.role-dd-trigger {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+.role-dd-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.role-dd-label.placeholder {
+  color: var(--text-4);
+}
+.role-dd-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 220px;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-2);
+  box-shadow: var(--shadow-modal);
+}
+[data-theme='light'] .role-dd-panel {
+  background: #ffffff;
+  border-color: #d8dee8;
+}
+.role-dd-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.role-dd-item:hover,
+.role-dd-item.on {
+  background: var(--bg-hover);
+  color: var(--text-1);
+}
+.role-dd-empty {
+  padding: 12px;
+  text-align: center;
+  color: var(--text-4);
+  font-size: 12px;
 }
 </style>

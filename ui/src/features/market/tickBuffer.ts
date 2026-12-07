@@ -9,8 +9,10 @@ export class TickRingBuffer {
   private readonly data: (Tick | undefined)[]
   private write = 0
   private count = 0
+  readonly capacity: number
 
-  constructor(readonly capacity: number) {
+  constructor(capacity: number) {
+    this.capacity = capacity
     this.data = new Array(capacity)
   }
 

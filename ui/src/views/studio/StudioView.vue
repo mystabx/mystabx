@@ -22,7 +22,7 @@ onMounted(async () => {
       <p class="muted">Studio API：{{ health }}</p>
     </div>
     <div class="card grid-wrap">
-      <div class="panel-title">因子宽表占位（vxe-table 后续接入）</div>
+      <div class="panel-title">因子宽表占位（系统列表已接 vxe-table；宽表列稍后接入）</div>
       <FactorGridStub />
     </div>
   </div>

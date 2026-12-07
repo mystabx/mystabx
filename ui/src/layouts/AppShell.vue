@@ -119,18 +119,20 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 <template>
   <div class="desk" :class="{ 'view-workbench': !showSidebar }">
     <header class="topbar">
-      <router-link class="brand" to="/workbench" aria-label="MYSTABX">
-        <img class="brand-wordmark" src="/brand/wordmark-on-brand.png" alt="MYSTABX" />
+      <router-link class="brand" to="/workbench" aria-label="MYSTABX" draggable="false" @dragstart.prevent>
+        <img class="brand-wordmark" src="/brand/wordmark-on-brand.png" alt="MYSTABX" draggable="false" @dragstart.prevent />
       </router-link>
 
-      <nav class="top-nav" aria-label="主导航">
+      <nav class="top-nav" aria-label="主导航" @dragstart.prevent>
         <template v-for="section in topSections" :key="section.key">
           <router-link
             :to="section.to"
+            draggable="false"
             :class="[
               { active: activeTop === section.key },
               section.home ? 'home-item' : '',
             ]"
+            @dragstart.prevent
           >
             <span class="nav-icon" v-html="ICONS[TOP_ICONS[section.key]]" />
             {{ section.label }}
@@ -185,13 +187,15 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 
     <div class="shell">
       <aside v-if="showSidebar" class="sidebar" aria-label="分区导航">
-        <div class="nav-items">
+        <div class="nav-items" @dragstart.prevent>
           <router-link
             v-for="item in sideItems"
             :key="item.to"
             :to="item.to"
             class="nav-item"
+            draggable="false"
             :class="{ active: isActive(item.to) }"
+            @dragstart.prevent
           >
             <span class="nav-icon" v-html="ICONS[item.icon]" />
             {{ item.label }}
@@ -245,6 +249,8 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
   width: var(--side-w);
   height: 100%;
   padding: 0 10px;
+  -webkit-user-drag: none;
+  user-select: none;
 }
 
 .brand-wordmark {
@@ -254,6 +260,9 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
   max-width: 176px;
   object-fit: contain;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18));
+  -webkit-user-drag: none;
+  user-select: none;
+  pointer-events: none;
 }
 
 .top-nav {
@@ -277,7 +286,9 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
   font-weight: 500;
   color: rgba(255, 255, 255, 0.9);
   white-space: nowrap;
-  transition: background 0.15s ease, color 0.15s ease;
+  -webkit-user-drag: none;
+  user-select: none;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
 .top-nav a :deep(svg) {
@@ -448,7 +459,9 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
   font-size: 14px;
   color: var(--text-2);
   overflow: hidden;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  -webkit-user-drag: none;
+  user-select: none;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .nav-item :deep(svg) {
