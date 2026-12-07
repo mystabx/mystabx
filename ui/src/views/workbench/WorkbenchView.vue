@@ -38,7 +38,7 @@ onMounted(async () => {
     <div class="wd-grid">
       <section class="wd-card">
         <h3>平台状态</h3>
-        <p>Vue 壳对齐 Stabx 参考：顶栏五分区 + 分区侧栏；MYSTABX 字标居中顶栏。</p>
+        <p>Vue 壳对齐 Stabx 参考：顶栏五分区 + 分区侧栏；MYSTABX 字标居中于左侧 Logo 槽。</p>
         <p class="muted">Studio API：{{ health }}</p>
       </section>
       <section class="wd-card">
@@ -61,14 +61,16 @@ onMounted(async () => {
 <style scoped>
 .wd {
   display: grid;
+  align-content: start;
   gap: 16px;
 }
 .wd-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  align-self: start;
   gap: 16px;
-  padding: 16px 18px;
+  padding: 14px 16px;
   border-radius: 12px;
   background: var(--accent-soft);
   border: 1px solid var(--accent-line);

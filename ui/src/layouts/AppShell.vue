@@ -117,6 +117,10 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 <template>
   <div class="desk" :class="{ 'view-workbench': !showSidebar }">
     <header class="topbar">
+      <router-link class="brand" to="/workbench" aria-label="MYSTABX">
+        <img class="brand-wordmark" src="/brand/wordmark-on-brand.png" alt="MYSTABX" />
+      </router-link>
+
       <nav class="top-nav" aria-label="主导航">
         <template v-for="section in topSections" :key="section.key">
           <router-link
@@ -132,10 +136,6 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
           <span v-if="section.home" class="divider" aria-hidden="true" />
         </template>
       </nav>
-
-      <router-link class="brand" to="/workbench" aria-label="MYSTABX">
-        <img class="brand-wordmark" src="/brand/wordmark-on-brand.png" alt="MYSTABX" />
-      </router-link>
 
       <div class="top-right">
         <button
@@ -235,11 +235,10 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
   position: sticky;
   top: 0;
   z-index: 30;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  display: flex;
   align-items: center;
   height: var(--desk-topbar-h);
-  padding: 0 16px;
+  padding: 0 16px 0 0;
   background: linear-gradient(90deg, #2e5cf6 0%, #2551e8 55%, #1f47d8 100%);
   box-shadow: 0 2px 10px rgba(20, 46, 150, 0.28);
   color: #fff;
@@ -249,10 +248,10 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
   display: flex;
   align-items: center;
   justify-content: center;
-  justify-self: center;
-  grid-column: 2;
-  padding: 0 12px;
-  z-index: 1;
+  flex-shrink: 0;
+  width: var(--side-w);
+  height: 100%;
+  padding: 0 10px;
 }
 
 .brand-wordmark {
@@ -267,12 +266,10 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 .top-nav {
   display: flex;
   align-items: center;
-  justify-self: start;
-  grid-column: 1;
   gap: 2px;
   min-width: 0;
   overflow-x: auto;
-  margin-right: 8px;
+  margin-left: 8px;
 }
 
 .top-nav a {
@@ -336,10 +333,8 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 .top-right {
   display: flex;
   align-items: center;
-  justify-self: end;
-  grid-column: 3;
   gap: 10px;
-  margin-left: 8px;
+  margin-left: auto;
 }
 
 .icon-btn {
@@ -558,13 +553,13 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 20px 24px 32px;
+  padding: 12px 16px 16px;
   background: var(--bg-1);
   color: var(--text-1);
   min-height: calc(100vh - var(--desk-topbar-h));
 }
 
-.page-head { margin-bottom: 14px; flex-shrink: 0; }
+.page-head { margin-bottom: 10px; flex-shrink: 0; }
 .page-head h1 { margin: 0; font-size: 20px; font-weight: 600; color: var(--text-1); }
 .page-head p { margin: 4px 0 0; color: var(--text-3); font-size: 12px; }
 
