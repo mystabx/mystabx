@@ -21,7 +21,19 @@ const form = reactive<SysUser>({
   id: '', username: '', displayName: '', email: '', status: 'active', roleIds: [], mode: 'institution',
 })
 
+const modeOptions = [
+  { value: '全部' as const, label: '全部' },
+  { value: 'solo' as const, label: '个人', en: 'solo' },
+  { value: 'institution' as const, label: '机构', en: 'institution' },
+]
+
 const { page, pageSize, pageCount, total, paged, setPage, setPageSize } = usePagination(rows, 30)
+
+function modeLabel(mode: string) {
+  if (mode === 'solo') return '个人'
+  if (mode === 'institution') return '机构'
+  return mode
+}
 
 async function runQuery() {
   querying.value = true
@@ -38,11 +50,6 @@ async function runQuery() {
   } finally {
     querying.value = false
   }
-}
-
-function pickMode(mode: '全部' | 'solo' | 'institution') {
-  modeFilter.value = mode
-  void runQuery()
 }
 
 onMounted(() => {
@@ -101,17 +108,26 @@ async function confirmDel() {
     <div class="page-body">
       <div class="toolbar">
         <form class="user-query" @submit.prevent="runQuery">
-          <div class="chip-row">
+          <div class="mode-scopes" role="group" aria-label="模式筛选">
             <button
-              v-for="m in (['全部','solo','institution'] as const)"
-              :key="m"
-              class="chip"
-              :class="{ active: modeFilter===m }"
+              v-for="m in modeOptions"
+              :key="m.value"
+              class="scope-btn"
+              :class="{ active: modeFilter === m.value }"
               type="button"
-              @click="pickMode(m)"
-            >{{ m }}</button>
+              @click="modeFilter = m.value"
+            >
+              <span>{{ m.label }}</span>
+              <small v-if="m.en">{{ m.en }}</small>
+            </button>
           </div>
-          <div class="search-box"><span class="icon">⌕</span><input class="input" v-model="qDraft" placeholder="搜索用户名 / 显示名" /></div>
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+            </svg>
+            <input class="input" v-model="qDraft" placeholder="搜索用户名 / 显示名" />
+          </div>
           <button class="btn btn-primary btn-sm" type="submit" :disabled="querying">查询</button>
         </form>
         <button class="btn btn-primary btn-sm" type="button" @click="openCreate">新建用户</button>
@@ -124,9 +140,9 @@ async function confirmDel() {
             <tr>
               <th>用户名</th>
               <th>显示名</th>
-              <th>模式</th>
+              <th class="col-mode">模式</th>
               <th>角色</th>
-              <th>状态</th>
+              <th class="col-status">状态</th>
               <th>最近登录</th>
               <th class="ops">操作</th>
             </tr>
@@ -135,9 +151,14 @@ async function confirmDel() {
             <tr v-for="row in paged" :key="row.id">
               <td class="mono">{{ row.username }}</td>
               <td>{{ row.displayName }}</td>
-              <td><span class="tag" :class="row.mode==='solo'?'tag-accent':'tag-blue'">{{ row.mode }}</span></td>
+              <td class="col-mode">
+                <span class="tag mode-tag" :class="row.mode === 'solo' ? 'tag-accent' : 'tag-blue'">
+                  <span>{{ modeLabel(row.mode) }}</span>
+                  <small>{{ row.mode }}</small>
+                </span>
+              </td>
               <td>{{ roleNames(row.roleIds) }}</td>
-              <td><span class="tag" :class="row.status==='active'?'tag-green':'tag-gray'">{{ row.status==='active'?'启用':'停用' }}</span></td>
+              <td class="col-status"><span class="tag" :class="row.status==='active'?'tag-green':'tag-gray'">{{ row.status==='active'?'启用':'停用' }}</span></td>
               <td class="muted mono">{{ row.lastLoginAt || '—' }}</td>
               <td class="ops">
                 <button class="text-btn" type="button" @click="openEdit(row)">
@@ -182,7 +203,10 @@ async function confirmDel() {
         <div class="field"><label>显示名</label><input class="input" v-model="form.displayName" /></div>
         <div class="field"><label>邮箱</label><input class="input" v-model="form.email" /></div>
         <div class="field"><label>模式</label>
-          <select class="select" v-model="form.mode"><option value="solo">solo</option><option value="institution">institution</option></select>
+          <select class="select" v-model="form.mode">
+            <option value="solo">个人（solo）</option>
+            <option value="institution">机构（institution）</option>
+          </select>
         </div>
         <div class="field"><label>状态</label>
           <select class="select" v-model="form.status"><option value="active">启用</option><option value="disabled">停用</option></select>
@@ -227,6 +251,55 @@ async function confirmDel() {
   flex-wrap: wrap;
   flex: 1;
 }
+.mode-scopes {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-2);
+}
+.scope-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 12px;
+  cursor: pointer;
+}
+.scope-btn small {
+  font-size: 10px;
+  opacity: 0.72;
+  font-weight: 400;
+}
+.scope-btn.active {
+  background: var(--chip-active-bg);
+  color: var(--chip-active-fg);
+  font-weight: 600;
+}
+.search-box {
+  position: relative;
+  min-width: 220px;
+}
+.search-box .input {
+  height: 30px;
+  padding-left: 30px;
+  border-radius: 8px;
+}
+.search-icon {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  color: var(--text-4);
+  pointer-events: none;
+}
 .query-error {
   margin: 0;
   color: var(--danger);
@@ -247,15 +320,41 @@ async function confirmDel() {
   flex: 1;
   min-height: 0;
 }
-.users-table th,
+.users-table th {
+  height: 34px;
+  padding: 0 10px;
+  background: linear-gradient(180deg, #f8fafd 0%, #f3f6fb 100%);
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid var(--border);
+}
 .users-table td {
-  padding: 10px 12px;
+  height: 36px;
+  padding: 0 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 .users-table tbody tr:nth-child(even) td {
-  background: color-mix(in srgb, var(--bg-3) 55%, transparent);
+  background: color-mix(in srgb, var(--bg-3) 45%, transparent);
 }
 .users-table tbody tr:hover td {
   background: var(--bg-hover);
+}
+.col-mode,
+.col-status {
+  text-align: center;
+}
+.mode-tag {
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+}
+.mode-tag small {
+  font-size: 10px;
+  opacity: 0.72;
+  font-weight: 400;
+  text-transform: none;
 }
 .ops {
   width: 160px;
@@ -265,7 +364,7 @@ async function confirmDel() {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 28px;
+  height: 26px;
   padding: 0 6px;
   margin-right: 4px;
   border: none;
@@ -294,4 +393,9 @@ async function confirmDel() {
 }
 .checks { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .check { display:flex; gap:8px; align-items:center; color:var(--text-2); }
+
+[data-theme='dark'] .users-table th {
+  background: linear-gradient(180deg, #101a2b 0%, #0d1626 100%);
+  color: #8d99ab;
+}
 </style>

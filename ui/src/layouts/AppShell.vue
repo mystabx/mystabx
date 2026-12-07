@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useThemeStore } from '@/stores/theme'
+import { nameAvatarText } from '@/shared/utils/nameAvatar'
 
 const route = useRoute()
 const router = useRouter()
@@ -93,7 +94,8 @@ const sideItems = computed(() => sectionMenus[activeTop.value] || [])
 const title = computed(() => (route.meta.title as string) || '工作台')
 const subtitle = computed(() => (route.meta.subtitle as string) || '')
 const hideHead = computed(() => route.meta.hideHead === true)
-const avatarLetter = computed(() => (auth.user?.displayName || auth.user?.username || 'U').slice(0, 1).toUpperCase())
+const avatarMark = computed(() => nameAvatarText(auth.user?.displayName || auth.user?.username || 'U'))
+const avatarWide = computed(() => avatarMark.value.length > 1)
 
 function isActive(path: string) {
   return route.path === path || route.path.startsWith(`${path}/`)
@@ -167,7 +169,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
         </button>
 
         <div class="user" @click.stop="menuOpen = !menuOpen">
-          <span class="avatar">{{ avatarLetter }}</span>
+          <span class="avatar" :class="{ wide: avatarWide }">{{ avatarMark }}</span>
           <span class="user-name">{{ auth.user?.displayName || auth.user?.username }}</span>
           <span class="user-chevron" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -278,6 +280,20 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
   transition: background 0.15s ease, color 0.15s ease;
 }
 
+.top-nav a::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 4px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.92);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
 .top-nav a :deep(svg) {
   width: 18px;
   height: 18px;
@@ -289,17 +305,17 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
   color: #fff;
 }
 
-.top-nav a.home-item {
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.top-nav a.home-item:hover {
-  background: rgba(255, 255, 255, 0.2);
+.top-nav a:hover::after {
+  opacity: 0.45;
 }
 
 .top-nav a.active {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
+}
+
+.top-nav a.active::after {
+  opacity: 0.95;
 }
 
 .top-nav .divider {
@@ -364,6 +380,12 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
   color: #fff;
   font-size: 12px;
   font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+}
+.avatar.wide {
+  font-size: 10px;
+  letter-spacing: -0.02em;
 }
 .user-name { font-size: 13px; color: #fff; }
 .user-chevron { width: 13px; height: 13px; opacity: 0.9; }
