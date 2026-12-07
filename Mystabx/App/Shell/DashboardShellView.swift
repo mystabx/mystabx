@@ -386,6 +386,8 @@ struct DashboardShellView: View {
                         MarketsBoardView(palette: palette)
                     case .equity:
                         TradeDeskView(palette: palette)
+                    case .portfolio:
+                        PortfolioBoardView(palette: palette)
                     default:
                         ScrollView {
                             placeholderModule

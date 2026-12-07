@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.1.13 |
+| 文档版本 | v0.1.14 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
 | 状态 | 本地哈希校验已落地；登录后 Fincept 双层顶栏 + Dashboard（无全局 ticker）；无栏 + 主题偏好；远程仅为 stub |
 | 配套 | [macOS 客户端](./macos-client.md) · [产品设计](./product-design.md) · [架构设计](./architecture.md) |
@@ -126,6 +126,7 @@ PY
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.1.14 | 2026-12-08 | 组合 P4（见 macos-client v0.8.8） |
 | v0.1.13 | 2026-12-08 | 股指 P3 交易台（见 macos-client v0.8.7） |
 | v0.1.12 | 2026-12-08 | 行情 P2 收口（见 macos-client v0.8.6） |
 | v0.1.11 | 2026-12-08 | 终端配色降刺眼（见 macos-client v0.8.5） |

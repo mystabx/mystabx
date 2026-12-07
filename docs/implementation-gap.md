@@ -3,7 +3,7 @@
 | 项 | 内容 |
 |---|---|
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 对照文档 | 产品 **v0.5.6** · 架构 **v0.5.7** · macOS 客户端 **v0.8.7** · 鉴权 **v0.1.13** · 数据库 **v0.5.0（schema rev5）** · 审计 v0.2.1 · CTP 异步 v0.2.1 · CLI11 v0.2.1 |
+| 对照文档 | 产品 **v0.5.7** · 架构 **v0.5.8** · macOS 客户端 **v0.8.8** · 鉴权 **v0.1.14** · 数据库 **v0.5.0（schema rev5）** · 审计 v0.2.1 · CTP 异步 v0.2.1 · CLI11 v0.2.1 |
 | 对照代码 | `/Users/x/Documents/mystabx` |
 
 仓库处于 **Phase 0.5**：Mac 客户端已整理到仓库根并可编译；登录后 Fincept 双层顶栏 + Dashboard 演示台已落地；`gateway/` mock 骨架与 CTP SDK 头文件已迁入（真交易逻辑未接）；其余 C++ 模块与 Bridge 业务未落地。
@@ -17,7 +17,7 @@
 | 仓库根 Xcode | `mystabx.xcodeproj`（scheme `mystabx`）；`xcodebuild` Debug 可过 |
 | App 目录 | `Mystabx/App` + `Mystabx/Resources`；Groups 与磁盘一致 |
 | 登录墙 | SwiftUI `LoginView` + 本地 HMAC 鉴权 |
-| 登录后主壳 | Fincept 终端壳 `DashboardShellView`（深炭/海军 + 低饱和橙选中 + 软红绿；方角热区整行均分 + 工作台 3×3 + 行情多面板 + 股指交易台演示 + Market Pulse；其余占位） |
+| 登录后主壳 | Fincept 终端壳 `DashboardShellView`（深炭/海军 + 低饱和橙选中 + 软红绿；方角热区整行均分 + 工作台/行情/股指/组合演示 + Market Pulse；其余占位） |
 | 桥接预留 | `MystabxBridge/` · `CppCore/` · `SharedOptional/` 在磁盘与工程 Groups 中；**无** target membership |
 | Gateway 骨架 | `gateway/` → 二进制 `mystabx-gateway`；mock 回调队列；SDK 头在 `gateway/third_party/ctp/include`；frameworks 本地 `lib/`（gitignore） |
 | 测试目录 | `mystabxTests/` · `mystabxUITests/` |
@@ -67,6 +67,7 @@
 | 日期 | 说明 |
 |---|---|
 | 2026-12-08 | 架构 v0.5.2：迁入 `gateway/` + CTP SDK 头文件 / mock 骨架；frameworks 本地放置 |
+| 2026-12-08 | 对照升至产品 v0.5.7 / 架构 v0.5.8 · 客户端 v0.8.8 · 鉴权 v0.1.14：P4 组合 |
 | 2026-12-08 | 对照升至产品 v0.5.6 / 架构 v0.5.7 · 客户端 v0.8.7 · 鉴权 v0.1.13：P3 股指交易台 |
 | 2026-12-08 | 对照升至产品 v0.5.5 / 架构 v0.5.6 · 客户端 v0.8.6 · 鉴权 v0.1.12：P2 行情收口 |
 | 2026-12-08 | 对照升至产品 v0.5.4 / 架构 v0.5.5 · 客户端 v0.8.5 · 鉴权 v0.1.11：终端配色降刺眼 |
