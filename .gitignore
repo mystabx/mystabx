@@ -1,64 +1,29 @@
-# C++ / CMake (sources at repo root: engine/ runtime/ gateway/ …)
-build/
-cmake-build-*/
-compile_commands.json
-out/
-*.o
-*.a
-*.so
-*.dylib
-*.dll
-*.exe
-
-# Data & secrets (local)
-data/history/
-data/ticks/
-data/ctp/**
-!data/ctp/README.md
-data/platform/*.db
-data/platform/*.db-*
-experiments/
-data/artifacts/
-*.key
-*.pem
-.env
-.env.*
-secrets/
-*.con
-deploy/config/*.local.toml
-deploy/config/hongyuan.local.toml
-
-# CTP SDK binaries (headers/docs committed; copy frameworks locally)
-gateway/third_party/ctp/lib/
-
-# Local editor / forge / commit template (keep on disk, not in repo)
-.cursor/
-.gitee/
-.gitmessage
-.zed/
-
-# Local start.sh runtime logs / pids
-.run/
-
-# Tool caches
-.cache/
-
-# Xcode (repo-root Mystabx.xcodeproj; keep apart from CMake build/)
-DerivedData/
-**/xcuserdata/
-*.xcuserstate
-*.xccheckout
-*.xcscmblueprint
-
-# IDE / OS
+# OS / IDE
 .DS_Store
 .idea/
 .vscode/
+.zed/
 *.swp
+*.xcuserstate
+**/xcuserdata/
 
-# Leftover local Python/Node caches (layers removed; ignore if reappear)
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-node_modules/
+# Local caches / build
+.cache/
+.run/
+build/
+DerivedData/
+out/
+cmake-build-*/
+compile_commands.json
+
+# Secrets / env
+.env
+.env.*
+*.key
+*.pem
+secrets/
+
+# Local editor / forge
+.cursor/
+.gitee/
+.gitmessage

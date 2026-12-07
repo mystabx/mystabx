@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="title desc">
   <title id="title">mystabx 分层架构总览</title>
-  <desc id="desc">自顶向下：Vue UI、FastAPI studio、C++ platform/gateway、SQLite/Parquet/SHM 数据平面，以及与 SimNow/CTP 的边界。</desc>
+  <desc id="desc">自顶向下：Swift 原生客户端（SwiftUI / AppKit，规划）、C++ 核心（引擎 + Gateway）、SQLite/Parquet/SHM 数据平面，以及与 CTP 的边界。</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#f6f3ec"/>
@@ -11,10 +11,6 @@
     <linearGradient id="uiFill" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#1f4d63"/>
       <stop offset="100%" stop-color="#2a6578"/>
-    </linearGradient>
-    <linearGradient id="studioFill" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#1f5c4f"/>
-      <stop offset="100%" stop-color="#2a7363"/>
     </linearGradient>
     <linearGradient id="platformFill" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#2b3a4a"/>
@@ -35,94 +31,79 @@
     </marker>
   </defs>
 
-  <rect width="960" height="720" fill="url(#bg)"/>
-  <rect x="24" y="24" width="912" height="672" rx="18" fill="#fbfaf7" stroke="#d7d2c8" stroke-width="1"/>
+  <rect width="960" height="640" fill="url(#bg)"/>
+  <rect x="24" y="24" width="912" height="592" rx="18" fill="#fbfaf7" stroke="#d7d2c8" stroke-width="1"/>
 
   <text x="56" y="68" font-family="'Source Sans 3','Segoe UI','PingFang SC','Hiragino Sans GB','Noto Sans SC',sans-serif" font-size="26" font-weight="700" fill="#1a2332">mystabx 分层架构</text>
-  <text x="56" y="96" font-family="'Source Sans 3','Segoe UI','PingFang SC','Hiragino Sans GB','Noto Sans SC',sans-serif" font-size="13.5" fill="#5b6572">UI Vue · FastAPI studio · C++ platform / gateway · Data（SQLite / Parquet / SHM）</text>
+  <text x="56" y="96" font-family="'Source Sans 3','Segoe UI','PingFang SC','Hiragino Sans GB','Noto Sans SC',sans-serif" font-size="13.5" fill="#5b6572">Swift + SwiftUI / AppKit（规划）· C++ 核心（根目录）· Data（SQLite / Parquet / SHM）· 单操作者</text>
   <line x1="56" y1="112" x2="904" y2="112" stroke="#d7d2c8" stroke-width="1"/>
 
-  <!-- Layer 1: UI -->
+  <!-- Layer 1: Native UI -->
   <g filter="url(#soft)">
     <rect x="56" y="136" width="620" height="96" rx="12" fill="#ffffff" stroke="#c9d6dc" stroke-width="1.25"/>
     <rect x="56" y="136" width="10" height="96" rx="5" fill="url(#uiFill)"/>
-    <text x="84" y="168" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" letter-spacing="0.08em" fill="#1f4d63">LAYER 01 · EXPERIENCE</text>
-    <text x="84" y="196" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="20" font-weight="700" fill="#1a2332">UI · Vue 3 + Vite</text>
-    <text x="84" y="218" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="13" fill="#5b6572">ui/ · 研究浏览 / 盯盘 / 策略编辑 · 只连 Monitor 与研究 API</text>
+    <text x="84" y="168" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" letter-spacing="0.08em" fill="#1f4d63">LAYER 01 · NATIVE CLIENT（规划）</text>
+    <text x="84" y="196" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="20" font-weight="700" fill="#1a2332">Swift · SwiftUI / AppKit</text>
+    <text x="84" y="218" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="13" fill="#5b6572">未来 app/ · 盯盘 / 下单 / 策略回测 · 同进程调用 C++</text>
   </g>
 
-  <!-- Layer 2: Studio -->
+  <!-- Layer 2: C++ -->
   <g filter="url(#soft)">
-    <rect x="56" y="262" width="620" height="96" rx="12" fill="#ffffff" stroke="#c7d8d2" stroke-width="1.25"/>
-    <rect x="56" y="262" width="10" height="96" rx="5" fill="url(#studioFill)"/>
-    <text x="84" y="294" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" letter-spacing="0.08em" fill="#1f5c4f">LAYER 02 · STUDIO</text>
-    <text x="84" y="322" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="20" font-weight="700" fill="#1a2332">Studio · FastAPI / Python</text>
-    <text x="84" y="344" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="13" fill="#5b6572">studio/ · 用户 API · Notebook · 编排 · nanobind → studio._engine</text>
+    <rect x="56" y="262" width="620" height="148" rx="12" fill="#ffffff" stroke="#c9d0d8" stroke-width="1.25"/>
+    <rect x="56" y="262" width="10" height="148" rx="5" fill="url(#platformFill)"/>
+    <text x="84" y="294" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" letter-spacing="0.08em" fill="#2b3a4a">LAYER 02 · C++ CORE</text>
+    <text x="84" y="322" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="20" font-weight="700" fill="#1a2332">engine · runtime · gateway（仓库根目录）</text>
+
+    <rect x="84" y="340" width="268" height="48" rx="8" fill="#f3f5f7" stroke="#d5dbe0" stroke-width="1"/>
+    <text x="98" y="361" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="13.5" font-weight="700" fill="#1a2332">Engine / Backtest / Runtime</text>
+    <text x="98" y="379" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="11.5" fill="#5b6572">因子 · 回测 · 策略 · Guardian · Monitor</text>
+
+    <rect x="368" y="340" width="280" height="48" rx="8" fill="#f3f5f7" stroke="#d5dbe0" stroke-width="1"/>
+    <text x="382" y="361" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="13.5" font-weight="700" fill="#1a2332">gateway · CTP 接入</text>
+    <text x="382" y="379" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="11.5" fill="#5b6572">回调零工作量 · 入队 · 与引擎分离</text>
   </g>
 
-  <!-- Layer 3: Platform -->
+  <!-- Layer 3: Data -->
   <g filter="url(#soft)">
-    <rect x="56" y="388" width="620" height="148" rx="12" fill="#ffffff" stroke="#c9d0d8" stroke-width="1.25"/>
-    <rect x="56" y="388" width="10" height="148" rx="5" fill="url(#platformFill)"/>
-    <text x="84" y="420" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" letter-spacing="0.08em" fill="#2b3a4a">LAYER 03 · PLATFORM (C++)</text>
-    <text x="84" y="448" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="20" font-weight="700" fill="#1a2332">platform/ · 计算引擎 + Gateway</text>
-
-    <rect x="84" y="466" width="268" height="48" rx="8" fill="#f3f5f7" stroke="#d5dbe0" stroke-width="1"/>
-    <text x="98" y="487" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="13.5" font-weight="700" fill="#1a2332">Engine / Backtest / Runtime</text>
-    <text x="98" y="505" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="11.5" fill="#5b6572">因子 · 回测 · 策略 · Guardian · Monitor</text>
-
-    <rect x="368" y="466" width="280" height="48" rx="8" fill="#f3f5f7" stroke="#d5dbe0" stroke-width="1"/>
-    <text x="382" y="487" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="13.5" font-weight="700" fill="#1a2332">gateway · CTP 接入</text>
-    <text x="382" y="505" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="11.5" fill="#5b6572">回调零工作量 · 入队 · 与引擎模块分离</text>
+    <rect x="56" y="440" width="620" height="96" rx="12" fill="#ffffff" stroke="#ddd3c5" stroke-width="1.25"/>
+    <rect x="56" y="440" width="10" height="96" rx="5" fill="url(#dataFill)"/>
+    <text x="84" y="472" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" letter-spacing="0.08em" fill="#5a4a36">LAYER 03 · DATA</text>
+    <text x="84" y="500" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="20" font-weight="700" fill="#1a2332">Data · SQLite / Parquet / SHM</text>
+    <text x="84" y="522" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="13" fill="#5b6572">data/ · platform.db rev5 · 历史 Parquet · 热行情共享内存</text>
   </g>
 
-  <!-- Layer 4: Data -->
-  <g filter="url(#soft)">
-    <rect x="56" y="566" width="620" height="96" rx="12" fill="#ffffff" stroke="#ddd3c5" stroke-width="1.25"/>
-    <rect x="56" y="566" width="10" height="96" rx="5" fill="url(#dataFill)"/>
-    <text x="84" y="598" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" letter-spacing="0.08em" fill="#5a4a36">LAYER 04 · DATA</text>
-    <text x="84" y="626" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="20" font-weight="700" fill="#1a2332">Data · SQLite / Parquet / SHM</text>
-    <text x="84" y="648" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="13" fill="#5b6572">data/ · platform.db 权威态 · 历史 Parquet · 热行情共享内存</text>
-  </g>
-
-  <!-- vertical flow -->
   <g stroke="#4a5563" stroke-width="1.6" fill="none" marker-end="url(#arrow)">
     <path d="M 366 232 L 366 262"/>
-    <path d="M 366 358 L 366 388"/>
-    <path d="M 366 536 L 366 566"/>
+    <path d="M 366 410 L 366 440"/>
   </g>
-  <text x="378" y="252" font-family="'Source Sans 3','Segoe UI',sans-serif" font-size="11" fill="#6b7280">HTTP / WS</text>
-  <text x="378" y="378" font-family="'Source Sans 3','Segoe UI',sans-serif" font-size="11" fill="#6b7280">nanobind / API</text>
-  <text x="378" y="556" font-family="'Source Sans 3','Segoe UI',sans-serif" font-size="11" fill="#6b7280">读写权威与快照</text>
+  <text x="378" y="252" font-family="'Source Sans 3','Segoe UI',sans-serif" font-size="11" fill="#6b7280">同进程 API / Monitor</text>
+  <text x="378" y="430" font-family="'Source Sans 3','Segoe UI',sans-serif" font-size="11" fill="#6b7280">读写权威与快照</text>
 
-  <!-- external panel -->
   <g filter="url(#soft)">
-    <rect x="704" y="136" width="200" height="204" rx="12" fill="#ffffff" stroke="#d7d2c8" stroke-width="1.25"/>
+    <rect x="704" y="136" width="200" height="168" rx="12" fill="#ffffff" stroke="#d7d2c8" stroke-width="1.25"/>
     <text x="724" y="168" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" letter-spacing="0.06em" fill="#6b7280">EXTERNAL</text>
-    <text x="724" y="196" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="16" font-weight="700" fill="#1a2332">SimNow / CTP</text>
+    <text x="724" y="196" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="16" font-weight="700" fill="#1a2332">宏源 / CTP</text>
     <text x="724" y="224" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" fill="#5b6572">仅 Gateway 会话对接</text>
-    <text x="724" y="244" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" fill="#5b6572">UI / studio 不直连柜台</text>
-    <rect x="724" y="268" width="160" height="48" rx="8" fill="#f3f5f7" stroke="#d5dbe0"/>
-    <text x="738" y="288" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" fill="#2b3a4a">历史数据源</text>
-    <text x="738" y="306" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="11.5" fill="#5b6572">→ Parquet 落盘</text>
+    <text x="724" y="244" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" fill="#5b6572">UI 不直连柜台</text>
+    <rect x="724" y="268" width="160" height="20" rx="6" fill="#f3f5f7" stroke="#d5dbe0"/>
+    <text x="738" y="282" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="11" font-weight="600" fill="#2b3a4a">历史源 → Parquet</text>
   </g>
 
-  <!-- hot path panel -->
   <g filter="url(#soft)">
-    <rect x="704" y="368" width="200" height="168" rx="12" fill="#ffffff" stroke="#d7d2c8" stroke-width="1.25"/>
-    <text x="724" y="400" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" letter-spacing="0.06em" fill="#6b7280">HOT PATH</text>
-    <text x="724" y="428" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="15" font-weight="700" fill="#1a2332">IPC 约定</text>
-    <text x="724" y="456" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12.5" fill="#374151">行情：SHM + FlatBuffers</text>
-    <text x="724" y="478" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12.5" fill="#374151">下单 / 控制：UDS + FB</text>
-    <text x="724" y="500" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12.5" fill="#374151">权威存储：platform.db</text>
-    <text x="724" y="522" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" fill="#6b7280">Python/UI 不在交易依赖链</text>
+    <rect x="704" y="328" width="200" height="208" rx="12" fill="#ffffff" stroke="#d7d2c8" stroke-width="1.25"/>
+    <text x="724" y="360" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" letter-spacing="0.06em" fill="#6b7280">HOT PATH</text>
+    <text x="724" y="388" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="15" font-weight="700" fill="#1a2332">IPC 约定</text>
+    <text x="724" y="416" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12.5" fill="#374151">行情：SHM + FlatBuffers</text>
+    <text x="724" y="438" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12.5" fill="#374151">下单 / 控制：UDS + FB</text>
+    <text x="724" y="460" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12.5" fill="#374151">权威存储：platform.db</text>
+    <text x="724" y="490" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" fill="#6b7280">无 Python / Vue 依赖链</text>
+    <text x="724" y="512" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" fill="#6b7280">无多用户 ACL</text>
   </g>
 
-  <!-- CTP connector: EXTERNAL SimNow/CTP → gateway (arrow into gateway) -->
   <g stroke="#6b7280" stroke-width="1.4" fill="none" stroke-dasharray="4 3" marker-end="url(#arrowLight)">
-    <path d="M 704 220 L 690 220 Q 682 220 682 228 L 682 482 Q 682 490 674 490 L 648 490"/>
+    <path d="M 704 210 L 690 210 Q 682 210 682 218 L 682 360 Q 682 368 674 368 L 648 368"/>
   </g>
-  <text x="660" y="355" font-family="'Source Sans 3','Segoe UI',sans-serif" font-size="10.5" fill="#6b7280">CTP</text>
+  <text x="660" y="300" font-family="'Source Sans 3','Segoe UI',sans-serif" font-size="10.5" fill="#6b7280">CTP</text>
 
-  <text x="56" y="686" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="11.5" fill="#7a8490">详设见 docs/architecture.md · 功能变更须同步更新 docs/（及 README 索引/版本）</text>
+  <text x="56" y="580" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="11.5" fill="#7a8490">详设见 docs/architecture.md · v0.4.1 · 功能变更须同步更新 docs/</text>
 </svg>

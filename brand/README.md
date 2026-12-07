@@ -1,6 +1,8 @@
 # mystabx brand
 
-本地设计稿源文件（JPG 预览）与 UI 运行时资源对应关系：
+本地设计稿源文件（JPG 预览）。说明：仓库业务代码已重置，下表中的 `ui/public/brand/` 等路径为历史对应关系，仅作参考。
+
+| 源文件 | 历史 UI 路径 (`ui/public/brand/`) | 用途 |
 
 | 源文件 | UI 路径 (`ui/public/brand/`) | 用途 |
 |---|---|---|
