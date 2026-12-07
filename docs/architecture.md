@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.4.9 |
-| 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 设计稿；「必须 / 禁止」为可验收约束；登录已接入；登录后 Fincept 式工作台首页（演示数据）；远程 stub 预留 |
+| 文档版本 | v0.5.0 |
+| 日期 | 2026-12-08（Asia/Shanghai） |
+| 状态 | 设计稿；「必须 / 禁止」为可验收约束；登录已接入；登录后 Fincept 双层顶栏 + Dashboard（演示数据）；远程 stub 预留 |
 | 配套文档 | [产品设计](./product-design.md) · [macOS 客户端](./macos-client.md) · [客户端鉴权](./auth-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
 
 > 本文描述目标架构与工程约定；Mac 壳实现见 [macos-client.md](./macos-client.md) 与仓库根 `mystabx.xcodeproj`。  
@@ -288,7 +288,7 @@ docs/ brand/        # 不进编译 target
 
 ### 12.2 主壳导航（体验层）
 
-登录成功后进入 `ContentView` → `DashboardShellView`（Fincept 式工作台：顶栏模块、ticker、Dashboard 网格、Market Pulse 右栏、底栏；演示数据）。无标题栏与红绿灯仍由 `LoginWindowChrome` 保持。源码见 `Mystabx/App/Shell/`；细节 [macos-client.md §6](./macos-client.md)，能力映射 [product-design.md](./product-design.md) §5.3。
+登录成功后进入 `ContentView` → `DashboardShellView`（Fincept 双层顶栏：工具栏 + DASHBOARD…PROFILE 模块导航；DASHBOARD 含 ticker / 网格 / Market Pulse；其余模块占位；演示数据）。无标题栏与红绿灯仍由 `LoginWindowChrome` 保持。源码见 `Mystabx/App/Shell/`；细节 [macos-client.md §6](./macos-client.md)，能力映射 [product-design.md](./product-design.md) §5.3。
 
 **禁止进未来主壳菜单：** 用户 / 角色 / 菜单 ACL / 租户管理（与 R 铁律及「本机单操作者」一致）。
 
@@ -347,6 +347,7 @@ xcodebuild -scheme mystabx -configuration Debug -derivedDataPath DerivedData bui
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.5.0 | 2026-12-08 | §12.2 登录后 Fincept 双层顶栏（工具栏 + 模块导航） |
 | v0.4.9 | 2026-12-07 | §12.2 登录后 Fincept 式工作台首页（演示数据） |
 | v0.4.8 | 2026-12-07 | §12.2 登录后空白画布；暂停 Fincept / 侧栏壳 |
 | v0.4.7 | 2026-12-07 | （草案）顶栏 Fincept + 工作台壳；未作为当前实现基线 |

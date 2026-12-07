@@ -7,16 +7,34 @@
 
 import Foundation
 
+/// Fincept-style main tab bar labels (screenshot order).
 enum DashboardModule: String, CaseIterable, Identifiable {
-    case workbench = "工作台"
-    case quotes = "行情"
-    case trade = "交易"
-    case strategy = "策略"
-    case research = "研究"
-    case risk = "风控"
-    case system = "系统"
+    case dashboard = "DASHBOARD"
+    case markets = "MARKETS"
+    case crypto = "CRYPTO"
+    case equity = "EQUITY"
+    case portfolio = "PORTFOLIO"
+    case news = "NEWS"
+    case aiChat = "AI CHAT"
+    case backtest = "BACKTEST"
+    case algo = "ALGO"
+    case nodes = "NODES"
+    case code = "CODE"
+    case quantLab = "QUANT LAB"
+    case quantlib = "QUANTLIB"
+    case settings = "SETTINGS"
+    case profile = "PROFILE"
 
     var id: String { rawValue }
+
+    var placeholderTitle: String {
+        switch self {
+        case .dashboard: return "Dashboard"
+        case .aiChat: return "AI Chat"
+        case .quantLab: return "Quant Lab"
+        default: return rawValue.capitalized
+        }
+    }
 }
 
 struct QuoteTick: Identifiable, Hashable {

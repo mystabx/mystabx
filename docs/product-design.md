@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.4.9 |
-| 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 设计稿；登录墙已接入；登录后为 **Fincept 式工作台首页**（演示数据）；真实行情/下单与 AppKit/C++ 桥待演进 |
+| 文档版本 | v0.5.0 |
+| 日期 | 2026-12-08（Asia/Shanghai） |
+| 状态 | 设计稿；登录墙已接入；登录后为 **Fincept 双层顶栏 + Dashboard 演示台**；真实行情/下单与 AppKit/C++ 桥待演进 |
 | 配套文档 | [架构设计](./architecture.md) · [macOS 客户端](./macos-client.md) · [客户端鉴权](./auth-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
 | 许可证语境 | MIT No Attribution（根目录 `LICENSE`） |
 
@@ -98,17 +98,17 @@
 
 ### 5.3 原 Vue / Studio 能力 → 原生视图映射
 
-登录后主壳为 **Fincept 式工作台首页**（见 [macos-client.md §6](./macos-client.md)）：顶栏模块、ticker、Dashboard 网格、Market Pulse 右栏、底栏；演示数据，未接 CTP。下表为能力映射。
+登录后主壳为 **Fincept 双层顶栏**（见 [macos-client.md §6](./macos-client.md)）：工具栏 + DASHBOARD…PROFILE 模块导航；DASHBOARD 含 ticker / 网格 / Market Pulse；其余模块占位；演示数据，未接 CTP。下表为能力映射。
 
 | 原能力（已移除） | 原生规划 | 现状 |
 |---|---|---|
 | 登录页 | **已接入**（SwiftUI，对照历史 Vue 气质；本地鉴权） | 已接入 |
 | 用户 / 角色 / 菜单 / 权限管理页 | **取消**（无机构 RBAC 界面） | 不实现 |
-| （本机总览） | 工作台 / Dashboard | **已接入**（Fincept 布局 + 演示数据） |
-| 行情 / 自选 / 仿真交易台 | 行情看板、下单与持仓 | 顶栏模块占位 |
-| 策略工作台 / 回测页 | 策略列表、编辑器、回测结果 | 顶栏模块占位 |
-| Studio 研究浏览 | 研究 / 实验 | 顶栏模块占位 |
-| 系统设置 / 风控参数 | 本地偏好与风控（写路径须审计 + Guardian） | 顶栏模块占位 |
+| （本机总览） | DASHBOARD | **已接入**（双层顶栏 + 演示数据） |
+| 行情 / 自选 / 仿真交易台 | MARKETS / EQUITY 等 | 模块导航占位 |
+| 策略工作台 / 回测页 | BACKTEST / ALGO / QUANT LAB | 模块导航占位 |
+| Studio 研究浏览 | NODES / CODE / NEWS 等 | 模块导航占位 |
+| 系统设置 / 风控参数 | SETTINGS / PROFILE | 模块导航占位 |
 | 审计列表 | 操作 / 风险事件浏览器 | 未做 |
 
 ### 5.4 明确延期
@@ -139,7 +139,7 @@
 | 阶段 | 目标 |
 |---|---|
 | Phase 0 | C++ 根目录骨架、文档与 schema rev5、无 Python/Vue |
-| Phase 0.5（当前） | 仓库根 SwiftUI 壳：登录 + Fincept 式工作台首页（演示数据）；Bridge/C++ 待重建 |
+| Phase 0.5（当前） | 仓库根 SwiftUI 壳：登录 + Fincept 双层顶栏 / Dashboard（演示数据）；Bridge/C++ 待重建 |
 | Phase 1 | Gateway 有界队列 + Runtime 单写者消费；Monitor 本机 API；CLI11 读配置 |
 | Phase 2 | 宏源 / 仿真真实行情与下单回报；Guardian 配置版本；审计异步写 |
 | Phase 3 | AppKit 盯盘 + 下单台最小闭环（同进程链 Runtime） |
@@ -164,6 +164,7 @@
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.5.0 | 2026-12-08 | 登录后顶栏改为 Fincept 双层（工具栏 + 模块导航；见 macos-client.md v0.8.0） |
 | v0.4.9 | 2026-12-07 | 登录后落地 Fincept 式工作台首页（演示数据；见 macos-client.md v0.7.0） |
 | v0.4.8 | 2026-12-07 | 登录后改回空白画布；暂停 Fincept 顶栏 / 侧栏壳（见 macos-client.md v0.6.0） |
 | v0.4.7 | 2026-12-07 | （草案）顶栏 Fincept 映射；未作为当前实现基线 |

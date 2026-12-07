@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.7.1 |
-| 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 登录/主页均无栏；Fincept 式工作台；Assets：全出血 AppIcon + AccentColor + Wordmark 深浅切换；本地鉴权；Bridge/C++ 仅预留 |
+| 文档版本 | v0.8.0 |
+| 日期 | 2026-12-08（Asia/Shanghai） |
+| 状态 | 登录/主页均无栏；Fincept 双层顶栏 + Dashboard 演示台；Assets：全出血 AppIcon + AccentColor + Wordmark；本地鉴权；Bridge/C++ 仅预留 |
 | 配套 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [客户端鉴权](./auth-client.md) · [仓库说明](../README.md) |
 
 ---
@@ -25,7 +25,7 @@ mystabx/                         # 仓库根
 ├── mystabx.xcodeproj/           # 在此打开（Xcode 27+ JSON project.xcproj）
 ├── Mystabx/                     # App target 源码（folder reference）
 │   ├── App/                     # Swift 入口、Auth、Shell、Login / Root 视图
-│   │   └── Shell/               # 登录后 Fincept 式 Dashboard 壳（演示数据）
+│   │   └── Shell/               # 登录后双层顶栏 + Dashboard 壳（演示数据）
 │   └── Resources/               # Assets.xcassets（AppIcon、Wordmark）、xcdatamodeld
 ├── MystabxBridge/               # ObjC++ 薄桥预留（无 target membership）
 ├── CppCore/                     # C ABI / C++ 接入预留（无 target membership）
@@ -89,24 +89,25 @@ Swift
 - UI 气质对照历史 Vue：`ui/src/views/auth/LoginView.vue` @ `2f2506c`。
 - **无标题栏**：登录与登录后主页一致——`WindowGroup.windowStyle(.hiddenTitleBar)` + `LoginWindowChrome`（`titlebarAppearsTransparent` / `fullSizeContentView` / 隐藏 title）；红绿灯可点，窗口可拖拽。
 - **透明字标**：Assets `WordmarkLight` / `WordmarkDark` 用 `brand/mystabx-wordmark-*.png`（透明底）；登录表单大标同源；登录后顶栏亦用字标。
-- **主题切换**：登录页右上角与主壳顶栏均可切换；`AppThemeController` 偏好键 `mystabx_theme`（默认 `dark`）。
+- **主题切换**：登录页右上角可切换；主壳 `View` 菜单亦可切换；`AppThemeController` 偏好键 `mystabx_theme`（默认 `dark`）。
 
 ---
 
-## 6. 登录后主壳（Fincept 式工作台）
+## 6. 登录后主壳（Fincept 双层顶栏）
 
-对照 Fincept Terminal Dashboard 结构，品牌为 **mystabx**；文案可映射期货语境，布局跟终端截图：
+对照 Fincept Terminal 顶栏截图重做；品牌 **mystabx**；截图橙强调映射 `AccentColor`（选中态 / ENTERPRISE 实心钮 / CHAT 描边）：
 
 | 区域 | 内容 |
 |---|---|
-| 顶栏 | 模块切换（工作台 / 行情 / 交易 / 策略 / 研究 / 风控 / 系统）+ LIVE / UTC 钟 / 用户 / 主题 / 退出 |
-| 全局 ticker | 滚动报价条（股指与商品主力演示合约） |
-| 工作区标签 | Dashboard / 默认台 / 夜盘盯盘 |
-| 主网格 | 指数表、板块热力、Risk On/Off、涨跌榜、新闻、经济日历、FX/商品、Desk Note |
-| 右侧栏 | Market Pulse、Breadth、涨跌、Global Snapshot、Market Hours |
-| 底栏 | ONLINE / DEMO FEED / lat / READY |
+| 工具栏（第 1 层） | File / Navigate / View / Help · 搜索 ⌘K · 品牌 mystabx TERMINAL · LIVE · 拖拽提示 · UTC 时间 · ENTERPRISE · CHAT · LOGOUT；左侧留空避让无栏红绿灯 |
+| 模块导航（第 2 层） | DASHBOARD · MARKETS · CRYPTO · EQUITY · PORTFOLIO · NEWS · AI CHAT · BACKTEST · ALGO · NODES · CODE · QUANT LAB · QUANTLIB · SETTINGS · PROFILE；选中态填充 Accent；切换内容区 |
+| 全局 ticker | 仅 DASHBOARD：滚动报价条（股指与商品主力演示合约） |
+| 工作区标签 | 仅 DASHBOARD：Dashboard / 默认台 / 夜盘盯盘 |
+| 主网格 | DASHBOARD：指数表、板块热力、Risk On/Off、涨跌榜、新闻、经济日历、FX/商品、Desk Note |
+| 右侧栏 | 仅 DASHBOARD：Market Pulse 等 |
+| 底栏 | ONLINE / DEMO FEED / 当前 tab / lat / READY |
 
-源码：`Mystabx/App/Shell/`（`DashboardShellView`、`DashboardWidgets`、`DashboardDemoData`、`TerminalPalette`）。当前为**演示数据**，未接 CTP。非「工作台」模块仅占位提示。
+源码：`Mystabx/App/Shell/`（`DashboardShellView`、`DashboardWidgets`、`DashboardDemoData`、`TerminalPalette`）。当前为**演示数据**，未接 CTP。非 DASHBOARD 模块为占位页。
 
 产品能力映射仍见 [product-design.md](./product-design.md) §5.3。
 
@@ -126,6 +127,7 @@ Swift
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.8.0 | 2026-12-08 | 登录后顶栏按 Fincept 截图改为双层（工具栏 + DASHBOARD…PROFILE 模块导航）；橙强调→Accent |
 | v0.7.1 | 2026-12-07 | AppIcon 全出血重导出（去圆角白框）；AccentColor 写入并贯穿终端强调色 |
 | v0.7.0 | 2026-12-07 | 登录后落地 Fincept 式工作台首页（演示数据）；恢复 `App/Shell/` |
 | v0.6.0 | 2026-12-07 | 登录后清空为空白画布；移除 Shell；暂停 Fincept 顶栏改造 |

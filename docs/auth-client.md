@@ -2,16 +2,16 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.1.6 |
-| 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 本地哈希校验已落地；登录后 Fincept 式工作台；无栏 + 主题偏好；远程仅为 stub |
+| 文档版本 | v0.1.7 |
+| 日期 | 2026-12-08（Asia/Shanghai） |
+| 状态 | 本地哈希校验已落地；登录后 Fincept 双层顶栏 + Dashboard；无栏 + 主题偏好；远程仅为 stub |
 | 配套 | [macOS 客户端](./macos-client.md) · [产品设计](./product-design.md) · [架构设计](./architecture.md) |
 
 ---
 
 ## 1. 目标
 
-1. 冷启动先进入登录页；校验成功进入 Fincept 式工作台主壳（演示数据；可退出回登录）。  
+1. 冷启动先进入登录页；校验成功进入 Fincept 双层顶栏主壳（演示数据；LOGOUT 回登录）。  
 2. **本地**用户信息校验：种子用户 + 可选 Application Support 覆盖文件。  
 3. **口令不明文落盘**：本地存 HMAC-SHA256 十六进制哈希。  
 4. 预留远程协议层（`AuthService` / `RemoteAuthClientStub`），传输与存储须加密（TLS + 哈希/KDF）。
@@ -117,7 +117,7 @@ PY
 | `Mystabx/App/Views/LoginView.swift` | 登录 UI |
 | `Mystabx/App/Views/RootView.swift` | 登录 ↔ 工作台主壳切换 |
 | `Mystabx/App/ContentView.swift` | 登录后宿主 → `DashboardShellView` |
-| `Mystabx/App/Shell/` | Fincept 式 Dashboard（演示数据） |
+| `Mystabx/App/Shell/` | Fincept 双层顶栏 + Dashboard（演示数据） |
 | `mystabxTests/AuthLocalTests.swift` | 哈希与本地登录单测 |
 
 ---
@@ -126,6 +126,7 @@ PY
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.1.7 | 2026-12-08 | 登录后双层顶栏（LOGOUT / ⌘K / 模块导航）；Accent 映射截图橙强调 |
 | v0.1.6 | 2026-12-07 | 登录成功进入 Fincept 式工作台；恢复 Shell；顶栏可退出 |
 | v0.1.5 | 2026-12-07 | 登录成功进入空白画布；移除 Shell；暂停 Fincept 顶栏改造 |
 | v0.1.4 | 2026-12-07 | （草案）登录成功进入顶栏模块壳；已撤回 |

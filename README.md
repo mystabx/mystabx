@@ -18,7 +18,7 @@ xcodebuild -scheme mystabx -configuration Debug -derivedDataPath DerivedData bui
 | 路径 | 说明 |
 |---|---|
 | [`mystabx.xcodeproj/`](./mystabx.xcodeproj/) | Xcode 工程（scheme `mystabx`） |
-| [`Mystabx/`](./Mystabx/) | App 源码：`App/`（Auth、Shell Fincept 工作台、Login）+ `Resources/` |
+| [`Mystabx/`](./Mystabx/) | App 源码：`App/`（Auth、Shell 双层顶栏 / Dashboard、Login）+ `Resources/` |
 | [`docs/auth-client.md`](./docs/auth-client.md) | 本地登录 / 远程鉴权预留 |
 | [`MystabxBridge/`](./MystabxBridge/) · [`CppCore/`](./CppCore/) | C++/ObjC++ 桥接预留（未编入 target） |
 | [`SharedOptional/`](./SharedOptional/) | UIKit/Catalyst 预留（非 iOS 工程） |
