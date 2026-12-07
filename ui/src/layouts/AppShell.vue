@@ -107,9 +107,10 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 <template>
   <div class="desk" :class="{ 'view-workbench': !showSidebar }">
     <header class="topbar">
-      <router-link class="brand" to="/workbench">
-        <img class="brand-logo" src="/brand/icon.png" alt="mystabx" />
-        <span class="brand-text">mystabx</span>
+      <router-link class="brand" to="/workbench" aria-label="mystabx">
+        <span class="brand-mark">
+          <img class="brand-wordmark" src="/brand/wordmark-light.png" alt="mystabx" />
+        </span>
       </router-link>
 
       <nav class="top-nav" aria-label="主导航">
@@ -253,24 +254,29 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
   width: 220px;
   padding: 0 10px;
   flex-shrink: 0;
   color: #fff;
 }
 
-.brand-logo {
-  display: block;
-  height: 28px;
-  width: auto;
-  filter: brightness(0) invert(1);
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06);
 }
 
-.brand-text {
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+.brand-wordmark {
+  display: block;
+  height: 22px;
+  width: auto;
+  max-width: 168px;
+  object-fit: contain;
 }
 
 .top-nav {
@@ -599,8 +605,12 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
     width: auto;
     padding-left: 12px;
   }
-  .brand-text {
-    display: none;
+  .brand-mark {
+    padding: 4px 8px;
+  }
+  .brand-wordmark {
+    height: 18px;
+    max-width: 120px;
   }
   .user-name {
     display: none;

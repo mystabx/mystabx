@@ -15,9 +15,10 @@ const password = ref('')
 const showPassword = ref(false)
 const loading = ref(false)
 
-const brandWordmark = '/brand/wordmark-light.svg'
+/** Designed wordmarks (transparent PNG). light→dark surfaces, dark→light surfaces. */
+const brandWordmark = '/brand/wordmark-light.png'
 const formWordmark = computed(() =>
-  theme.theme === 'dark' ? '/brand/wordmark-light.svg' : '/brand/wordmark-form.svg',
+  theme.theme === 'dark' ? '/brand/wordmark-light.png' : '/brand/wordmark-dark.png',
 )
 
 async function onSubmit() {

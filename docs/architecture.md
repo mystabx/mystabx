@@ -861,7 +861,7 @@ ui/
       strategy/    # Monaco 编辑器、版本列表、回测表单与报告
     shared/api/    # Monitor / Studio API 类型
     shared/auth/
-  public/brand/    # wordmark / icon
+  public/brand/    # 设计稿 wordmark/icon（PNG 透明底；登录/顶栏/工作台用 <img>，浅底用 wordmark-dark、深底用 wordmark-light）
 ```
 
 壳布局约定：登录页独立全屏；登录后默认 `/workbench`。顶栏承载一级分区（工作台 / 交易 / 策略 / 系统），侧栏承载分区内二级入口；工作台分区不展示侧栏。

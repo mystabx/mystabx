@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { fetchStudioHealth } from '@/shared/api/studio'
+import { useThemeStore } from '@/stores/theme'
 
+const theme = useThemeStore()
 const health = ref<string>('checking…')
+const brandWordmark = computed(() =>
+  theme.theme === 'dark' ? '/brand/wordmark-light.png' : '/brand/wordmark-dark.png',
+)
 
 onMounted(async () => {
   try {
@@ -18,14 +23,10 @@ onMounted(async () => {
   <div class="wd">
     <header class="wd-top">
       <div class="wd-brand">
-        <span class="wd-brand-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M4 19V9M10 19V5M16 19v-7M22 19H2" stroke-linecap="round" />
-          </svg>
-        </span>
+        <img class="wd-brand-icon" src="/brand/icon.png" alt="" />
         <div class="wd-brand-copy">
-          <strong>mystabx 量化交易台</strong>
-          <span>Futures Desk</span>
+          <img class="wd-brand-wordmark" :src="brandWordmark" alt="mystabx" />
+          <span>量化交易台 · Futures Desk</span>
         </div>
       </div>
       <div class="wd-env">
@@ -77,25 +78,24 @@ onMounted(async () => {
   gap: 12px;
 }
 .wd-brand-icon {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  color: #2e5cf6;
+  object-fit: contain;
   background: #fff;
   border: 1px solid rgba(46, 92, 246, 0.16);
-}
-.wd-brand-icon svg {
-  width: 20px;
-  height: 20px;
 }
 .wd-brand-copy {
   display: grid;
   gap: 2px;
 }
-.wd-brand-copy strong {
-  font-size: 16px;
+.wd-brand-wordmark {
+  display: block;
+  height: 22px;
+  width: auto;
+  max-width: 180px;
+  object-fit: contain;
 }
 .wd-brand-copy span,
 .wd-env-label,
@@ -168,7 +168,10 @@ onMounted(async () => {
   background: linear-gradient(135deg, rgba(46, 92, 246, 0.18), rgba(20, 184, 166, 0.08));
   border-color: rgba(96, 165, 250, 0.2);
 }
-:global([data-theme='dark']) .wd-brand-icon,
+:global([data-theme='dark']) .wd-brand-icon {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.2);
+}
 :global([data-theme='dark']) .wd-env-pill,
 :global([data-theme='dark']) .wd-card {
   background: #111827;
