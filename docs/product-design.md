@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.4.3 |
+| 文档版本 | v0.4.4 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 设计稿；仓库根 AppKit 壳已可编译 |
+| 状态 | 设计稿；仓库根 `mystabx.xcodeproj` 模板壳可编译；AppKit/C++ 桥待演进 |
 | 配套文档 | [架构设计](./architecture.md) · [macOS 客户端](./macos-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
 | 许可证语境 | MIT No Attribution（根目录 `LICENSE`） |
 
@@ -80,18 +80,18 @@
 
 ### 5.1 目标形态与语言规则
 
-- 目录：仓库根 `Mystabx.xcodeproj` / `Mystabx/` / `MystabxBridge/` / `CppCore/`；**AppKit 壳已可编译**，业务 UI 分期补齐。  
-- **客户端优先用 Swift + AppKit**；`SharedOptional/` 仅预留 UIKit/Catalyst，不做 iOS 工程。  
+- 目录：仓库根 `mystabx.xcodeproj` / `Mystabx/{App,Resources}` / `MystabxBridge/` / `CppCore/` / `SharedOptional/`；**模板壳可编译**，业务 UI 与 AppKit 迁移分期补齐。  
+- **客户端优先用 Swift + AppKit**（当前壳暂为 SwiftUI + Core Data 模板）；`SharedOptional/` 仅预留 UIKit/Catalyst，不做 iOS 工程。  
 - **C / C++ / Objective-C 不是默认的客户端语言。** 只在薄桥接 C++、Metal、系统 / SDK 夹层**局部**使用。不要把 UI 层写成「先用 Objective-C++ 写 AppKit」。  
-- 仓库根目录的 **C++ 核心仍是计算与交易引擎**；不把引擎改写成 Swift。  
+- **C++ 核心仍是计算与交易引擎**（待重建）；不把引擎改写成 Swift。Bridge/CppCore 已预留、未编入 target。  
 - 图表远期可用 **Metal** / Core Graphics；热路径不经 WebView 冒充原生。  
-- 品牌资源继续使用根目录 `brand/`。
+- 品牌资源继续使用根目录 `brand/`（不进编译 target）。
 
 ### 5.2 与 C++ 的连接方式
 
 | 方式 | 说明 | 推荐 |
 |---|---|---|
-| **同进程链接** | App → ObjC++ Bridge → C ABI → 现有 C++ 源（当前 `catalog` 冒烟） | **默认推荐** |
+| **同进程链接** | App → ObjC++ Bridge → C ABI → C++ 源（Bridge/CppCore 已预留，待接入） | **默认推荐** |
 | 进程外 Monitor | UI 仅通过本机 HTTP/WS / UDS 连 `mystabx-runtime` | 可选 |
 
 同进程时仍须：订单权威在 Runtime 状态机；Guardian 不可被 UI 线程绕过；CTP 仅 Gateway 持有。
@@ -160,6 +160,7 @@
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.4.4 | 2026-12-07 | 对齐重组后的 `mystabx.xcodeproj` 与 Bridge 预留目录 |
 | v0.4.3 | 2026-12-07 | Xcode 工程上移仓库根 |
 | v0.4.2 | 2026-12-07 | 落地 AppKit 壳；Swift+AppKit 为主 |
 | v0.4.1 | 2026-12-07 | 客户端规则：优先 Swift（SwiftUI / AppKit）；C/C++/ObjC 仅局部底层 |

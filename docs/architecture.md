@@ -2,14 +2,15 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.4.3 |
+| 文档版本 | v0.4.4 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 设计稿；「必须 / 禁止」为可验收约束；macOS AppKit 壳已落地 |
+| 状态 | 设计稿；「必须 / 禁止」为可验收约束；Mac Xcode 工程已整理（模板壳可编译） |
 | 配套文档 | [产品设计](./product-design.md) · [macOS 客户端](./macos-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
 
-> 本文描述目标架构与工程约定；Mac 壳实现见 [macos-client.md](./macos-client.md) 与仓库根 `Mystabx.xcodeproj`。  
+> 本文描述目标架构与工程约定；Mac 壳实现见 [macos-client.md](./macos-client.md) 与仓库根 `mystabx.xcodeproj`。  
 > 修订时必须抬版本号并更新文末变更记录。  
-> `platform.db` 表级 DDL 以 [数据库设计](./database-design.md) 为权威（**rev5**，无用户/权限表）。
+> `platform.db` 表级 DDL 以 [数据库设计](./database-design.md) 为权威（**rev5**，无用户/权限表）。  
+> 注：C++ 业务树曾清空；下文 CMake / 模块路径为**目标布局**，以仓库现状与 [macos-client.md](./macos-client.md) 为准。
 
 ---
 
@@ -273,12 +274,14 @@ CTP 柜台账号 / 口令属于**柜台凭证**，不是应用内用户系统。
 ### 12.1 目录（已创建）
 
 ```text
-# 与 C++ 模块并列于仓库根
-Mystabx.xcodeproj
-Mystabx/            # Swift AppKit 应用
-MystabxBridge/      # ObjC++ 薄桥
-CppCore/            # C ABI + 引用现有 C++ 源（当前 catalog）
+# 仓库根 = Xcode 工程根（详见 macos-client.md）
+mystabx.xcodeproj   # scheme: mystabx
+Mystabx/            # App：App/ + Resources/
+MystabxBridge/      # ObjC++ 薄桥预留（未编入 target）
+CppCore/            # C ABI 预留（未编入 target）
 SharedOptional/     # UIKit/Catalyst 预留（非 iOS target）
+mystabxTests/ mystabxUITests/
+docs/ brand/        # 不进编译 target
 ```
 
 细节与构建步骤：[macos-client.md](./macos-client.md)。
@@ -303,29 +306,20 @@ SharedOptional/     # UIKit/Catalyst 预留（非 iOS target）
 
 ```text
 mystabx/
-├── CMakeLists.txt
-├── engine/ backtest/ runtime/ catalog/ ipc/ gateway/
-├── Mystabx.xcodeproj Mystabx/ MystabxBridge/ CppCore/  # AppKit + 桥
-├── schemas/          # FlatBuffers + SQL
-├── data/             # 布局说明；内容 gitignore
-├── deploy/config/    # 宏源等 TOML 示例
-├── docs/
-├── brand/
-├── examples/         # C++/原生示例（待补）
-├── tests/
-├── start.sh
-├── LICENSE
-└── README.md
+├── mystabx.xcodeproj Mystabx/ MystabxBridge/ CppCore/ SharedOptional/
+├── mystabxTests/ mystabxUITests/
+├── docs/ brand/
+├── LICENSE README.md
+└── （目标）CMakeLists.txt · engine/ · gateway/ · runtime/ · …  # 待重建
 ```
 
-**已删除目录：** `platform/`（内容上移）、`studio/`、`ui/`、`platform/bindings/`。
+**现状：** Mac 客户端目录已落地；C++ / CMake 模块待按设计重建。`docs/`、`brand/` 不进 App target。
 
-构建：
+构建 Mac App：
 
 ```bash
-cmake -S . -B build
-cmake --build build --target mystabx-runtime mystabx-gateway -j
-open Mystabx.xcodeproj         # Mac App（仓库根）
+open mystabx.xcodeproj
+xcodebuild -scheme mystabx -configuration Debug -derivedDataPath DerivedData build
 ```
 
 ---
@@ -337,7 +331,7 @@ open Mystabx.xcodeproj         # Mac App（仓库根）
 | A1 | 根 CMake 可配置；无 `studio`/`ui`/nanobind 目标 |
 | A8 | engine 不链接 gateway/CTP |
 | A9 | schema 无 `sys_users`/`sys_roles`/租户 ACL 表 |
-| A10 | 根目录 `Mystabx.xcodeproj` 可编译出 Mac App；Swift 经桥调用 C++ 最小符号 |
+| A10 | 根目录 `mystabx.xcodeproj` 可编译出 Mac App；桥接 C++ 最小符号待重建后接入 |
 | R2/R14 | 回调入队与有序消费（实现阶段） |
 | R9 | 默认 sim；live 双闸 |
 
@@ -347,6 +341,7 @@ open Mystabx.xcodeproj         # Mac App（仓库根）
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.4.4 | 2026-12-07 | 对齐用户新建工程重组：`mystabx.xcodeproj`、`Mystabx/{App,Resources}`、Bridge 预留 |
 | v0.4.3 | 2026-12-07 | Xcode 工程上移仓库根（去掉嵌套 `macos/`） |
 | v0.4.2 | 2026-12-07 | 落地 AppKit 壳；Swift+AppKit 为主；UIKit 仅预留 |
 | v0.4.1 | 2026-12-07 | 客户端规则：优先 Swift（SwiftUI / AppKit）；C/C++/ObjC 仅局部底层 |
