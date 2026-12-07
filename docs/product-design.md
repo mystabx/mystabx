@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.6 |
+| 文档版本 | v0.3.7 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿，供实现立项；不含实现代码 |
 | 配套文档 | [架构设计](./architecture.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
@@ -25,7 +25,7 @@
 |---|---|---|
 | 量化研究员 | 快速定义因子/信号、可复现实验、点时（PIT）正确的历史研究 | Python API / Notebook、因子 DSL、实验与数据目录、研究前端 |
 | 交易员 / 策略运维 | 仿真下单、盯盘、异常可解释、一键停策略 | 仿真交易台、订单/持仓权威视图、熔断与只平不开 |
-| 机构 IT / 风控 / 合规 | 审计日志、权限隔离、可部署、可留痕、开源可审查 | 多用户与角色、**菜单权限分配**、审计流水、配置与策略版本化、部署拓扑 |
+| 机构 IT / 风控 / 合规 | 审计日志、权限隔离、可部署、可留痕、开源可审查 | 多用户与角色、**租户 + 组织/部门数据隔离**、**菜单权限分配**、审计流水、配置与策略版本化、部署拓扑 |
 | 开源贡献者 / 外部开发者 | 清晰模块边界、可独立构建子系统 | 按功能拆目录、明确非目标与接口契约 |
 
 ### 2.2 核心使用场景（MVP 起）
@@ -64,7 +64,7 @@
 | 研究底座 | 数据目录、合约元信息、交易日历、Python 研究 API、Notebook 示例、实验管理 |
 | 因子与回测核心 | C++ 批处理/流式因子、点时对齐、回测热路径；经 **nanobind** 暴露给 Python（不双轨 pybind11） |
 | 数据存储与交互 | 历史/实时/因子/流水/权限设置/审计的分层存储；Parquet+SQLite+SHM；研究与 Monitor 取数路径（见架构 §8） |
-| 身份与菜单权限 | 用户/角色/菜单树；按角色分配菜单与按钮权限；权威在 `platform.db` 的 `sys_*` 表（见 §5.3、[数据库设计](./database-design.md)） |
+| 身份、租户与菜单权限 | 租户隔离；组织/部门树与 `data_scope`；用户/角色/菜单树按租户；按角色分配菜单与按钮权限；权威在 `platform.db` 的 `sys_*` 表（见 §5.3、[数据库设计](./database-design.md)） |
 | CTP 仿真 | C++ Gateway：行情 + 交易；SimNow；生产形态接口预留 |
 | 执行与风控（仿真） | 订单路径、基础风控闸门、持仓/资金视图、审计事件（C++ Runtime） |
 | Web 前端 | Vue 3 研究/监控台：行情、图表、大表、持仓；**策略 Python 编辑器 + 回测提交与结果浏览** |
@@ -77,7 +77,7 @@
 |---|---|
 | 高频撮合自研交易所 | 不做匹配引擎；行情与成交以柜台为准 |
 | 全品种全球多资产一站式 | 首期聚焦国内期货 CTP 路径 |
-| 云上 SaaS 多租户商业运营 | 开源交付以可自托管为主 |
+| 云上 SaaS 多租户商业运营 | 开源交付以可自托管为主；**自托管逻辑多租户**（`tenant_id` 隔离）在 schema 内，不做商业化 SaaS 运营面 |
 | 用 Python 或浏览器直接链 CTP 下单 | 禁止把 CTP 回调与下单权威放进研究/前端进程 |
 | 把「DIY 原生 CTP 多线程异步」当推荐路径 | 禁止；稳定性优先；平台 Gateway/Runtime 吸收异步（架构 R14） |
 | 自带「圣杯」或保证盈利的策略 | **已决非目标**：平台不捆绑、不承诺必赢策略，只提供工具与正确性 |
@@ -143,45 +143,69 @@
 | 策略可编辑可回测 | UI 改脚本即可跑历史回测 | 策略版本 + 实验产物；执行走沙箱与 `platform/backtest` |
 | 高速取数 | Python/`ui` 读历史与大表不卡死链路 | 列存扫描；前端虚拟表；热行情不进 DB |
 | 仿真可对账 | 委托成交与柜台一致 | Runtime 内存权威 + SQLite 流水 |
-| 权限一致 | 谁能看哪些合约/实验/流水/菜单与按钮 | `research.auth` 预检，`platform` 强制；权限经角色绑定菜单树（见 §5.3） |
+| 权限一致 | 谁能看哪些合约/实验/流水/菜单与按钮；跨租户不可见；部门外数据按 `data_scope` 裁剪 | `research.auth` 预检，`platform` 强制；租户谓词 + 角色菜单树 + 数据范围（见 §5.3） |
 
 存储栈刻意保持精简：**Parquet（温数据）+ SQLite（点查与权威配置/流水）+ SHM（热行情）**，首期不上独立时序集群。
 
-### 5.3 身份、角色与菜单权限（产品口径）
+### 5.3 身份、租户、组织与菜单权限（产品口径）
 
 > 表结构与软删约定以 [数据库设计](./database-design.md) 为准；本节只写用户可感知行为与管理面，不另造一套 schema。
 
-身份与授权落在 `platform.db`（架构 D7），五张 `sys_` 表：
+身份与授权落在 `platform.db`（架构 D7）。核心 `sys_` 表：
 
 | 表 | 产品含义 |
 |---|---|
-| `sys_users` | 登录用户；`is_local_owner=1` 标记 solo 本机 owner（种子用户 `local-owner`） |
-| `sys_roles` | 角色；业务键 `code`：`owner` / `researcher` / `trader` / `risk_admin` / `admin` |
-| `sys_user_roles` | 用户 ↔ 角色多对多；一人可兼多角色 |
-| `sys_menus` | 菜单树：`menu_type=directory\|menu\|button`；可选 `permission` 权限码（如 `system:user:list`）驱动路由与按钮 |
-| `sys_role_menus` | **角色 ↔ 菜单授权**——权限分配的主路径（不是独立权限码表） |
+| `sys_tenants` | 租户（自托管多法人/部署单元）；种子 `local` |
+| `sys_depts` | **组织/部门树**（`parent_id`）；用户挂主部门 |
+| `sys_users` | 登录用户；属租户+部门；`is_local_owner=1` 标记 solo owner（种子 `local-owner`）；可选 `data_scope` 收紧 |
+| `sys_roles` | 角色；**租户内**业务键 `code`：`owner` / `researcher` / `trader` / `risk_admin` / `admin`；带 **`data_scope`** |
+| `sys_user_roles` | 用户 ↔ 角色多对多；一人可兼多角色（须同租户） |
+| `sys_menus` | **租户内**菜单树：`menu_type=directory\|menu\|button`；可选 `permission` |
+| `sys_role_menus` | **角色 ↔ 菜单授权**——菜单权限分配主路径（随角色落在租户内） |
+| `sys_role_depts` | `data_scope=custom` 时勾选的部门白名单 |
+
+**租户隔离（数据 + 菜单）：**
+
+1. 登录会话绑定 `tenant_id`；用户、角色、菜单、设置、策略、实验、交易流水等租户拥有数据互不可见。  
+2. 菜单树与 `sys_role_menus` 按租户维护——A 租户给角色勾的菜单不影响 B 租户。  
+3. 合约/日历等市场目录为共享参考数据（无租户列），各租户只读同一套元数据。
+
+**组织/部门数据权限：**
+
+| `data_scope` | 用户能看的业务行（仍限于本租户） |
+|---|---|
+| `all` | 本租户全部 |
+| `dept_and_children` | 主部门及子树 |
+| `dept` | 仅主部门 |
+| `self` | 仅本人作为 owner/actor 的行 |
+| `custom` | 仅角色在 `sys_role_depts` 勾选的部门 |
+
+有效范围 = 角色 `data_scope` 并集；若用户上另设 `data_scope` 则再收紧。服务端列表必须带租户谓词 + 范围过滤；前端藏行不是安全边界。
 
 **菜单权限管理（用户怎么配）：**
 
-1. 管理员在 System 下维护用户、角色、菜单树（种子含 Monitor / Research / System，以及 Users / Roles / Menus 子菜单）。  
+1. 管理员在 System 下维护用户、角色、菜单、部门、租户（种子含 Monitor / Research / System 及 Users / Roles / Menus / Departments / Tenants）。  
 2. 给角色勾选菜单/按钮节点 → 写入 `sys_role_menus`；用户通过角色继承可见菜单与可调权限码。  
-3. 前端按授权树藏入口/按钮；**服务端再鉴权**——藏按钮不是安全边界。  
-4. 首版不单独建 `sys_permissions`；按钮与 API 权限码挂在 `sys_menus.permission`，经 `sys_role_menus` 展开。需要与菜单树解耦时再演进（见库表设计 §6）。
+3. 给角色设 `data_scope`（及 custom 时勾部门）→ 控制策略/实验/账户等行可见范围。  
+4. 前端按授权树藏入口/按钮；**服务端再鉴权**。  
+5. 首版不单独建 `sys_permissions`；按钮与 API 权限码挂在 `sys_menus.permission`。
 
 **solo vs 机构：**
 
 | | solo | 机构 |
 |---|---|---|
-| 用户 | 默认一个 `local-owner`，可映射本机身份 | 多用户；可禁用不需要的账号 |
-| 角色 | 种子已赋 owner（及 researcher/trader 等，便于本机闭环） | 按岗赋角色；改授权须审计 |
-| 菜单管理 | owner 可见 System 管理面，但日常可不进 | admin/owner 维护菜单与角色授权 |
+| 租户 | 默认单一 `local` | 可多租户（自托管）；非云 SaaS 运营 |
+| 部门 | 默认根部门 `ROOT` | 维护组织树；用户挂部门 |
+| 用户 | 默认一个 `local-owner` | 多用户；可禁用 |
+| 角色 / 数据范围 | 种子 owner=`all`，researcher/trader 更窄 | 按岗赋角色与 `data_scope`；改授权须审计 |
+| 菜单管理 | owner 可见 System，日常可不进 | admin/owner 维护本租户菜单与授权 |
 
 **软删对产品行为的影响（与库表一致）：**
 
-- 用户 / 角色 / 菜单「删除」为逻辑删除（`is_deleted=1` + `deleted_at`），列表与鉴权默认只看未删行。  
-- 撤销角色或菜单授权 = 软删对应连接行；再次授权 = **复活同一主键行**，不是再插一条（`sys_user_roles` / `sys_role_menus`）。  
-- 软删后可复用同名 `username` / 角色 `code` / 菜单 `code`（活跃行部分唯一）；已删行不出现在管理列表与登录可选身份中。  
-- `status=disabled`（用户/菜单）与软删不同：禁用仍占键、可再启用；软删表示管理面上移除。
+- 租户 / 部门 / 用户 / 角色 / 菜单「删除」为逻辑删除（`is_deleted=1` + `deleted_at`），列表与鉴权默认只看未删行。  
+- 撤销角色、菜单或 custom 部门授权 = 软删对应连接行；再次授权 = **复活同一主键行**（`sys_user_roles` / `sys_role_menus` / `sys_role_depts`）。  
+- 软删后可复用同名 `username` / 角色 `code` / 菜单 `code` / 部门 `code`（**租户内**活跃行部分唯一）。  
+- `status=disabled` 与软删不同：禁用仍占键、可再启用；软删表示管理面上移除。
 
 ---
 
@@ -276,6 +300,7 @@ flowchart LR
 | US7 | 作为用户，我能在前端流畅滚动万行级因子表并实时看行情图而不卡顿 | 虚拟滚动 + 图表不进深层响应式；见架构前端章节验收 |
 | US8 | 作为研究员，我能在前端编辑 Python 策略并选用历史数据完成回测、查看净值与成交 | 脚本经策略 API 校验；结果可复现；越权或危险导入被拒 |
 | US9 | 作为管理员，我能按角色分配菜单/按钮权限，未授权用户看不到入口且 API 拒绝 | 授权读写 `sys_role_menus`；前端藏入口 + 服务端鉴权；软删授权后权限立即失效 |
+| US10 | 作为机构管理员，我能按租户隔离用户/菜单/业务数据，按部门 `data_scope` 限制研究员只看本部门实验 | 跨租户 API 拒绝；`data_scope=dept` 不可见他部门 `owner_dept_id` 行 |
 
 ---
 
@@ -365,10 +390,10 @@ flowchart LR
 
 ### Phase 3 — 机构化加固
 
-- 多用户与**菜单权限管理面**打磨（`sys_users` / `sys_roles` / `sys_menus` / 角色菜单授权）；配置版本、策略 artifact 仓库与实验 ACL。  
-- 前端虚拟表/多图性能打磨与**按菜单树的权限路由**。  
+- 多用户与**菜单权限管理面**打磨（`sys_users` / `sys_roles` / `sys_menus` / 角色菜单授权）；**租户与部门管理面**（`sys_tenants` / `sys_depts` / `data_scope`）；配置版本、策略 artifact 仓库与实验 ACL。  
+- 前端虚拟表/多图性能打磨与**按菜单树的权限路由**；列表默认带租户 + 数据范围过滤。  
 - 部署拓扑；备份恢复；开源社区治理与第三方组件清单（含 CTP）。  
-- 说明：身份 / RBAC / 菜单表与种子在 Phase 0–1 schema 已具备（见 [数据库设计](./database-design.md)）；登录会话、口令哈希与用户 PII 加密见 [认证与加密](./auth-security.md)。Phase 3 是管理体验与机构流程，不是从零发明权限模型。  
+- 说明：身份 / 租户 / 组织 / RBAC / 菜单表与种子在 Phase 0–1 schema 已具备（见 [数据库设计](./database-design.md) rev4）；登录会话、口令哈希与用户 PII 加密见 [认证与加密](./auth-security.md)。Phase 3 是管理体验与机构流程，不是从零发明权限模型。  
 - **可选产品打磨：** 批量持仓管理、结构化合约/规则策略编排、回放联调与风险自动停的机构流程——仍挂在既有 Runtime / Guardian / 回测能力上，不另起产品线。  
 - **平台聚合 CLI（可选）：** `doctor` / `health` / `dump-config`、工具侧 INI/TOML 覆盖与跨平台工具链打磨（Windows/Linux/macOS 可编；交易机部署优先级仍以架构为准）。
 
@@ -435,3 +460,4 @@ flowchart LR
 | v0.3.4 | 2026-12-07 | 交叉链接认证与加密（JWT/哈希/PII 字段加密）；与 schema rev3 对齐 |
 | v0.3.5 | 2026-12-07 | 纳入 CTP 异步多线程风险已决约束；Phase 2–3 可选规则/脚本串行自动化映射；链接 [ctp-async-risks.md](./ctp-async-risks.md) |
 | v0.3.6 | 2026-12-07 | Phase 0–3 纳入平台 C++ CLI11 工具规划（联调子命令/密钥 env/聚合 CLI）；链接 [cli-config.md](./cli-config.md) |
+| v0.3.7 | 2026-12-07 | 租户隔离 + 组织/部门 `data_scope` 产品口径；菜单 RBAC 按租户；US10；对齐 schema rev4 |

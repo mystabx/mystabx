@@ -1,12 +1,14 @@
--- mystabx platform.db schema v1 (SQLite) — revision 3
+-- mystabx platform.db schema v1 (SQLite) — revision 4
 -- Authoritative path: data/platform/platform.db
 -- Design: docs/database-design.md · docs/auth-security.md
 -- Portable toward MySQL: explicit PKs, TEXT ISO-8601 timestamps, INTEGER 0/1 booleans,
 -- JSON-as-TEXT, decimal-as-TEXT. Avoid SQLite-only AUTOINCREMENT reliance for app IDs.
 -- Soft delete: business tables carry is_deleted + deleted_at.
--- Non-FK natural keys (username/role code/menu code/settings key): partial UNIQUE
--- WHERE is_deleted = 0. FK-parent business keys keep hard UNIQUE (soft-delete keeps key).
+-- Non-FK natural keys: partial UNIQUE WHERE is_deleted = 0 (often scoped by tenant_id).
+-- FK-parent business keys keep hard UNIQUE (soft-delete keeps key).
 -- Auth: password_hash is Argon2id (never reversible). PII columns hold enc:v1 envelopes.
+-- Multi-tenant: sys_tenants + tenant_id on tenant-owned rows; RBAC/menus scoped by tenant.
+-- Org/dept isolation: sys_depts tree + roles/users.data_scope (+ sys_role_depts for custom).
 -- Crypto key material and JWT secrets live outside this DB (data/secrets/, env).
 -- MySQL mapping: see docs/database-design.md §5.
 -- Apply with: sqlite3 data/platform/platform.db < schemas/sql/platform_v1.sqlite.sql
@@ -25,12 +27,58 @@ CREATE TABLE schema_migrations (
 );
 
 -- ---------------------------------------------------------------------------
--- Auth / RBAC (architecture D7; solo defaults to one local owner)
+-- Tenants & org/dept tree (architecture D7)
+-- ---------------------------------------------------------------------------
+CREATE TABLE sys_tenants (
+  id           TEXT NOT NULL PRIMARY KEY,
+  code         TEXT NOT NULL,                   -- business key, e.g. local
+  name         TEXT NOT NULL,
+  status       TEXT NOT NULL DEFAULT 'active'
+               CHECK (status IN ('active', 'disabled')),
+  is_deleted   INTEGER NOT NULL DEFAULT 0
+               CHECK (is_deleted IN (0, 1)),
+  deleted_at   TEXT,
+  created_at   TEXT NOT NULL,
+  updated_at   TEXT NOT NULL
+);
+
+CREATE UNIQUE INDEX uq_sys_tenants_code_active
+  ON sys_tenants(code) WHERE is_deleted = 0;
+
+-- Org / department tree within a tenant (unified org tree; product: 组织/部门)
+CREATE TABLE sys_depts (
+  id           TEXT NOT NULL PRIMARY KEY,
+  tenant_id    TEXT NOT NULL,
+  parent_id    TEXT,                            -- NULL = tenant root
+  code         TEXT NOT NULL,                   -- unique per tenant among active
+  name         TEXT NOT NULL,
+  sort_order   INTEGER NOT NULL DEFAULT 0,
+  status       TEXT NOT NULL DEFAULT 'active'
+               CHECK (status IN ('active', 'disabled')),
+  is_deleted   INTEGER NOT NULL DEFAULT 0
+               CHECK (is_deleted IN (0, 1)),
+  deleted_at   TEXT,
+  created_at   TEXT NOT NULL,
+  updated_at   TEXT NOT NULL,
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id),
+  FOREIGN KEY (parent_id) REFERENCES sys_depts(id)
+);
+
+CREATE UNIQUE INDEX uq_sys_depts_tenant_code_active
+  ON sys_depts(tenant_id, code) WHERE is_deleted = 0;
+CREATE INDEX idx_sys_depts_tenant ON sys_depts(tenant_id) WHERE is_deleted = 0;
+CREATE INDEX idx_sys_depts_parent ON sys_depts(parent_id);
+
+-- ---------------------------------------------------------------------------
+-- Auth / RBAC (architecture D7; scoped by tenant)
 -- Tables use sys_ prefix; menus + role_menus for menu permission assignment.
+-- data_scope on roles/users drives org/dept row filters inside the tenant.
 -- ---------------------------------------------------------------------------
 CREATE TABLE sys_users (
   id                   TEXT NOT NULL PRIMARY KEY,   -- UUID / opaque id
-  username             TEXT NOT NULL,               -- plaintext login key
+  tenant_id            TEXT NOT NULL,
+  dept_id              TEXT,                         -- primary org/dept node
+  username             TEXT NOT NULL,               -- plaintext login key (per tenant)
   password_hash        TEXT,                         -- Argon2id PHC; NULL = unset
   password_algo        TEXT
                        CHECK (password_algo IS NULL OR password_algo = 'argon2id'),
@@ -38,6 +86,10 @@ CREATE TABLE sys_users (
   display_name         TEXT,                         -- PII ciphertext envelope or NULL
   email_enc            TEXT,                         -- optional PII ciphertext
   phone_enc            TEXT,                         -- optional PII ciphertext
+  data_scope           TEXT                          -- NULL = inherit from roles
+                       CHECK (data_scope IS NULL OR data_scope IN (
+                         'all', 'dept_and_children', 'dept', 'self', 'custom'
+                       )),
   status               TEXT NOT NULL DEFAULT 'active'
                        CHECK (status IN ('active', 'disabled')),
   is_local_owner       INTEGER NOT NULL DEFAULT 0
@@ -47,29 +99,40 @@ CREATE TABLE sys_users (
   deleted_at           TEXT,                         -- ISO-8601 UTC; NULL when active
   created_at           TEXT NOT NULL,
   updated_at           TEXT NOT NULL,
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id),
+  FOREIGN KEY (dept_id) REFERENCES sys_depts(id),
   CHECK (
     (password_hash IS NULL AND password_algo IS NULL)
     OR (password_hash IS NOT NULL AND password_algo IS NOT NULL)
   )
 );
 
-CREATE UNIQUE INDEX uq_sys_users_username_active
-  ON sys_users(username) WHERE is_deleted = 0;
+CREATE UNIQUE INDEX uq_sys_users_tenant_username_active
+  ON sys_users(tenant_id, username) WHERE is_deleted = 0;
+CREATE INDEX idx_sys_users_tenant ON sys_users(tenant_id) WHERE is_deleted = 0;
+CREATE INDEX idx_sys_users_dept ON sys_users(dept_id) WHERE is_deleted = 0;
 
 CREATE TABLE sys_roles (
   id           TEXT NOT NULL PRIMARY KEY,
-  code         TEXT NOT NULL,                   -- owner|researcher|trader|risk_admin|admin
+  tenant_id    TEXT NOT NULL,
+  code         TEXT NOT NULL,                   -- owner|researcher|trader|risk_admin|admin (per tenant)
   name         TEXT NOT NULL,
   description  TEXT,
+  data_scope   TEXT NOT NULL DEFAULT 'self'
+               CHECK (data_scope IN (
+                 'all', 'dept_and_children', 'dept', 'self', 'custom'
+               )),
   is_deleted   INTEGER NOT NULL DEFAULT 0
                CHECK (is_deleted IN (0, 1)),
   deleted_at   TEXT,
   created_at   TEXT NOT NULL,
-  updated_at   TEXT NOT NULL
+  updated_at   TEXT NOT NULL,
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id)
 );
 
-CREATE UNIQUE INDEX uq_sys_roles_code_active
-  ON sys_roles(code) WHERE is_deleted = 0;
+CREATE UNIQUE INDEX uq_sys_roles_tenant_code_active
+  ON sys_roles(tenant_id, code) WHERE is_deleted = 0;
+CREATE INDEX idx_sys_roles_tenant ON sys_roles(tenant_id) WHERE is_deleted = 0;
 
 CREATE TABLE sys_user_roles (
   user_id     TEXT NOT NULL,
@@ -87,11 +150,13 @@ CREATE TABLE sys_user_roles (
 CREATE INDEX idx_sys_user_roles_role ON sys_user_roles(role_id);
 CREATE INDEX idx_sys_user_roles_active ON sys_user_roles(user_id) WHERE is_deleted = 0;
 
--- Menu tree + permission codes (directory / menu / button). Assignment via sys_role_menus.
+-- Menu tree + permission codes (directory / menu / button). Tenant-scoped.
+-- Assignment via sys_role_menus (roles already carry tenant_id).
 CREATE TABLE sys_menus (
   id           TEXT NOT NULL PRIMARY KEY,
+  tenant_id    TEXT NOT NULL,
   parent_id    TEXT,                            -- NULL = root
-  code         TEXT NOT NULL,                   -- stable menu code
+  code         TEXT NOT NULL,                   -- stable menu code (per tenant)
   name         TEXT NOT NULL,
   menu_type    TEXT NOT NULL
                CHECK (menu_type IN ('directory', 'menu', 'button')),
@@ -109,13 +174,15 @@ CREATE TABLE sys_menus (
   deleted_at   TEXT,
   created_at   TEXT NOT NULL,
   updated_at   TEXT NOT NULL,
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id),
   FOREIGN KEY (parent_id) REFERENCES sys_menus(id)
 );
 
-CREATE UNIQUE INDEX uq_sys_menus_code_active
-  ON sys_menus(code) WHERE is_deleted = 0;
+CREATE UNIQUE INDEX uq_sys_menus_tenant_code_active
+  ON sys_menus(tenant_id, code) WHERE is_deleted = 0;
+CREATE INDEX idx_sys_menus_tenant ON sys_menus(tenant_id) WHERE is_deleted = 0;
 CREATE INDEX idx_sys_menus_parent ON sys_menus(parent_id);
-CREATE INDEX idx_sys_menus_perm ON sys_menus(permission) WHERE is_deleted = 0;
+CREATE INDEX idx_sys_menus_perm ON sys_menus(tenant_id, permission) WHERE is_deleted = 0;
 
 CREATE TABLE sys_role_menus (
   role_id     TEXT NOT NULL,
@@ -133,9 +200,30 @@ CREATE TABLE sys_role_menus (
 CREATE INDEX idx_sys_role_menus_menu ON sys_role_menus(menu_id);
 CREATE INDEX idx_sys_role_menus_active ON sys_role_menus(role_id) WHERE is_deleted = 0;
 
+-- Custom data_scope: selected depts for a role (same tenant)
+CREATE TABLE sys_role_depts (
+  role_id     TEXT NOT NULL,
+  dept_id     TEXT NOT NULL,
+  tenant_id   TEXT NOT NULL,
+  granted_at  TEXT NOT NULL,
+  granted_by  TEXT,
+  is_deleted  INTEGER NOT NULL DEFAULT 0
+              CHECK (is_deleted IN (0, 1)),
+  deleted_at  TEXT,
+  PRIMARY KEY (role_id, dept_id),
+  FOREIGN KEY (role_id) REFERENCES sys_roles(id),
+  FOREIGN KEY (dept_id) REFERENCES sys_depts(id),
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id)
+);
+
+CREATE INDEX idx_sys_role_depts_dept ON sys_role_depts(dept_id);
+CREATE INDEX idx_sys_role_depts_tenant ON sys_role_depts(tenant_id) WHERE is_deleted = 0;
+CREATE INDEX idx_sys_role_depts_active ON sys_role_depts(role_id) WHERE is_deleted = 0;
+
 -- Refresh tokens: store only hash of opaque refresh secret (see docs/auth-security.md).
 CREATE TABLE sys_refresh_tokens (
   id           TEXT NOT NULL PRIMARY KEY,
+  tenant_id    TEXT NOT NULL,
   user_id      TEXT NOT NULL,
   token_hash   TEXT NOT NULL,                 -- SHA-256/blake2 of refresh; never plaintext
   expires_at   TEXT NOT NULL,                 -- ISO-8601 UTC
@@ -145,6 +233,7 @@ CREATE TABLE sys_refresh_tokens (
   is_deleted   INTEGER NOT NULL DEFAULT 0
                CHECK (is_deleted IN (0, 1)),
   deleted_at   TEXT,
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id),
   FOREIGN KEY (user_id) REFERENCES sys_users(id)
 );
 
@@ -152,8 +241,11 @@ CREATE UNIQUE INDEX uq_sys_refresh_token_hash_active
   ON sys_refresh_tokens(token_hash) WHERE is_deleted = 0;
 CREATE INDEX idx_sys_refresh_tokens_user
   ON sys_refresh_tokens(user_id) WHERE is_deleted = 0;
+CREATE INDEX idx_sys_refresh_tokens_tenant
+  ON sys_refresh_tokens(tenant_id) WHERE is_deleted = 0;
 
 -- Crypto key metadata only — raw key bytes live in data/secrets/ or env (never here).
+-- Platform-level (no tenant_id): keys may encrypt PII across tenants on one host.
 CREATE TABLE sys_crypto_keys (
   id           TEXT NOT NULL PRIMARY KEY,     -- key_id referenced by enc:v1 envelopes
   purpose      TEXT NOT NULL
@@ -173,10 +265,11 @@ CREATE INDEX idx_sys_crypto_keys_purpose_status
   ON sys_crypto_keys(purpose, status) WHERE is_deleted = 0;
 
 -- ---------------------------------------------------------------------------
--- Settings (D7; writes must be audited via platform)
+-- Settings (D7; writes must be audited via platform; tenant-scoped)
 -- ---------------------------------------------------------------------------
 CREATE TABLE settings (
   id             TEXT NOT NULL PRIMARY KEY,
+  tenant_id      TEXT NOT NULL,
   scope          TEXT NOT NULL
                  CHECK (scope IN ('system', 'user')),
   owner_user_id  TEXT,                         -- NULL when scope=system
@@ -187,6 +280,7 @@ CREATE TABLE settings (
   deleted_at     TEXT,
   updated_at     TEXT NOT NULL,
   updated_by     TEXT,
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id),
   FOREIGN KEY (owner_user_id) REFERENCES sys_users(id),
   CHECK (
     (scope = 'system' AND owner_user_id IS NULL)
@@ -194,16 +288,16 @@ CREATE TABLE settings (
   )
 );
 
--- Partial uniques: active rows only (MySQL: see docs §5).
 CREATE UNIQUE INDEX uq_settings_system_key
-  ON settings(key) WHERE scope = 'system' AND is_deleted = 0;
+  ON settings(tenant_id, key) WHERE scope = 'system' AND is_deleted = 0;
 CREATE UNIQUE INDEX uq_settings_user_key
-  ON settings(owner_user_id, key) WHERE scope = 'user' AND is_deleted = 0;
+  ON settings(tenant_id, owner_user_id, key) WHERE scope = 'user' AND is_deleted = 0;
 CREATE INDEX idx_settings_owner ON settings(owner_user_id);
+CREATE INDEX idx_settings_tenant ON settings(tenant_id) WHERE is_deleted = 0;
 
 -- ---------------------------------------------------------------------------
 -- Catalog: products, instruments, calendar, continuous rules (D2)
--- Historical bars/ticks stay in Parquet; only metadata lives here.
+-- Shared reference data (no tenant_id). Historical bars/ticks stay in Parquet.
 -- ---------------------------------------------------------------------------
 CREATE TABLE products (
   id                 TEXT NOT NULL PRIMARY KEY,
@@ -290,7 +384,7 @@ CREATE TABLE continuous_rules (
 );
 
 -- ---------------------------------------------------------------------------
--- Data snapshots & gaps (D1/D2 metadata; files under data/manifests + Parquet)
+-- Data snapshots & gaps (D1/D2 metadata; shared catalog-side; files under data/)
 -- ---------------------------------------------------------------------------
 CREATE TABLE data_snapshots (
   id              TEXT NOT NULL PRIMARY KEY,
@@ -345,13 +439,15 @@ CREATE TABLE data_gaps (
 CREATE INDEX idx_data_gaps_symbol ON data_gaps(symbol, dataset_kind, start_ts);
 
 -- ---------------------------------------------------------------------------
--- Strategies (architecture §6.1b)
+-- Strategies (architecture §6.1b) — tenant-owned
 -- ---------------------------------------------------------------------------
 CREATE TABLE strategies (
   id                 TEXT NOT NULL PRIMARY KEY,
+  tenant_id          TEXT NOT NULL,
   strategy_id        TEXT NOT NULL UNIQUE,
   name               TEXT NOT NULL,
   owner_user_id      TEXT NOT NULL,
+  owner_dept_id      TEXT,                       -- denormalized for data_scope filters
   description        TEXT,
   latest_revision    INTEGER NOT NULL DEFAULT 0,
   is_deleted         INTEGER NOT NULL DEFAULT 0
@@ -359,10 +455,14 @@ CREATE TABLE strategies (
   deleted_at         TEXT,
   created_at         TEXT NOT NULL,
   updated_at         TEXT NOT NULL,
-  FOREIGN KEY (owner_user_id) REFERENCES sys_users(id)
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id),
+  FOREIGN KEY (owner_user_id) REFERENCES sys_users(id),
+  FOREIGN KEY (owner_dept_id) REFERENCES sys_depts(id)
 );
 
 CREATE INDEX idx_strategies_owner ON strategies(owner_user_id);
+CREATE INDEX idx_strategies_tenant ON strategies(tenant_id) WHERE is_deleted = 0;
+CREATE INDEX idx_strategies_dept ON strategies(owner_dept_id) WHERE is_deleted = 0;
 
 CREATE TABLE strategy_revisions (
   id              TEXT NOT NULL PRIMARY KEY,
@@ -385,16 +485,17 @@ CREATE TABLE strategy_revisions (
 CREATE INDEX idx_strategy_revisions_hash ON strategy_revisions(code_hash);
 
 -- ---------------------------------------------------------------------------
--- Experiments, factor/backtest jobs, artifact index (D4/D5)
--- Large matrices/reports stay on disk under data/artifacts|factors.
+-- Experiments, factor/backtest jobs, artifact index (D4/D5) — tenant-owned
 -- ---------------------------------------------------------------------------
 CREATE TABLE experiments (
   id                   TEXT NOT NULL PRIMARY KEY,
+  tenant_id            TEXT NOT NULL,
   experiment_id        TEXT NOT NULL UNIQUE,
   kind                 TEXT NOT NULL
                        CHECK (kind IN ('factor', 'backtest', 'other')),
   title                TEXT,
   owner_user_id        TEXT,
+  owner_dept_id        TEXT,
   strategy_id          TEXT,
   strategy_revision    INTEGER,
   data_snapshot_id     TEXT NOT NULL,
@@ -411,13 +512,17 @@ CREATE TABLE experiments (
   created_by           TEXT,
   finished_at          TEXT,
   error_message        TEXT,
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id),
   FOREIGN KEY (owner_user_id) REFERENCES sys_users(id),
+  FOREIGN KEY (owner_dept_id) REFERENCES sys_depts(id),
   FOREIGN KEY (strategy_id) REFERENCES strategies(strategy_id),
   FOREIGN KEY (data_snapshot_id) REFERENCES data_snapshots(snapshot_id),
   FOREIGN KEY (continuous_rule_id) REFERENCES continuous_rules(rule_id)
 );
 
 CREATE INDEX idx_experiments_owner ON experiments(owner_user_id);
+CREATE INDEX idx_experiments_tenant ON experiments(tenant_id) WHERE is_deleted = 0;
+CREATE INDEX idx_experiments_dept ON experiments(owner_dept_id) WHERE is_deleted = 0;
 CREATE INDEX idx_experiments_kind_status ON experiments(kind, status);
 CREATE INDEX idx_experiments_snapshot ON experiments(data_snapshot_id);
 
@@ -442,6 +547,7 @@ CREATE INDEX idx_experiment_artifacts_exp ON experiment_artifacts(experiment_id)
 
 CREATE TABLE backtest_jobs (
   id                   TEXT NOT NULL PRIMARY KEY,
+  tenant_id            TEXT NOT NULL,
   job_id               TEXT NOT NULL UNIQUE,
   experiment_id        TEXT,
   strategy_id          TEXT NOT NULL,
@@ -463,19 +569,23 @@ CREATE TABLE backtest_jobs (
   started_at           TEXT,
   finished_at          TEXT,
   created_by           TEXT,
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id),
   FOREIGN KEY (experiment_id) REFERENCES experiments(experiment_id),
   FOREIGN KEY (strategy_id) REFERENCES strategies(strategy_id),
   FOREIGN KEY (data_snapshot_id) REFERENCES data_snapshots(snapshot_id)
 );
 
 CREATE INDEX idx_backtest_jobs_status ON backtest_jobs(status);
+CREATE INDEX idx_backtest_jobs_tenant ON backtest_jobs(tenant_id) WHERE is_deleted = 0;
 CREATE INDEX idx_backtest_jobs_strategy ON backtest_jobs(strategy_id, strategy_revision);
 
 -- ---------------------------------------------------------------------------
 -- Trading accounts & ledger (D6; intraday authority remains Runtime memory)
+-- Tenant-owned; data_scope filters via owner_user_id / owner_dept_id.
 -- ---------------------------------------------------------------------------
 CREATE TABLE trading_accounts (
   id              TEXT NOT NULL PRIMARY KEY,
+  tenant_id       TEXT NOT NULL,
   account_id      TEXT NOT NULL UNIQUE,
   broker_id       TEXT,
   channel         TEXT NOT NULL
@@ -483,15 +593,21 @@ CREATE TABLE trading_accounts (
   display_name    TEXT,
   currency        TEXT NOT NULL DEFAULT 'CNY',
   owner_user_id   TEXT,
+  owner_dept_id   TEXT,
   is_deleted      INTEGER NOT NULL DEFAULT 0
                   CHECK (is_deleted IN (0, 1)),
   deleted_at      TEXT,
   created_at      TEXT NOT NULL,
-  FOREIGN KEY (owner_user_id) REFERENCES sys_users(id)
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id),
+  FOREIGN KEY (owner_user_id) REFERENCES sys_users(id),
+  FOREIGN KEY (owner_dept_id) REFERENCES sys_depts(id)
 );
+
+CREATE INDEX idx_trading_accounts_tenant ON trading_accounts(tenant_id) WHERE is_deleted = 0;
 
 CREATE TABLE orders (
   id                 TEXT NOT NULL PRIMARY KEY,
+  tenant_id          TEXT NOT NULL,
   client_order_id    TEXT NOT NULL UNIQUE,      -- global unique across audit (FK parent)
   account_id         TEXT NOT NULL,
   instrument_id      TEXT NOT NULL,
@@ -525,17 +641,20 @@ CREATE TABLE orders (
   deleted_at         TEXT,
   insert_time        TEXT NOT NULL,
   update_time        TEXT NOT NULL,
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id),
   FOREIGN KEY (account_id) REFERENCES trading_accounts(account_id),
   FOREIGN KEY (instrument_id) REFERENCES instruments(instrument_id)
 );
 
 CREATE INDEX idx_orders_account_time ON orders(account_id, insert_time);
+CREATE INDEX idx_orders_tenant ON orders(tenant_id) WHERE is_deleted = 0;
 CREATE INDEX idx_orders_instrument ON orders(instrument_id);
 CREATE INDEX idx_orders_trace ON orders(trace_id);
 CREATE INDEX idx_orders_status ON orders(status);
 
 CREATE TABLE order_fills (
   id                 TEXT NOT NULL PRIMARY KEY,
+  tenant_id          TEXT NOT NULL,
   fill_id            TEXT NOT NULL UNIQUE,
   client_order_id    TEXT NOT NULL,
   account_id         TEXT NOT NULL,
@@ -552,17 +671,19 @@ CREATE TABLE order_fills (
   is_deleted         INTEGER NOT NULL DEFAULT 0
                      CHECK (is_deleted IN (0, 1)),
   deleted_at         TEXT,
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id),
   FOREIGN KEY (client_order_id) REFERENCES orders(client_order_id),
   FOREIGN KEY (account_id) REFERENCES trading_accounts(account_id),
   FOREIGN KEY (instrument_id) REFERENCES instruments(instrument_id)
 );
 
 CREATE INDEX idx_fills_order ON order_fills(client_order_id);
+CREATE INDEX idx_fills_tenant ON order_fills(tenant_id) WHERE is_deleted = 0;
 CREATE INDEX idx_fills_account_time ON order_fills(account_id, trade_time);
 
--- Current position snapshot (memory remains intraday authority; this is persistence)
 CREATE TABLE positions (
   id               TEXT NOT NULL PRIMARY KEY,
+  tenant_id        TEXT NOT NULL,
   account_id       TEXT NOT NULL,
   instrument_id    TEXT NOT NULL,
   long_volume      INTEGER NOT NULL DEFAULT 0 CHECK (long_volume >= 0),
@@ -574,13 +695,17 @@ CREATE TABLE positions (
                    CHECK (is_deleted IN (0, 1)),
   deleted_at       TEXT,
   updated_at       TEXT NOT NULL,
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id),
   FOREIGN KEY (account_id) REFERENCES trading_accounts(account_id),
   FOREIGN KEY (instrument_id) REFERENCES instruments(instrument_id),
   UNIQUE (account_id, instrument_id)
 );
 
+CREATE INDEX idx_positions_tenant ON positions(tenant_id) WHERE is_deleted = 0;
+
 CREATE TABLE account_balances (
   id                TEXT NOT NULL PRIMARY KEY,
+  tenant_id         TEXT NOT NULL,
   account_id        TEXT NOT NULL UNIQUE,
   balance           TEXT,
   available         TEXT,
@@ -593,15 +718,19 @@ CREATE TABLE account_balances (
                     CHECK (is_deleted IN (0, 1)),
   deleted_at        TEXT,
   updated_at        TEXT NOT NULL,
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id),
   FOREIGN KEY (account_id) REFERENCES trading_accounts(account_id)
 );
 
+CREATE INDEX idx_account_balances_tenant ON account_balances(tenant_id) WHERE is_deleted = 0;
+
 -- ---------------------------------------------------------------------------
--- Risk config versions (R5; file may remain risk.toml, DB holds versioned copy)
+-- Risk config versions (R5; tenant-scoped copies)
 -- ---------------------------------------------------------------------------
 CREATE TABLE risk_config_versions (
   id             TEXT NOT NULL PRIMARY KEY,
-  version        INTEGER NOT NULL UNIQUE,
+  tenant_id      TEXT NOT NULL,
+  version        INTEGER NOT NULL,
   source_path    TEXT,                          -- e.g. config/risk.toml
   content_hash   TEXT NOT NULL,
   content_json   TEXT NOT NULL,                 -- normalized limits
@@ -611,14 +740,20 @@ CREATE TABLE risk_config_versions (
   deleted_at     TEXT,
   created_at     TEXT NOT NULL,
   created_by     TEXT NOT NULL,
-  note           TEXT
+  note           TEXT,
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id),
+  UNIQUE (tenant_id, version)
 );
+
+CREATE INDEX idx_risk_config_versions_tenant
+  ON risk_config_versions(tenant_id) WHERE is_deleted = 0;
 
 -- ---------------------------------------------------------------------------
 -- Audit index (D8); authoritative append stream is data/audit/*.jsonl
 -- ---------------------------------------------------------------------------
 CREATE TABLE audit_index (
   id                TEXT NOT NULL PRIMARY KEY,
+  tenant_id         TEXT,                       -- NULL only for pre-auth / platform events
   event_id          TEXT NOT NULL UNIQUE,
   event_time        TEXT NOT NULL,
   actor             TEXT,
@@ -635,34 +770,71 @@ CREATE TABLE audit_index (
   jsonl_offset      INTEGER,
   is_deleted        INTEGER NOT NULL DEFAULT 0
                     CHECK (is_deleted IN (0, 1)),
-  deleted_at        TEXT
+  deleted_at        TEXT,
+  FOREIGN KEY (tenant_id) REFERENCES sys_tenants(id)
 );
 
 CREATE INDEX idx_audit_time ON audit_index(event_time);
 CREATE INDEX idx_audit_trace ON audit_index(trace_id);
 CREATE INDEX idx_audit_actor ON audit_index(actor);
 CREATE INDEX idx_audit_order ON audit_index(client_order_id);
+CREATE INDEX idx_audit_tenant ON audit_index(tenant_id) WHERE is_deleted = 0;
 CREATE INDEX idx_audit_category ON audit_index(category, event_time);
 
 -- ---------------------------------------------------------------------------
--- Seed: solo local owner + baseline roles / menus / settings
+-- Seed: local tenant + root dept + solo owner + baseline roles / menus / settings
 -- ---------------------------------------------------------------------------
-INSERT INTO sys_roles (id, code, name, description, is_deleted, deleted_at, created_at, updated_at) VALUES
-  ('role-owner', 'owner', 'Local Owner', 'Solo machine owner; research + sim', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('role-researcher', 'researcher', 'Researcher', 'Research / factor / backtest', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('role-trader', 'trader', 'Trader', 'Simulation order intents', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('role-risk-admin', 'risk_admin', 'Risk Admin', 'Risk threshold writes', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('role-admin', 'admin', 'Admin', 'Platform administration', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z');
+INSERT INTO sys_tenants (id, code, name, status, is_deleted, deleted_at, created_at, updated_at)
+VALUES (
+  'tenant-local',
+  'local',
+  'Local Tenant',
+  'active',
+  0,
+  NULL,
+  '1970-01-01T00:00:00Z',
+  '1970-01-01T00:00:00Z'
+);
+
+INSERT INTO sys_depts (
+  id, tenant_id, parent_id, code, name, sort_order, status,
+  is_deleted, deleted_at, created_at, updated_at
+) VALUES (
+  'dept-local-root',
+  'tenant-local',
+  NULL,
+  'ROOT',
+  'Local Organization',
+  0,
+  'active',
+  0,
+  NULL,
+  '1970-01-01T00:00:00Z',
+  '1970-01-01T00:00:00Z'
+);
+
+INSERT INTO sys_roles (
+  id, tenant_id, code, name, description, data_scope,
+  is_deleted, deleted_at, created_at, updated_at
+) VALUES
+  ('role-owner', 'tenant-local', 'owner', 'Local Owner', 'Solo machine owner; research + sim', 'all', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('role-researcher', 'tenant-local', 'researcher', 'Researcher', 'Research / factor / backtest', 'dept_and_children', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('role-trader', 'tenant-local', 'trader', 'Trader', 'Simulation order intents', 'dept', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('role-risk-admin', 'tenant-local', 'risk_admin', 'Risk Admin', 'Risk threshold writes', 'all', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('role-admin', 'tenant-local', 'admin', 'Admin', 'Platform administration', 'all', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z');
 
 -- display_name/email/phone stay NULL until set via authenticated API (stored as enc envelopes).
 -- password_hash NULL → solo first-set-password flow (docs/auth-security.md §3.4).
 INSERT INTO sys_users (
-  id, username, password_hash, password_algo, password_updated_at,
-  display_name, email_enc, phone_enc, status, is_local_owner,
+  id, tenant_id, dept_id, username, password_hash, password_algo, password_updated_at,
+  display_name, email_enc, phone_enc, data_scope, status, is_local_owner,
   is_deleted, deleted_at, created_at, updated_at
 ) VALUES (
   'user-local-owner',
+  'tenant-local',
+  'dept-local-root',
   'local-owner',
+  NULL,
   NULL,
   NULL,
   NULL,
@@ -682,13 +854,18 @@ INSERT INTO sys_user_roles (user_id, role_id, granted_at, granted_by, is_deleted
   ('user-local-owner', 'role-researcher', '1970-01-01T00:00:00Z', 'system', 0, NULL),
   ('user-local-owner', 'role-trader', '1970-01-01T00:00:00Z', 'system', 0, NULL);
 
-INSERT INTO sys_menus (id, parent_id, code, name, menu_type, path, component, permission, icon, sort_order, is_visible, status, is_deleted, deleted_at, created_at, updated_at) VALUES
-  ('menu-monitor', NULL, 'monitor', 'Monitor', 'directory', '/monitor', NULL, NULL, 'monitor', 10, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('menu-research', NULL, 'research', 'Research', 'directory', '/research', NULL, NULL, 'research', 20, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('menu-system', NULL, 'system', 'System', 'directory', '/system', NULL, NULL, 'setting', 90, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('menu-system-users', 'menu-system', 'system.users', 'Users', 'menu', '/system/users', 'system/Users', 'system:user:list', NULL, 1, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('menu-system-roles', 'menu-system', 'system.roles', 'Roles', 'menu', '/system/roles', 'system/Roles', 'system:role:list', NULL, 2, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
-  ('menu-system-menus', 'menu-system', 'system.menus', 'Menus', 'menu', '/system/menus', 'system/Menus', 'system:menu:list', NULL, 3, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z');
+INSERT INTO sys_menus (
+  id, tenant_id, parent_id, code, name, menu_type, path, component, permission,
+  icon, sort_order, is_visible, status, is_deleted, deleted_at, created_at, updated_at
+) VALUES
+  ('menu-monitor', 'tenant-local', NULL, 'monitor', 'Monitor', 'directory', '/monitor', NULL, NULL, 'monitor', 10, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-research', 'tenant-local', NULL, 'research', 'Research', 'directory', '/research', NULL, NULL, 'research', 20, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-system', 'tenant-local', NULL, 'system', 'System', 'directory', '/system', NULL, NULL, 'setting', 90, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-system-users', 'tenant-local', 'menu-system', 'system.users', 'Users', 'menu', '/system/users', 'system/Users', 'system:user:list', NULL, 1, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-system-roles', 'tenant-local', 'menu-system', 'system.roles', 'Roles', 'menu', '/system/roles', 'system/Roles', 'system:role:list', NULL, 2, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-system-menus', 'tenant-local', 'menu-system', 'system.menus', 'Menus', 'menu', '/system/menus', 'system/Menus', 'system:menu:list', NULL, 3, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-system-depts', 'tenant-local', 'menu-system', 'system.depts', 'Departments', 'menu', '/system/depts', 'system/Depts', 'system:dept:list', NULL, 4, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z'),
+  ('menu-system-tenants', 'tenant-local', 'menu-system', 'system.tenants', 'Tenants', 'menu', '/system/tenants', 'system/Tenants', 'system:tenant:list', NULL, 5, 1, 'active', 0, NULL, '1970-01-01T00:00:00Z', '1970-01-01T00:00:00Z');
 
 INSERT INTO sys_role_menus (role_id, menu_id, granted_at, granted_by, is_deleted, deleted_at) VALUES
   ('role-owner', 'menu-monitor', '1970-01-01T00:00:00Z', 'system', 0, NULL),
@@ -697,14 +874,19 @@ INSERT INTO sys_role_menus (role_id, menu_id, granted_at, granted_by, is_deleted
   ('role-owner', 'menu-system-users', '1970-01-01T00:00:00Z', 'system', 0, NULL),
   ('role-owner', 'menu-system-roles', '1970-01-01T00:00:00Z', 'system', 0, NULL),
   ('role-owner', 'menu-system-menus', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('role-owner', 'menu-system-depts', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('role-owner', 'menu-system-tenants', '1970-01-01T00:00:00Z', 'system', 0, NULL),
   ('role-admin', 'menu-system', '1970-01-01T00:00:00Z', 'system', 0, NULL),
   ('role-admin', 'menu-system-users', '1970-01-01T00:00:00Z', 'system', 0, NULL),
   ('role-admin', 'menu-system-roles', '1970-01-01T00:00:00Z', 'system', 0, NULL),
-  ('role-admin', 'menu-system-menus', '1970-01-01T00:00:00Z', 'system', 0, NULL);
+  ('role-admin', 'menu-system-menus', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('role-admin', 'menu-system-depts', '1970-01-01T00:00:00Z', 'system', 0, NULL),
+  ('role-admin', 'menu-system-tenants', '1970-01-01T00:00:00Z', 'system', 0, NULL);
 
-INSERT INTO settings (id, scope, owner_user_id, key, value_json, is_deleted, deleted_at, updated_at, updated_by) VALUES
+INSERT INTO settings (id, tenant_id, scope, owner_user_id, key, value_json, is_deleted, deleted_at, updated_at, updated_by) VALUES
   (
     'set-system-data-root',
+    'tenant-local',
     'system',
     NULL,
     'data.root',
@@ -716,6 +898,7 @@ INSERT INTO settings (id, scope, owner_user_id, key, value_json, is_deleted, del
   ),
   (
     'set-system-monitor-url',
+    'tenant-local',
     'system',
     NULL,
     'monitor.url',
@@ -727,6 +910,7 @@ INSERT INTO settings (id, scope, owner_user_id, key, value_json, is_deleted, del
   ),
   (
     'set-user-workspace',
+    'tenant-local',
     'user',
     'user-local-owner',
     'workspace',
@@ -751,9 +935,9 @@ VALUES (
 
 INSERT INTO schema_migrations (version, applied_at, description)
 VALUES (
-  '3',
+  '4',
   '1970-01-01T00:00:00Z',
-  'platform_v1 rev3: password hash + PII enc cols, refresh tokens, crypto key metadata'
+  'platform_v1 rev4: tenants, depts org tree, tenant-scoped RBAC/menus, data_scope'
 );
 
 COMMIT;

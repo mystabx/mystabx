@@ -70,6 +70,7 @@ P0 仓骨架已落地：`ui/`（Vue 3 + Vite）、`platform/`（CMake C++20）�
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.3.7 | 2026-12-07 | 租户 + 组织/部门数据隔离；platform.db rev4（`sys_tenants`/`sys_depts`/`data_scope`）；菜单 RBAC 按租户 |
 | v0.3.6 | 2026-12-07 | 平台 C++ 工具 CLI11 配置/CLI 规划（cli-config）；架构 §17.2 与产品 Phase 0–3 同步 |
 | v0.3.5 | 2026-12-07 | CTP 原生异步风险备忘与架构 R14 / 有序事件总线；产品 Phase 2–3 可选串行规则自动化映射 |
 | v0.3.4 | 2026-12-07 | 认证与加密设计；platform.db rev3（口令哈希 / PII 密文 / refresh） |

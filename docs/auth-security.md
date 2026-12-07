@@ -188,13 +188,14 @@ enc:v1:<key_id>:<base64url(nonce || ciphertext || tag)>
 
 **不加密（示例）：** `status`、`is_local_owner`、角色 `code`、菜单 `permission`、业务订单字段。
 
-### 4.3 库表增量（revision 3）
+### 4.3 库表增量（revision 3；rev4 兼容）
 
 详见 [数据库设计](./database-design.md) 与 `schemas/sql/platform_v1.sqlite.sql`：
 
 - `sys_users` 增加口令列与 `email_enc` / `phone_enc`；`display_name` 语义改为密文信封。  
 - 新表 `sys_refresh_tokens`：refresh **哈希**、过期、吊销。  
-- 新表 `sys_crypto_keys`：密钥元数据（purpose/algo/status），**无**密钥材料。
+- 新表 `sys_crypto_keys`：密钥元数据（purpose/algo/status），**无**密钥材料。  
+- **rev4：** `sys_users` / `sys_refresh_tokens` 带 `tenant_id`；JWT/会话须携带租户上下文，鉴权查询一律加租户谓词（见库表设计 §2.2）。
 
 ---
 

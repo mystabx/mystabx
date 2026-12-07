@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.6 |
+| 文档版本 | v0.3.7 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
 | 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
@@ -16,7 +16,7 @@
 
 ## 0. 文档范围
 
-**在范围内：** 分层、两语言边界、C++ 内模块划分、进程拓扑、因子核心、**数据存储与交互**、**身份 / RBAC / 菜单权限**、**策略编辑与受控回测**、CTP Gateway（含原生异步回调风险与有序吸收）、IPC、风控与审计、**平台 C++ 工具 CLI/配置约定（CLI11）**、**前端性能架构**、部署、仓库布局、验收判据。  
+**在范围内：** 分层、两语言边界、C++ 内模块划分、进程拓扑、因子核心、**数据存储与交互**、**身份 / 租户 / 组织数据隔离 / RBAC / 菜单权限**、**策略编辑与受控回测**、CTP Gateway（含原生异步回调风险与有序吸收）、IPC、风控与审计、**平台 C++ 工具 CLI/配置约定（CLI11）**、**前端性能架构**、部署、仓库布局、验收判据。  
 
 **不在范围内：** 具体类名级 API 冻结、券商商务准入、实盘开通流程细则（仅保留接口与闸门）。
 
@@ -416,7 +416,7 @@ Python FactorSpec  --compile-->  C++ ExecutionPlan
 | D4 | 因子与特征矩阵 | 批写后按实验/合约区间扫描；研究侧随机读切片 | `platform/engine` 写出；编排来自 `research.factor` | `research.experiment`、`ui/` 大表 |
 | D5 | 实验与回测结果 | 按 `experiment_id` 点查元数据；报告/明细按需扫描 | Runtime/编排写产物；元数据进库 | 研究用户、`ui/` |
 | D6 | 仿真/交易流水：委托、成交、持仓、资金 | 按 `client_order_id`/账户**点查**；按时间范围审计扫描；盘中以内存为权威 | `platform/runtime`（单写者） | Monitor、`research.sim`、`ui/` |
-| D7 | 权限与系统设置 | 点查为主；变更低频、必须审计 | **权威在 `platform/`**：`sys_users` / `sys_roles` / `sys_user_roles` / `sys_menus` / `sys_role_menus` + `settings`；`research.auth`/`settings` 只做客户端 API | 全栈 |
+| D7 | 权限与系统设置 | 点查为主；变更低频、必须审计 | **权威在 `platform/`**：`sys_tenants` / `sys_depts` / `sys_users` / `sys_roles` / `sys_user_roles` / `sys_menus` / `sys_role_menus` / `sys_role_depts` + `settings`；`research.auth`/`settings` 只做客户端 API | 全栈 |
 | D8 | 审计日志 | **只追加**；按时间/`trace_id`/`actor` 检索 | Runtime / Monitor / Catalog 写 | 合规查询、运维 |
 
 ### 8.2 存储选型与分层（少而明确）
@@ -439,7 +439,7 @@ Python FactorSpec  --compile-->  C++ ExecutionPlan
 | D4 因子 | **Parquet**（`data/factors/...`）+ 元数据行在 SQLite | 大矩阵列存；实验可复现 | 把因子矩阵塞进 SQLite BLOB |
 | D5 实验/回测 | 元数据 **SQLite**；大文件 **Parquet/JSON 报告** 落 `data/artifacts/` | 可检索 + 大对象外置 | 仅散落无索引的文件 |
 | D6 交易流水 | 盘中 **Runtime 内存权威**；落库 **SQLite**（或按日滚动）；导出 Parquet 供研究 | 满足单写者与对账；点查订单 | 多进程各写一套账 |
-| D7 权限/设置 | **SQLite**（`platform` 权威库；`sys_*` + `settings`） | API 在 `research.*`，存储与强制在 `platform/`；菜单权限经角色绑定，见 §8.7 | 仅放在前端 localStorage；独立 `sys_permissions` 表（首版不做） |
+| D7 权限/设置 | **SQLite**（`platform` 权威库；`sys_*` + `settings`） | API 在 `research.*`，存储与强制在 `platform/`；**租户谓词 + 菜单 RBAC + data_scope**，见 §8.7 | 仅放在前端 localStorage；独立 `sys_permissions` 表（首版不做）；云 SaaS 运营面 |
 | D8 审计 | **只追加 JSONL**（按日切割）+ SQLite 索引表（可选） | 写入简单、难篡改叙事清晰；检索用索引 | 复杂 ELK 首期必选 |
 
 嵌入式库文件建议路径：`data/platform/platform.db`（catalog、RBAC、settings、订单流水、实验元数据分 schema/表前缀）。PII 主密钥、JWT 签名密钥与 CTP 账号**永不**入库明文；走本地密钥文件 / 环境变量（见 [认证与加密](./auth-security.md)）。
@@ -602,55 +602,62 @@ ui / research.sim → Monitor API（鉴权）→ runtime 意图
 边界保持用户已确认口径：
 
 - **用户侧**：`research.auth`、`research.settings`、以及 `ui` 上的登录态、菜单树展示与预检。  
-- **权威**：`platform` 内 `sys_*` RBAC/菜单表与强制点（Monitor handlers、写 Catalog、读敏感流水、改 settings、改角色菜单授权）。  
-- **表级权威文档**：[数据库设计](./database-design.md)（DDL：`schemas/sql/platform_v1.sqlite.sql`，`schema_migrations.version = 3`）。  
-- **登录会话与静态加密**：[认证与加密](./auth-security.md)（JWT access + refresh；口令 Argon2id；PII 字段级 AES-GCM；Gateway 不验用户 JWT）。
+- **权威**：`platform` 内 `sys_*` 租户/组织/RBAC/菜单表与强制点（Monitor handlers、写 Catalog、读敏感流水、改 settings、改角色菜单授权、改 data_scope）。  
+- **表级权威文档**：[数据库设计](./database-design.md)（DDL：`schemas/sql/platform_v1.sqlite.sql`，`schema_migrations.version = 4`）。  
+- **登录会话与静态加密**：[认证与加密](./auth-security.md)（JWT access + refresh；口令 Argon2id；PII 字段级 AES-GCM；Gateway 不验用户 JWT；会话须携带 `tenant_id`）。
 
-#### 8.7.1 身份 / RBAC / 菜单表（D7）
+#### 8.7.1 身份 / 租户 / 组织 / RBAC / 菜单表（D7）
 
 | 表 | 职责 | 架构要点 |
 |---|---|---|
-| `sys_users` | 用户；`status`；`is_local_owner`；口令哈希与 PII 密文列 | 活跃用户名部分唯一（`WHERE is_deleted = 0`）；口令不可逆，PII 见认证文档 |
-| `sys_roles` | 角色；`code` 业务键（owner/researcher/trader/risk_admin/admin） | 同上；种子角色见库表设计 |
-| `sys_user_roles` | 用户↔角色 | 复合主键；软删后复权 = 复活行 |
-| `sys_menus` | 菜单树：`directory` / `menu` / `button`；`permission` 权限码；路由 `path`/`component` | 权限码挂菜单节点；首版无独立 permissions 表 |
-| `sys_role_menus` | **角色菜单授权**（分配/管理主路径） | 鉴权展开：用户→角色→菜单/`permission`；软删后复权 = 复活行 |
-| `sys_refresh_tokens` | refresh **哈希**、过期与吊销 | 明文 refresh 不入库 |
-| `sys_crypto_keys` | PII/相关密钥**元数据** | 原始密钥字节在 `data/secrets/` 或环境变量，不进 DB |
+| `sys_tenants` | 租户 | 硬隔离边界；种子 `local` |
+| `sys_depts` | 租户内组织/部门树 | `parent_id`；`(tenant_id, code)` 部分唯一 |
+| `sys_users` | 用户；`tenant_id`/`dept_id`；`status`；`is_local_owner`；口令哈希与 PII；可选 `data_scope` | 活跃 `(tenant_id, username)` 部分唯一；口令不可逆 |
+| `sys_roles` | 角色；租户内 `code`；**`data_scope`** | 菜单与行级范围都经角色落地 |
+| `sys_user_roles` | 用户↔角色 | 复合主键；软删后复权 = 复活行；应用层保证同租户 |
+| `sys_menus` | **租户内**菜单树；`permission`；路由 | 首版无独立 permissions 表 |
+| `sys_role_menus` | **角色菜单授权** | 鉴权：用户→角色→菜单/`permission`（本租户） |
+| `sys_role_depts` | `data_scope=custom` 部门白名单 | 软删后复权 = 复活行 |
+| `sys_refresh_tokens` | refresh **哈希**；带 `tenant_id` | 明文 refresh 不入库 |
+| `sys_crypto_keys` | PII/相关密钥**元数据** | 平台级（无 `tenant_id`）；原始密钥在 `data/secrets/` / env |
 
-**菜单权限分配流：**
+**租户 + 菜单权限 + 数据范围流：**
 
 ```text
-管理员维护 sys_menus 树
+管理员维护本租户 sys_menus / sys_depts
+        │
+        ├─► 按角色勾选菜单 → UPSERT/复活 sys_role_menus
+        └─► 设角色 data_scope（custom → sys_role_depts）
         │
         ▼
-按角色勾选节点 → UPSERT/复活 sys_role_menus（过滤 is_deleted=0）
+登录 / 会话：绑定 tenant_id + user_id + dept_id
+        → sys_user_roles → 角色集合
+        → 并集菜单树 + permission（仅本租户）
+        → 计算有效 data_scope（角色并集，用户字段可再收紧）
         │
-        ▼
-登录 / 会话：用户 → sys_user_roles → 角色集合 → 并集菜单树 + permission 码
-        │
-        ├─► ui：渲染侧栏/按钮（预检）
-        └─► platform Monitor / 研究 API：强制校验 permission / 菜单可达性
+        ├─► ui：侧栏/按钮预检；列表预过滤
+        └─► platform API：强制 tenant_id 谓词 + permission + 行级 data_scope
 ```
 
-写路径（用户、角色、菜单、授权、settings）一律经 `platform`，变更应进审计；`research.auth` 不得本地伪造授权结果充当强制。
+写路径（租户、部门、用户、角色、菜单、授权、settings）一律经 `platform`，变更应进审计；`research.auth` 不得本地伪造授权结果充当强制。
 
 | 资源 | 控制要点 |
 |---|---|
-| 合约/行情历史 | 角色可限制品种池；默认研究角色只读 |
-| 实验结果 | 按 `owner`/`ACL`；未授权不可读他人产物路径（API 层拦截，不只靠藏按钮） |
-| 交易流水 | 仿真交易员 / 风控角色；研究只读角色默认不可见完整资金细节（可配） |
-| 设置与风控阈值 | 写操作双闸：权限 + 审计日志；无审计变更不生效（R5） |
-| 菜单 / 按钮 / 管理 API | 以 `sys_role_menus` + `sys_menus.permission` 为准；前端藏入口且服务端再鉴权 |
-| 用户口令 / PII | 口令只哈希；展示名/邮箱/手机等落盘为密文信封；TLS 或 loopback 边界见认证文档 |
+| 跨租户任意资源 | **禁止**；缺 `tenant_id` 匹配即拒绝（共享 catalog 只读除外） |
+| 合约/行情历史 | 共享 catalog；角色可再限品种池；默认研究角色只读 |
+| 实验结果 / 策略 | `tenant_id` + `data_scope`（`owner_user_id` / `owner_dept_id`）；未授权不可读路径 |
+| 交易流水 | 同上；仿真交易员 / 风控角色；研究只读角色默认可配隐藏资金细节 |
+| 设置与风控阈值 | 租户内写操作双闸：权限 + 审计；无审计不生效（R5） |
+| 菜单 / 按钮 / 管理 API | 本租户 `sys_role_menus` + `permission`；前端藏入口且服务端再鉴权 |
+| 用户口令 / PII | 口令只哈希；PII 密文信封；见认证文档 |
 
 #### 8.7.2 软删除（产品可见行为 ↔ 存储）
 
 除 `schema_migrations` 外，业务表均带 `is_deleted` + `deleted_at`（ISO-8601 UTC）。架构强制：
 
-1. **列表、登录身份、菜单展开、鉴权查询**一律 `is_deleted = 0`（含角色菜单展开）。  
-2. **连接表**（`sys_user_roles`、`sys_role_menus`）：撤销 = 软删；再次授予 = 将同行 `is_deleted` 置 0 并刷新 `granted_at`/`granted_by`，禁止为同一 `(a,b)` 再 INSERT。  
-3. **非 FK 自然键**（`username`、`sys_roles.code`、`sys_menus.code`、settings key）：软删后允许新活跃行复用同名（部分唯一索引）。  
+1. **列表、登录身份、菜单展开、鉴权查询**一律 `is_deleted = 0`（含角色菜单与 `sys_role_depts` 展开）。  
+2. **连接表**（`sys_user_roles`、`sys_role_menus`、`sys_role_depts`）：撤销 = 软删；再次授予 = 将同行 `is_deleted` 置 0 并刷新 `granted_at`/`granted_by`，禁止为同一 `(a,b)` 再 INSERT。  
+3. **非 FK 自然键**（`sys_tenants.code`、租户内 `username`/角色 `code`/菜单 `code`/部门 `code`、settings key）：软删后允许新活跃行复用同名（部分唯一索引）。  
 4. **FK 父业务键**（被他表 `REFERENCES`）：硬 UNIQUE，软删仍占键；需同键再建则先复活或改键/物理清理（见库表设计 §3.3）。  
 5. `status=disabled` 与软删正交：禁用可逆且仍占键；软删表示管理面移除。
 
@@ -658,9 +665,9 @@ ui / research.sim → Monitor API（鉴权）→ runtime 意图
 
 | 阶段 | 存储与交互交付 |
 |---|---|
-| Phase 0–1 | `data/history` Parquet + manifests；SQLite 中 catalog/日历 + **`sys_*` RBAC/菜单种子**；`research.data` / `research.auth` 读路径；引擎扫 Parquet |
-| Phase 2 | Runtime 流水落 SQLite；audit JSONL；Monitor 快照/WS；可选 `data/journal`；登录后按菜单树裁剪前端路由 |
-| Phase 3 | 菜单权限管理面与多用户流程；实验 ACL；归档拷贝；Postgres/MySQL 可选迁移；多盘冷温分离演练 |
+| Phase 0–1 | `data/history` Parquet + manifests；SQLite 中 catalog/日历 + **`sys_*` 租户/部门/RBAC/菜单种子（rev4）**；`research.data` / `research.auth` 读路径；引擎扫 Parquet |
+| Phase 2 | Runtime 流水落 SQLite（带 `tenant_id`）；audit JSONL；Monitor 快照/WS；可选 `data/journal`；登录后按本租户菜单树裁剪前端路由 |
+| Phase 3 | 租户/部门/菜单权限管理面与多用户流程；`data_scope` 强制验收；实验 ACL；归档拷贝；Postgres/MySQL 可选迁移；多盘冷温分离演练 |
 
 首期**不**依赖：分布式时序库、消息总线云服务、前端直连数据库文件。
 
@@ -907,13 +914,14 @@ flowchart LR
 |---|---|
 | 密钥 | CTP 账号等禁止进 git |
 | 网络 | Gateway 不对外；Monitor 默认本机或 mTLS |
-| 权限 | 研究用户 ≠ 发单角色；前端按 **菜单/`permission`（`sys_role_menus`）** 藏按钮且服务端再鉴权；授权变更审计 |
+| 权限 | 研究用户 ≠ 发单角色；**租户硬隔离**；行级 **`data_scope`**；前端按 **菜单/`permission`（本租户 `sys_role_menus`）** 藏按钮且服务端再鉴权；授权变更审计 |
 | 用户策略代码 | 沙箱 Worker；导入白名单；不进 C++/Gateway；保存与运行全审计 |
 | 供给链 | SBOM；CTP/采集库/AG Grid 等单独声明 |
 
-### 14.3 多用户
+### 14.3 多用户 / 多租户 / 组织隔离
 
-Phase 1 默认单用户（种子 `local-owner` + 菜单授权已在 schema）；Phase 3 打开多 `actor`、菜单权限管理面、实验 ACL、发单 RBAC 流程。表模型不换。非云 SaaS 多租户。
+Phase 1 默认单租户单用户（种子 `tenant-local` + 根部门 + `local-owner` + 菜单授权已在 schema rev4）；Phase 3 打开多 `actor`、租户/部门管理面、菜单权限管理面、`data_scope` 强制、实验 ACL、发单 RBAC 流程。表模型（`tenant_id` + `sys_depts` + `data_scope`）已具备。  
+**自托管逻辑多租户**在范围内；**非**云上 SaaS 多租户商业运营。
 
 ### 14.4 许可证
 
@@ -1085,6 +1093,8 @@ flowchart TD
 | A13 | 角色未授权某 `sys_menus.permission` | 对应 API 拒绝；软删 `sys_role_menus` 后旧会话不得继续越权（须重鉴权或短 TTL） |
 | A14 | 鉴权/菜单展开查询 | 不得返回 `is_deleted=1` 的用户、角色、菜单或授权行 |
 | A15 | CTP 多类回调并发注入 | 权威订单/持仓仅由 Runtime 单写者更新；无回调线程直接改仓；策略侧观测顺序由事件总线定义（可测） |
+| A16 | 用户会话 `tenant_id=A` 请求租户 B 的用户/菜单/策略/订单 | API 拒绝或空结果；不得串读 |
+| A17 | `data_scope=dept` 用户列实验/策略 | 不得返回其他部门 `owner_dept_id` 行（同租户） |
 | F1–F4 | 见 §12.6 | 前端性能与隔离 |
 
 ---
@@ -1141,3 +1151,4 @@ flowchart TD
 | v0.3.4 | 2026-12-07 | 交叉链接认证与加密；schema rev3（口令哈希、PII 密文、refresh/密钥元数据表） |
 | v0.3.5 | 2026-12-07 | 补充 CTP 原生异步多线程风险与有序事件总线（R14/§9.2.1/§9.5/A15）；链接 [ctp-async-risks.md](./ctp-async-risks.md) 与外部参考 URL |
 | v0.3.6 | 2026-12-07 | 平台 C++ 工具采用 CLI11：§3.4 依赖、§4 工具 CLI 进程、§17.2 配置优先级/密钥/退出码；链接 [cli-config.md](./cli-config.md) |
+| v0.3.7 | 2026-12-07 | 租户硬隔离 + 组织 `data_scope`；§8.7/`sys_tenants`/`sys_depts`；菜单 RBAC 按租户；验收 A16/A17；对齐 schema rev4 |
