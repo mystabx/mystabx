@@ -3,7 +3,7 @@
 //  mystabx
 //
 //  Post-login Fincept-style home: dual-layer top bar (utility + module tabs),
-//  ticker / workspace / widget grid for DASHBOARD; other modules placeholder.
+//  workspace / widget grid for 工作台; other modules placeholder.
 //
 
 import SwiftUI
@@ -13,21 +13,20 @@ struct DashboardShellView: View {
     @Environment(AppThemeController.self) private var theme
 
     @State private var module: DashboardModule = .dashboard
-    @State private var workspaceTab: String = "Dashboard"
+    @State private var workspaceTab: String = "工作台"
     @State private var searchText: String = ""
     @State private var showCommandPalette = false
     @State private var showChatPlaceholder = false
 
     private var palette: TerminalPalette { TerminalPalette(isDark: theme.mode == .dark) }
-    private let workspaceTabs = ["Dashboard", "默认台", "夜盘盯盘"]
-    private let menuTitles = ["File", "Navigate", "View", "Help"]
+    private let workspaceTabs = ["工作台", "默认台", "夜盘盯盘"]
+    private let menuTitles = ["文件", "导航", "视图", "帮助"]
 
     var body: some View {
         VStack(spacing: 0) {
             utilityToolbar
             moduleNavBar
             if module == .dashboard {
-                tickerStrip
                 workspaceStrip
             }
             mainBoard
@@ -38,10 +37,10 @@ struct DashboardShellView: View {
         .sheet(isPresented: $showCommandPalette) {
             commandPaletteSheet
         }
-        .alert("CHAT", isPresented: $showChatPlaceholder) {
-            Button("OK", role: .cancel) {}
+        .alert("聊天", isPresented: $showChatPlaceholder) {
+            Button("好", role: .cancel) {}
         } message: {
-            Text("聊天面板占位；后续接入 AI Chat。")
+            Text("聊天面板占位；后续接入 AI 对话。")
         }
     }
 
@@ -57,7 +56,7 @@ struct DashboardShellView: View {
 
             liveLamp
 
-            Text("Drag any symbol here to pin")
+            Text("拖入合约代码以固定")
                 .font(.system(size: 10, design: .default).italic())
                 .foregroundStyle(palette.mutedText)
                 .lineLimit(1)
@@ -89,8 +88,8 @@ struct DashboardShellView: View {
                 HStack(spacing: 4) {
                     Image(systemName: "circle.fill")
                         .font(.system(size: 6))
-                    Text("CHAT")
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    Text("聊天")
+                        .font(.system(size: 10, weight: .bold, design: .default))
                 }
                 .foregroundStyle(palette.accent)
                 .padding(.horizontal, 8)
@@ -101,12 +100,13 @@ struct DashboardShellView: View {
                 )
             }
             .buttonStyle(.plain)
+            .contentShape(Rectangle())
 
             Button {
                 session.logout()
             } label: {
-                Text("LOGOUT")
-                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                Text("退出")
+                    .font(.system(size: 10, weight: .bold, design: .default))
                     .foregroundStyle(palette.up)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
@@ -116,50 +116,60 @@ struct DashboardShellView: View {
                     )
             }
             .buttonStyle(.plain)
+            .contentShape(Rectangle())
         }
         .padding(.leading, 78) // clear traffic lights
         .padding(.trailing, 12)
-        .padding(.top, 8)
+        .padding(.top, 6)
         .padding(.bottom, 6)
-        .frame(minHeight: 36)
+        .frame(height: 40)
         .background(palette.panel)
+        .contentShape(Rectangle())
+        .clipped()
         .overlay(alignment: .bottom) {
             Rectangle().fill(palette.border).frame(height: 1)
         }
     }
 
     private var menuCluster: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 4) {
             ForEach(menuTitles, id: \.self) { title in
                 Menu {
                     switch title {
-                    case "File":
-                        Button("New Window") {}
-                        Button("Save Layout") {}
+                    case "文件":
+                        Button("新建窗口") {}
+                        Button("保存布局") {}
                         Divider()
-                        Button("Refresh All") {}
-                    case "Navigate":
+                        Button("全部刷新") {}
+                    case "导航":
                         ForEach(DashboardModule.allCases) { item in
-                            Button(item.rawValue) { module = item }
+                            Button(item.title) { module = item }
                         }
-                    case "View":
+                    case "视图":
                         Button(theme.mode.toggleHelp) {
                             withAnimation(.easeInOut(duration: 0.2)) { theme.toggle() }
                         }
-                        Button("Toggle Full Screen") {}
+                        Button("切换全屏") {}
                     default:
-                        Button("Documentation") {}
-                        Button("About mystabx") {}
+                        Button("文档") {}
+                        Button("关于 mystabx") {}
                     }
                 } label: {
                     Text(title)
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(palette.secondaryText)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 28)
+                        .contentShape(Rectangle())
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
+                .contentShape(Rectangle())
             }
         }
+        .frame(height: 28)
+        .contentShape(Rectangle())
     }
 
     private var searchField: some View {
@@ -170,7 +180,7 @@ struct DashboardShellView: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(palette.mutedText)
-                Text("Search symbol…")
+                Text("搜索合约…")
                     .font(.system(size: 11))
                     .foregroundStyle(palette.mutedText)
                 Spacer(minLength: 4)
@@ -206,8 +216,8 @@ struct DashboardShellView: View {
                 .font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .foregroundStyle(palette.primaryText)
             toolbarDivider
-            Text("PROFESSIONAL RESEARCH DESK")
-                .font(.system(size: 9, weight: .medium, design: .monospaced))
+            Text("专业研究台")
+                .font(.system(size: 9, weight: .medium, design: .default))
                 .foregroundStyle(palette.secondaryText)
                 .lineLimit(1)
             toolbarDivider
@@ -233,15 +243,19 @@ struct DashboardShellView: View {
 
     private var moduleNavBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 2) {
+            HStack(spacing: 4) {
                 ForEach(DashboardModule.allCases) { item in
                     moduleTab(item)
                 }
             }
             .padding(.horizontal, 10)
-            .padding(.vertical, 4)
+            .padding(.vertical, 6)
+            .frame(minHeight: 36)
         }
+        .frame(height: 40)
         .background(palette.panelElevated)
+        .contentShape(Rectangle())
+        .clipped()
         .overlay(alignment: .bottom) {
             Rectangle().fill(palette.border).frame(height: 1)
         }
@@ -252,15 +266,18 @@ struct DashboardShellView: View {
         return Button {
             module = item
         } label: {
-            Text(item.rawValue)
-                .font(.system(size: 11, weight: .bold, design: .monospaced))
+            Text(item.title)
+                .font(.system(size: 11, weight: .semibold, design: .default))
                 .foregroundStyle(selected ? Color.black : palette.secondaryText)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .frame(minHeight: 28)
                 .background(selected ? palette.accent : Color.clear)
                 .clipShape(RoundedRectangle(cornerRadius: 3))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .contentShape(Rectangle())
     }
 
     private func clockString(_ date: Date) -> String {
@@ -273,15 +290,15 @@ struct DashboardShellView: View {
 
     private var commandPaletteSheet: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Command")
+            Text("命令")
                 .font(.headline)
-            TextField("Search symbol or screen…", text: $searchText)
+            TextField("搜索合约或页面…", text: $searchText)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit {
                     jumpFromSearch()
                 }
             List(DashboardModule.allCases) { item in
-                Button(item.rawValue) {
+                Button(item.title) {
                     module = item
                     showCommandPalette = false
                     searchText = ""
@@ -289,7 +306,7 @@ struct DashboardShellView: View {
             }
             HStack {
                 Spacer()
-                Button("Close") {
+                Button("关闭") {
                     showCommandPalette = false
                 }
                 .keyboardShortcut(.cancelAction)
@@ -300,73 +317,17 @@ struct DashboardShellView: View {
     }
 
     private func jumpFromSearch() {
-        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        if let match = DashboardModule.allCases.first(where: { $0.rawValue.contains(q) || $0.id.contains(q) }) {
+        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let upper = q.uppercased()
+        if let match = DashboardModule.allCases.first(where: {
+            $0.title.localizedCaseInsensitiveContains(q)
+                || $0.id.localizedCaseInsensitiveContains(upper)
+                || $0.rawValue.localizedCaseInsensitiveContains(upper)
+        }) {
             module = match
         }
         showCommandPalette = false
         searchText = ""
-    }
-
-    // MARK: - Ticker
-
-    private var tickerStrip: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { context in
-            let offset = tickerOffset(at: context.date)
-            HStack(spacing: 0) {
-                tickerContent
-                    .offset(x: offset)
-                tickerContent
-                    .offset(x: offset)
-            }
-        }
-        .frame(height: 28)
-        .clipped()
-        .background(palette.panelElevated)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(palette.hairline).frame(height: 1)
-        }
-        .overlay(alignment: .leading) {
-            LinearGradient(
-                colors: [palette.panelElevated, palette.panelElevated.opacity(0)],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            .frame(width: 24)
-        }
-        .overlay(alignment: .trailing) {
-            LinearGradient(
-                colors: [palette.panelElevated.opacity(0), palette.panelElevated],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            .frame(width: 24)
-        }
-    }
-
-    private var tickerContent: some View {
-        HStack(spacing: 22) {
-            ForEach(DashboardDemoData.ticker) { tick in
-                HStack(spacing: 8) {
-                    Text(tick.symbol)
-                        .font(.system(size: 11, weight: .bold, design: .monospaced))
-                        .foregroundStyle(palette.primaryText)
-                    Text(DashboardDemoData.price(tick.last))
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(palette.secondaryText)
-                    Text(DashboardDemoData.pct(tick.changePct))
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(palette.change(tick.changePct))
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-    }
-
-    private func tickerOffset(at date: Date) -> CGFloat {
-        let cycle: Double = 48
-        let progress = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: cycle) / cycle
-        return -CGFloat(progress) * 1400
     }
 
     // MARK: - Workspace tabs
@@ -408,54 +369,104 @@ struct DashboardShellView: View {
 
     private var mainBoard: some View {
         HStack(spacing: 0) {
-            ScrollView {
-                Group {
-                    if module == .dashboard {
-                        widgetGrid
-                    } else {
+            Group {
+                if module == .dashboard {
+                    adaptiveWidgetBoard
+                } else {
+                    ScrollView {
                         placeholderModule
+                            .padding(10)
                     }
                 }
-                .padding(10)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             if module == .dashboard {
                 MarketPulseRail(palette: palette)
                     .frame(width: 248)
+                    .frame(maxHeight: .infinity)
             }
         }
     }
 
-    private var widgetGrid: some View {
-        VStack(spacing: 10) {
-            HStack(alignment: .top, spacing: 10) {
-                IndexBoardTile(palette: palette)
-                    .frame(minHeight: 220)
-                SectorHeatmapTile(palette: palette)
-                    .frame(minHeight: 220)
-                RiskOnOffTile(palette: palette)
-                    .frame(minHeight: 220)
-            }
-            .frame(maxWidth: .infinity)
+    /// Fills the left pane: scales row heights with the window; reflows columns when narrow.
+    private var adaptiveWidgetBoard: some View {
+        GeometryReader { geo in
+            let inset: CGFloat = 10
+            let gap: CGFloat = 10
+            let width = max(0, geo.size.width - inset * 2)
+            let height = max(0, geo.size.height - inset * 2)
+            let columns = widgetColumnCount(for: width)
 
-            HStack(alignment: .top, spacing: 10) {
-                MoversTile(palette: palette)
-                    .frame(minHeight: 210)
-                NewsTile(palette: palette)
-                    .frame(minHeight: 210)
+            Group {
+                if columns == 1 {
+                    ScrollView {
+                        VStack(spacing: gap) {
+                            widgetCell(0).frame(maxWidth: .infinity).frame(minHeight: 180)
+                            widgetCell(1).frame(maxWidth: .infinity).frame(minHeight: 180)
+                            widgetCell(2).frame(maxWidth: .infinity).frame(minHeight: 180)
+                            widgetCell(3).frame(maxWidth: .infinity).frame(minHeight: 180)
+                            widgetCell(4).frame(maxWidth: .infinity).frame(minHeight: 180)
+                            widgetCell(5).frame(maxWidth: .infinity).frame(minHeight: 180)
+                            widgetCell(6).frame(maxWidth: .infinity).frame(minHeight: 180)
+                            widgetCell(7).frame(maxWidth: .infinity).frame(minHeight: 180)
+                        }
+                        .padding(inset)
+                        .frame(maxWidth: .infinity)
+                    }
+                } else if columns == 2 {
+                    let rowHeight = max(120, (height - gap * 3) / 4)
+                    VStack(spacing: gap) {
+                        widgetRow([0, 1], gap: gap, height: rowHeight)
+                        widgetRow([2, 3], gap: gap, height: rowHeight)
+                        widgetRow([4, 5], gap: gap, height: rowHeight)
+                        widgetRow([6, 7], gap: gap, height: rowHeight)
+                    }
+                    .padding(inset)
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                } else {
+                    // Wide Fincept layout: 3 / 2 / 3 — row heights share leftover space (incl. removed ticker).
+                    let rowHeight = max(120, (height - gap * 2) / 3)
+                    VStack(spacing: gap) {
+                        widgetRow([0, 1, 2], gap: gap, height: rowHeight)
+                        widgetRow([3, 4], gap: gap, height: rowHeight)
+                        widgetRow([5, 6, 7], gap: gap, height: rowHeight)
+                    }
+                    .padding(inset)
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                }
             }
-            .frame(maxWidth: .infinity)
+        }
+    }
 
-            HStack(alignment: .top, spacing: 10) {
-                EconomicCalendarTile(palette: palette)
-                    .frame(minHeight: 200)
-                FXCommoditiesTile(palette: palette)
-                    .frame(minHeight: 200)
-                DeskNoteTile(palette: palette)
-                    .frame(minHeight: 200)
+    private func widgetColumnCount(for width: CGFloat) -> Int {
+        if width >= 960 { return 3 }
+        if width >= 640 { return 2 }
+        return 1
+    }
+
+    private func widgetRow(_ indices: [Int], gap: CGFloat, height: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: gap) {
+            ForEach(indices, id: \.self) { index in
+                widgetCell(index)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
+    }
+
+    @ViewBuilder
+    private func widgetCell(_ index: Int) -> some View {
+        switch index {
+        case 0: IndexBoardTile(palette: palette)
+        case 1: SectorHeatmapTile(palette: palette)
+        case 2: RiskOnOffTile(palette: palette)
+        case 3: MoversTile(palette: palette)
+        case 4: NewsTile(palette: palette)
+        case 5: EconomicCalendarTile(palette: palette)
+        case 6: FXCommoditiesTile(palette: palette)
+        default: DeskNoteTile(palette: palette)
         }
     }
 
@@ -467,12 +478,12 @@ struct DashboardShellView: View {
             Text("\(module.placeholderTitle) 工作区")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(palette.primaryText)
-            Text("模块导航已切换；业务页后续接入。当前首页以 DASHBOARD 演示台为准。")
+            Text("模块导航已切换；业务页后续接入。当前首页以「工作台」演示台为准。")
                 .font(.system(size: 12))
                 .foregroundStyle(palette.secondaryText)
                 .multilineTextAlignment(.center)
         }
-        .frame(maxWidth: .infinity, minHeight: 360)
+        .frame(maxWidth: .infinity, minHeight: 360, maxHeight: .infinity)
         .padding(24)
         .background(palette.panel)
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(palette.border, lineWidth: 1))
@@ -486,7 +497,7 @@ struct DashboardShellView: View {
             statusChip(dot: palette.live, text: "ONLINE")
             Text("DEMO FEED")
                 .foregroundStyle(palette.secondaryText)
-            Text("tab · \(module.rawValue)")
+            Text("tab · \(module.title)")
                 .foregroundStyle(palette.mutedText)
             Spacer()
             Text("mem 182 MB")

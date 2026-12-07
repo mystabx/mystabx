@@ -7,34 +7,48 @@
 
 import Foundation
 
-/// Fincept-style main tab bar labels (screenshot order).
+/// Main module tabs (Fincept order; Chinese labels, futures-desk wording).
 enum DashboardModule: String, CaseIterable, Identifiable {
-    case dashboard = "DASHBOARD"
-    case markets = "MARKETS"
-    case crypto = "CRYPTO"
-    case equity = "EQUITY"
-    case portfolio = "PORTFOLIO"
-    case news = "NEWS"
-    case aiChat = "AI CHAT"
-    case backtest = "BACKTEST"
-    case algo = "ALGO"
-    case nodes = "NODES"
-    case code = "CODE"
-    case quantLab = "QUANT LAB"
-    case quantlib = "QUANTLIB"
-    case settings = "SETTINGS"
-    case profile = "PROFILE"
+    case dashboard
+    case markets
+    case crypto
+    case equity
+    case portfolio
+    case news
+    case aiChat
+    case backtest
+    case algo
+    case nodes
+    case code
+    case quantLab
+    case quantlib
+    case settings
+    case profile
 
     var id: String { rawValue }
 
-    var placeholderTitle: String {
+    /// Nav / placeholder title.
+    var title: String {
         switch self {
-        case .dashboard: return "Dashboard"
-        case .aiChat: return "AI Chat"
-        case .quantLab: return "Quant Lab"
-        default: return rawValue.capitalized
+        case .dashboard: return "工作台"
+        case .markets: return "行情"
+        case .crypto: return "加密"
+        case .equity: return "股指"
+        case .portfolio: return "组合"
+        case .news: return "资讯"
+        case .aiChat: return "AI对话"
+        case .backtest: return "回测"
+        case .algo: return "策略"
+        case .nodes: return "节点"
+        case .code: return "代码"
+        case .quantLab: return "量化实验室"
+        case .quantlib: return "QuantLib"
+        case .settings: return "设置"
+        case .profile: return "个人资料"
         }
     }
+
+    var placeholderTitle: String { title }
 }
 
 struct QuoteTick: Identifiable, Hashable {

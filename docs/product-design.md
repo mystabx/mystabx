@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.5.0 |
+| 文档版本 | v0.5.1 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 设计稿；登录墙已接入；登录后为 **Fincept 双层顶栏 + Dashboard 演示台**；真实行情/下单与 AppKit/C++ 桥待演进 |
+| 状态 | 设计稿；登录墙已接入；登录后为 **Fincept 双层顶栏 + Dashboard 演示台**（无全局 ticker）；真实行情/下单与 AppKit/C++ 桥待演进 |
 | 配套文档 | [架构设计](./architecture.md) · [macOS 客户端](./macos-client.md) · [客户端鉴权](./auth-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
 | 许可证语境 | MIT No Attribution（根目录 `LICENSE`） |
 
@@ -98,17 +98,17 @@
 
 ### 5.3 原 Vue / Studio 能力 → 原生视图映射
 
-登录后主壳为 **Fincept 双层顶栏**（见 [macos-client.md §6](./macos-client.md)）：工具栏 + DASHBOARD…PROFILE 模块导航；DASHBOARD 含 ticker / 网格 / Market Pulse；其余模块占位；演示数据，未接 CTP。下表为能力映射。
+登录后主壳为 **Fincept 双层顶栏**（见 [macos-client.md §6](./macos-client.md)）：工具栏（文件/导航等中文）+ 工作台…个人资料 模块导航（扩大点击热区）；「工作台」含工作区标签 / 自适应主网格 / 固定宽 Market Pulse（无中间滚动 ticker）；其余模块占位；演示数据，未接 CTP。下表为能力映射。
 
 | 原能力（已移除） | 原生规划 | 现状 |
 |---|---|---|
 | 登录页 | **已接入**（SwiftUI，对照历史 Vue 气质；本地鉴权） | 已接入 |
 | 用户 / 角色 / 菜单 / 权限管理页 | **取消**（无机构 RBAC 界面） | 不实现 |
-| （本机总览） | DASHBOARD | **已接入**（双层顶栏 + 演示数据） |
-| 行情 / 自选 / 仿真交易台 | MARKETS / EQUITY 等 | 模块导航占位 |
-| 策略工作台 / 回测页 | BACKTEST / ALGO / QUANT LAB | 模块导航占位 |
-| Studio 研究浏览 | NODES / CODE / NEWS 等 | 模块导航占位 |
-| 系统设置 / 风控参数 | SETTINGS / PROFILE | 模块导航占位 |
+| （本机总览） | 工作台 | **已接入**（双层顶栏 + 演示数据） |
+| 行情 / 自选 / 仿真交易台 | 行情 / 股指 等 | 模块导航占位 |
+| 策略工作台 / 回测页 | 回测 / 策略 / 量化实验室 | 模块导航占位 |
+| Studio 研究浏览 | 节点 / 代码 / 资讯 等 | 模块导航占位 |
+| 系统设置 / 风控参数 | 设置 / 个人资料 | 模块导航占位 |
 | 审计列表 | 操作 / 风险事件浏览器 | 未做 |
 
 ### 5.4 明确延期
@@ -164,6 +164,7 @@
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.5.1 | 2026-12-08 | 顶栏热区加大；去掉中间 ticker；主网格随窗自适应；模块/工具栏中文化（见 macos-client.md v0.8.1） |
 | v0.5.0 | 2026-12-08 | 登录后顶栏改为 Fincept 双层（工具栏 + 模块导航；见 macos-client.md v0.8.0） |
 | v0.4.9 | 2026-12-07 | 登录后落地 Fincept 式工作台首页（演示数据；见 macos-client.md v0.7.0） |
 | v0.4.8 | 2026-12-07 | 登录后改回空白画布；暂停 Fincept 顶栏 / 侧栏壳（见 macos-client.md v0.6.0） |

@@ -2,8 +2,8 @@
 
 | 项 | 内容 |
 |---|---|
-| 日期 | 2026-12-07（Asia/Shanghai） |
-| 对照文档 | 产品 / 架构 **v0.5.0** · macOS 客户端 **v0.8.0** · 鉴权 **v0.1.7** · 数据库 **v0.5.0（schema rev5）** · 审计 v0.2.1 · CTP 异步 v0.2.1 · CLI11 v0.2.1 |
+| 日期 | 2026-12-08（Asia/Shanghai） |
+| 对照文档 | 产品 / 架构 **v0.5.1** · macOS 客户端 **v0.8.1** · 鉴权 **v0.1.8** · 数据库 **v0.5.0（schema rev5）** · 审计 v0.2.1 · CTP 异步 v0.2.1 · CLI11 v0.2.1 |
 | 对照代码 | `/Users/x/Documents/mystabx` |
 
 仓库处于 **Phase 0.5**：业务 C++ 树已清空；Mac 客户端以用户新建的 Xcode 工程为起点，已整理到仓库根并可编译；登录后 Fincept 双层顶栏 + Dashboard 演示台已落地；Bridge/C++ 与真实业务 UI 未落地。
@@ -17,7 +17,7 @@
 | 仓库根 Xcode | `mystabx.xcodeproj`（scheme `mystabx`）；`xcodebuild` Debug 可过 |
 | App 目录 | `Mystabx/App` + `Mystabx/Resources`；Groups 与磁盘一致 |
 | 登录墙 | SwiftUI `LoginView` + 本地 HMAC 鉴权 |
-| 登录后主壳 | Fincept 双层顶栏 `DashboardShellView`（工具栏 + 模块导航 / DASHBOARD 演示台；其余占位） |
+| 登录后主壳 | Fincept 双层顶栏 `DashboardShellView`（中文工具栏 + 工作台…个人资料热区加大 / 自适应网格 + 固定宽 Market Pulse；无中间 ticker；其余占位） |
 | 桥接预留 | `MystabxBridge/` · `CppCore/` · `SharedOptional/` 在磁盘与工程 Groups 中；**无** target membership |
 | 测试目录 | `mystabxTests/` · `mystabxUITests/` |
 | 文档 / 品牌隔离 | `docs/` · `brand/` 不进编译 target |
@@ -64,6 +64,7 @@
 
 | 日期 | 说明 |
 |---|---|
+| 2026-12-08 | 对照升至产品/架构 v0.5.1 · 客户端 v0.8.1 · 鉴权 v0.1.8：顶栏热区加大；删除中间 ticker；主网格随窗自适应；模块/工具栏中文化 |
 | 2026-12-08 | 对照升至产品/架构 v0.5.0 · 客户端 v0.8.0 · 鉴权 v0.1.7：Fincept 双层顶栏（工具栏 + DASHBOARD…PROFILE） |
 | 2026-12-07 | 客户端 v0.7.1：AppIcon 全出血重导出 + AccentColor；对照仍为产品/架构 v0.4.9 · 鉴权 v0.1.6 |
 | 2026-12-07 | 对照升至产品/架构 v0.4.9 · 客户端 v0.7.0 · 鉴权 v0.1.6：Fincept 式工作台首页（演示数据） |

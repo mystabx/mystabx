@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.1.7 |
+| 文档版本 | v0.1.8 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 本地哈希校验已落地；登录后 Fincept 双层顶栏 + Dashboard；无栏 + 主题偏好；远程仅为 stub |
+| 状态 | 本地哈希校验已落地；登录后 Fincept 双层顶栏 + Dashboard（无全局 ticker）；无栏 + 主题偏好；远程仅为 stub |
 | 配套 | [macOS 客户端](./macos-client.md) · [产品设计](./product-design.md) · [架构设计](./architecture.md) |
 
 ---
@@ -117,7 +117,7 @@ PY
 | `Mystabx/App/Views/LoginView.swift` | 登录 UI |
 | `Mystabx/App/Views/RootView.swift` | 登录 ↔ 工作台主壳切换 |
 | `Mystabx/App/ContentView.swift` | 登录后宿主 → `DashboardShellView` |
-| `Mystabx/App/Shell/` | Fincept 双层顶栏 + Dashboard（演示数据） |
+| `Mystabx/App/Shell/` | Fincept 双层顶栏 + Dashboard（演示数据；无全局 ticker） |
 | `mystabxTests/AuthLocalTests.swift` | 哈希与本地登录单测 |
 
 ---
@@ -126,6 +126,7 @@ PY
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.1.8 | 2026-12-08 | 顶栏菜单/模块热区加大；去掉中间 ticker；主网格随窗自适应；菜单中文化（见 macos-client v0.8.1） |
 | v0.1.7 | 2026-12-08 | 登录后双层顶栏（LOGOUT / ⌘K / 模块导航）；Accent 映射截图橙强调 |
 | v0.1.6 | 2026-12-07 | 登录成功进入 Fincept 式工作台；恢复 Shell；顶栏可退出 |
 | v0.1.5 | 2026-12-07 | 登录成功进入空白画布；移除 Shell；暂停 Fincept 顶栏改造 |
