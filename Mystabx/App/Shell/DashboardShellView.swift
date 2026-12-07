@@ -390,6 +390,12 @@ struct DashboardShellView: View {
                         PortfolioBoardView(palette: palette)
                     case .news:
                         NewsBoardView(palette: palette)
+                    case .backtest, .algo, .nodes, .code, .quantLab, .quantlib:
+                        if let desk = QuantDesk(module: module) {
+                            QuantFamilyBoardView(desk: desk, palette: palette)
+                        } else {
+                            placeholderModule
+                        }
                     default:
                         ScrollView {
                             placeholderModule

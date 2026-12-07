@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.8.9 |
+| 文档版本 | v0.9.0 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 登录/主页均无栏；Fincept 终端壳 + 工作台/行情/股指/组合/资讯演示；Assets：AppIcon + AccentColor + Wordmark；本地鉴权；Bridge/C++ 仅预留 |
+| 状态 | 登录/主页均无栏；Fincept 终端壳 + 工作台…资讯 + P6 量化族演示；Assets：AppIcon + AccentColor + Wordmark；本地鉴权；Bridge/C++ 仅预留 |
 | 配套 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [客户端鉴权](./auth-client.md) · [仓库说明](../README.md) |
 
 ---
@@ -107,10 +107,11 @@ Swift
 | 股指 | `TradeDeskView`（P3）：自选 + K 线占位 + 盘口/买卖票 + 持仓/委托 blotter（本地演示，不路由 CTP） |
 | 组合 | `PortfolioBoardView`（P4）：净值摘要 + 持仓地图/板块配置 + 持仓表 + 成交演示（自适应） |
 | 资讯 | `NewsBoardView`（P5）：快讯列表 + 分类/影响筛选 + BREAKING 可选 + 详情（自适应） |
+| 量化族 | `QuantFamilyBoardView`（P6）：回测 / 策略 / 节点 / 代码 / 量化实验室 / QuantLib 可切换壳+演示交互 |
 | 右侧栏 | Market Pulse 固定 268；宽 < 980 或关 PULSE 时收起 |
 | 底栏 | ONLINE / DEMO FEED / tab / lat / READY |
 
-源码：`Mystabx/App/Shell/`（含 Markets / Trade / Portfolio / News）。演示数据，未接 CTP。其余模块仍占位。
+源码：`Mystabx/App/Shell/`（含 Markets / Trade / Portfolio / News / Quant）。演示数据，未接 CTP / 引擎。设置与个人资料等仍占位。
 
 产品能力映射仍见 [product-design.md](./product-design.md) §5.3。
 
@@ -130,6 +131,7 @@ Swift
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.9.0 | 2026-12-08 | P6 量化族：回测/策略/节点/代码/实验室/QuantLib 演示壳 |
 | v0.8.9 | 2026-12-08 | P5 资讯：快讯列表 / 分类影响筛选 / BREAKING 可选 / 详情 |
 | v0.8.8 | 2026-12-08 | P4 组合：净值摘要 / 持仓地图与配置 / 持仓表 / 成交演示 |
 | v0.8.7 | 2026-12-08 | P3 股指交易台：自选 / K 线占位 / 盘口买卖票 / 持仓委托 blotter（演示） |
