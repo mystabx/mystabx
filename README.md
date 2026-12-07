@@ -10,7 +10,7 @@
 
 仓库：https://github.com/mystabx/mystabx.git  
 许可证：MIT No Attribution（见 [LICENSE](./LICENSE)）  
-文档版本：**v0.3.17**（2026-12-07，Asia/Shanghai）  
+文档版本：**v0.3.18**（2026-12-07，Asia/Shanghai）  
 本机工作目录约定：`/Users/x/Documents/mystabx`。
 
 ## 架构总览
@@ -76,7 +76,8 @@ P0 仓骨架已落地：`ui/`（Vue 3 + Vite）、`platform/`（CMake C++20）�
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
-| v0.3.17 | 2026-12-07 | CTP 接入目录与二进制改为 `platform/ctp-gateway`、`mystabx-ctp-gateway` |
+| v0.3.17 | 2026-12-07 | CTP 接入目录改为 `platform/ctp-gateway`；可执行文件仍为 `mystabx-gateway` |
+| v0.3.18 | 2026-12-07 | 可执行文件/目标改回 `mystabx-gateway`（目录保留 `platform/ctp-gateway`） |
 | v0.3.12 | 2026-12-07 | 补齐 studio 合同：前端路由/视图、Vite 代理与 API 客户端、settings 键 `studio_api_url`，以及架构图标签 |
 | v0.3.11 | 2026-12-07 | 移除「与既有仓库的关系」等外部仓元叙述 |
 | v0.3.10 | 2026-12-07 | README 嵌入分层架构总览图（`docs/assets/architecture-overview.svg`） |

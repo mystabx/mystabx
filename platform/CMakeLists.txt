@@ -12,7 +12,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
 endif()
 
-option(MYSTABX_BUILD_GATEWAY "Build mystabx-ctp-gateway (CTP optional)" ON)
+option(MYSTABX_BUILD_GATEWAY "Build mystabx-gateway (CTP optional)" ON)
 option(MYSTABX_BUILD_RUNTIME "Build mystabx-runtime" ON)
 option(MYSTABX_BUILD_BINDINGS "Build nanobind research._engine (requires Python)" OFF)
 option(MYSTABX_WITH_CTP "Link real CTP SDK under ctp-gateway/third_party/ctp" OFF)

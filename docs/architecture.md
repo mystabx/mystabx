@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.17 |
+| 文档版本 | v0.3.18 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
 | 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [数据权限拦截](./data-permission-intercept.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
@@ -144,7 +144,7 @@ flowchart TB
 | `runtime` | `platform/runtime` | `mystabx-runtime` | **否** | 策略、订单状态机、Guardian、Monitor |
 | `catalog` | `platform/catalog` | 库或内嵌 | **否** | 数据目录、缺口 |
 | `ipc` | `platform/ipc` | 库 | **否** | SHM/UDS、IDL 编解码 |
-| `ctp-gateway` | `platform/ctp-gateway` | `mystabx-ctp-gateway` | **是（唯一）** | Md/Td、回调队列、IPC 发布 |
+| `ctp-gateway` | `platform/ctp-gateway` | `mystabx-gateway` | **是（唯一）** | Md/Td、回调队列、IPC 发布 |
 
 **判据：** 删除 `platform/ctp-gateway` 与 CTP 第三方目录后，`engine`/`backtest` 测试仍能通过。
 
@@ -172,7 +172,7 @@ flowchart TB
 | 构建 | CMake（C++）· uv/poetry（Python）· Vite（前端） | |
 | 前端 | Vue 3 + Vite + TS；大表默认 **vxe-table**（已有 AG Grid 许可方可替换）；图 Lightweight Charts / uPlot；策略编辑 Monaco | 见第 12 节、§6.1b |
 | 日志 | 结构化 JSON + trace_id | |
-| C++ 工具 CLI/配置 | **CLI11**（header-only） | `mystabx-ctp-gateway` / `mystabx-runtime` / backtest·catalog CLI / 远期聚合 `platform` CLI；`envname`、子命令、自动 help/version、ParseError 退出码；细节见 [cli-config.md](./cli-config.md) |
+| C++ 工具 CLI/配置 | **CLI11**（header-only） | `mystabx-gateway` / `mystabx-runtime` / backtest·catalog CLI / 远期聚合 `platform` CLI；`envname`、子命令、自动 help/version、ParseError 退出码；细节见 [cli-config.md](./cli-config.md) |
 
 ---
 
@@ -182,7 +182,7 @@ flowchart TB
 
 | 进程 | 技术 | 特权与网络 |
 |---|---|---|
-| `mystabx-ctp-gateway` | C++ | **唯一**允许连 CTP 前置 |
+| `mystabx-gateway` | C++ | **唯一**允许连 CTP 前置 |
 | `mystabx-runtime` | C++ | 策略、风控、IPC 客户端、Monitor API；写审计 |
 | 研究扩展 | Python 进程加载 C++ `studio._engine` | 无 CTP 网权；可只读数据 |
 | `factor-worker`（可选） | C++ 可执行文件 | CPU 密集批任务；无 CTP 网权 |
@@ -197,7 +197,7 @@ C++ 二进制参数面统一走 CLI11（CLI > env > 默认；口令禁止推荐 
 
 ```text
 localhost
-├── mystabx-ctp-gateway        ↔ SimNow
+├── mystabx-gateway        ↔ SimNow
 ├── mystabx-runtime        ↔ shm://md + uds://control
 │     └── Monitor :8787      ↔ Vue DevServer / 静态托管
 ├── Python studio 包 + studio._engine
@@ -683,7 +683,7 @@ ui / studio.sim → Monitor API（鉴权）→ runtime 意图
 ### 9.1 内部结构
 
 ```text
-mystabx-ctp-gateway
+mystabx-gateway
 ├── ctp/MdClient · TraderClient
 ├── queue/                 # 有界队列；回报高优先
 ├── ipc/ShmMarketPublisher · UdsControlServer
@@ -1142,7 +1142,7 @@ flowchart TD
 
 | 能力 | 本仓落点 |
 |---|---|
-| CTP 回调入队 | `mystabx-ctp-gateway` |
+| CTP 回调入队 | `mystabx-gateway` |
 | 订单路径 / 持仓资金单写者 | `platform/runtime` |
 | Guardian 风控 | `platform/runtime` Guardian |
 | 行情回放 / 回测 | `platform/backtest` |
@@ -1178,4 +1178,5 @@ flowchart TD
 | v0.3.14 | 2026-12-07 | Gateway `third_party/ctp`：官方 SDK 头文件入库、framework 本机放置；宏源仿真配置 example（不含 SimNow / 不含口令） |
 | v0.3.15 | 2026-12-07 | §12.5 AppShell：Stabx 参考五分区顶栏 + 分区侧栏菜单；MYSTABX 字标顶栏居中；工作台无侧栏 |
 | v0.3.16 | 2026-12-07 | §12.5 纠正：字标仅 Logo 槽内居中；左 Logo / 导航 / 右操作；收紧内容区内边距 |
-| v0.3.17 | 2026-12-07 | CTP 接入目录与二进制改为 `platform/ctp-gateway`、`mystabx-ctp-gateway`（非 CTP 的 runtime 名称不变） |
+| v0.3.17 | 2026-12-07 | CTP 接入目录改为 `platform/ctp-gateway`（非 CTP 的 runtime 名称不变） |
+| v0.3.18 | 2026-12-07 | 可执行文件/目标改回 `mystabx-gateway`（目录保留 `platform/ctp-gateway`） |

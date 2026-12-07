@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.1.2 |
+| 文档版本 | v0.1.3 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计规划；落地以 [架构设计](./architecture.md) 进程与配置面为准 |
 | 配套文档 | [架构 · §3/§4/§17](./architecture.md) · [产品设计 · 分期](./product-design.md#10-分期路线图) · [认证与加密](./auth-security.md) · [仓库说明](../README.md) |
@@ -15,7 +15,7 @@
 
 ## 1. 为何纳入（问题 → 平台落点）
 
-`mystabx-ctp-gateway`、`mystabx-runtime`、回测 / catalog CLI、以及未来的 `mystabx` / `platform` 运维入口，都需要统一解决：
+`mystabx-gateway`、`mystabx-runtime`、回测 / catalog CLI、以及未来的 `mystabx` / `platform` 运维入口，都需要统一解决：
 
 | 诉求 | 若手写 argc/argv | mystabx 约定 |
 |---|---|---|
@@ -132,7 +132,7 @@ CLI11 可作为「配置框架」：除 argv/env 外，支持 INI 等配置源�
 
 | 二进制 / 入口（规划名） | CLI11 用途 | 目录 |
 |---|---|---|
-| `mystabx-ctp-gateway` | 通道、前置、flowpath、日志；子命令偏 `doctor`/前台模式 | `platform/ctp-gateway` |
+| `mystabx-gateway` | 通道、前置、flowpath、日志；子命令偏 `doctor`/前台模式 | `platform/ctp-gateway` |
 | `mystabx-runtime` | Monitor bind、配置路径、模式 `sim`；运维子命令 | `platform/runtime` |
 | `mystabx` / `platform` 聚合 CLI（远期） | 统一 `doctor`、`query_*`、仿真意图子命令门面 | 新建 `platform/cli` 或 `platform/tools`（实现期定） |
 | backtest / catalog 工具 | 批任务参数、snapshot、缺口报告 | `platform/backtest`、`platform/catalog` |
@@ -185,6 +185,7 @@ CLI11 可作为「配置框架」：除 argv/env 外，支持 INI 等配置源�
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
-| v0.1.2 | 2026-12-07 | CTP 网关二进制与目录改为 `mystabx-ctp-gateway`、`platform/ctp-gateway` |
+| v0.1.2 | 2026-12-07 | CTP 网关目录改为 `platform/ctp-gateway` |
+| v0.1.3 | 2026-12-07 | 可执行文件/目标改回 `mystabx-gateway`（目录仍为 `platform/ctp-gateway`） |
 | v0.1.1 | 2026-12-07 | 宏源仿真 `hongyuan.toml.example` + 本地 `*.local.toml`/env 凭证；明确不含口令入库 |
 | v0.1.0 | 2026-12-07 | 首版：从 CLI11/ctporder 实践映射 mystabx 平台工具配置与 CLI 约定；交叉链接架构/产品/认证 |

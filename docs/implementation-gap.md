@@ -23,7 +23,7 @@
 | IPC 帧头 | `FrameCodec` 做长度前缀编解码，magic `MSTX`。不是 FlatBuffers，没有 SHM/UDS 套接字。 |
 | 研究 HTTP 面 | FastAPI 绑 `127.0.0.1:8000`：`/health`、`/v1/auth/me`、`/v1/auth/can`、`/v1/settings/workspace`、`/v1/factor/compile`。不连 CTP。 |
 | 前端壳 | Vue 3 + Vite + TS + Vue Router + Pinia。依赖里有 `vxe-table`、`lightweight-charts`，页面没有引用它们。热行情示例是模块级 `TickRingBuffer` + `shallowRef`，只推入一条假 Tick。 |
-| 启动脚本 | `start.sh` 编 `mystabx-ctp-gateway` / `mystabx-runtime`，再起 studio API 与 Vite（`127.0.0.1:5173`，代理 `/studio-api`、`/monitor-api`）。脚本写明 C++ 进程退出即算成功，Monitor 尚未监听。 |
+| 启动脚本 | `start.sh` 编 `mystabx-gateway` / `mystabx-runtime`，再起 studio API 与 Vite（`127.0.0.1:5173`，代理 `/studio-api`、`/monitor-api`）。脚本写明 C++ 进程退出即算成功，Monitor 尚未监听。 |
 | 库表文本 | 租户、部门树、`data_scope`、软删列、部分唯一索引、Argon2id/PII/refresh/密钥元数据列、`audit_index`、种子 `tenant-local` / `ROOT` / `local-owner` / 菜单与 `studio_api_url`。没有任何进程打开 `platform.db`。 |
 
 工作区 Python 包根是 `studio/`（`auth`、`settings`、`data`、`factor`、`experiment`、`backtest`、`sim`、`api`）。**没有** `studio/strategy`。HEAD 上对应代码仍在 `research/`。
@@ -43,7 +43,7 @@
 | 登录 | `useAuthStore` 用源码里的演示口令比对，会话 JSON 写入 `localStorage`。不调 `/auth/login`（该路由也不存在）。 |
 | 测试 | `tests/README.md` 只有目标目录说明。CMake `enable_testing()` 没有 `add_test`。 |
 | FlatBuffers | `schemas/ipc.skeleton.fbs` 只有 `Heartbeat`。 |
-| CLI | `mystabx-ctp-gateway` / `mystabx-runtime` 的 `main()` 不读 `argc/argv`，不读 `sim.toml`。 |
+| CLI | `mystabx-gateway` / `mystabx-runtime` 的 `main()` 不读 `argc/argv`，不读 `sim.toml`。 |
 
 `examples/hello_factor` 只打印因子计划 dict。`examples/sim_ping` 请求 Monitor `/v1/snapshot`，失败则返回 `unavailable`。
 

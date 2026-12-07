@@ -2,7 +2,7 @@
 
 Local / pilot deployment notes. Phase 1 default topology:
 
-- `mystabx-ctp-gateway`（mock，或开启 `MYSTABX_WITH_CTP` 后接宏源仿真）
+- `mystabx-gateway`（mock，或开启 `MYSTABX_WITH_CTP` 后接宏源仿真）
 - `mystabx-runtime`（Monitor `:8787`）
 - studio FastAPI（`127.0.0.1:8000`）
 - `ui/` Vite 静态资源

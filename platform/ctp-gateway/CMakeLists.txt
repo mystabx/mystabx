@@ -16,8 +16,8 @@ target_link_libraries(mystabx_ctp_gateway_lib
 
 target_compile_features(mystabx_ctp_gateway_lib PUBLIC cxx_std_20)
 
-add_executable(mystabx-ctp-gateway src/main.cpp)
-target_link_libraries(mystabx-ctp-gateway PRIVATE mystabx::ctp_gateway)
+add_executable(mystabx-gateway src/main.cpp)
+target_link_libraries(mystabx-gateway PRIVATE mystabx::ctp_gateway)
 
 # CTP is optional and must not leak into engine (A8 / R11).
 set(MYSTABX_CTP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/third_party/ctp")
@@ -36,17 +36,17 @@ if(MYSTABX_WITH_CTP)
         "-framework thostmduserapi_se"
         "-framework thosttraderapi_se"
       )
-      set_target_properties(mystabx-ctp-gateway PROPERTIES
+      set_target_properties(mystabx-gateway PROPERTIES
         BUILD_RPATH "${MYSTABX_CTP_ROOT}/lib"
         INSTALL_RPATH "${MYSTABX_CTP_ROOT}/lib"
       )
-      message(STATUS "mystabx-ctp-gateway: MYSTABX_WITH_CTP linked macOS frameworks")
+      message(STATUS "mystabx-gateway: MYSTABX_WITH_CTP linked macOS frameworks")
     else()
-      message(WARNING "mystabx-ctp-gateway: CTP headers present but lib/*.framework missing; copy SDK binaries locally")
+      message(WARNING "mystabx-gateway: CTP headers present but lib/*.framework missing; copy SDK binaries locally")
     endif()
   else()
-    message(STATUS "mystabx-ctp-gateway: MYSTABX_WITH_CTP headers only (non-Apple link paths TBD)")
+    message(STATUS "mystabx-gateway: MYSTABX_WITH_CTP headers only (non-Apple link paths TBD)")
   endif()
 else()
-  message(STATUS "mystabx-ctp-gateway: building mock-only (no CTP SDK)")
+  message(STATUS "mystabx-gateway: building mock-only (no CTP SDK)")
 endif()

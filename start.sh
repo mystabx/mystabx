@@ -19,7 +19,7 @@ UI_PORT="5173"
 MONITOR_BIND="127.0.0.1:8787"
 
 RUNTIME_BIN="${ROOT}/build/runtime/mystabx-runtime"
-GATEWAY_BIN="${ROOT}/build/ctp-gateway/mystabx-ctp-gateway"
+GATEWAY_BIN="${ROOT}/build/ctp-gateway/mystabx-gateway"
 
 PIDS=()
 CHILD_NAMES=()
@@ -88,14 +88,14 @@ ensure_platform_build() {
   require_cmd cmake
   if [[ ! -x "$RUNTIME_BIN" || ! -x "$GATEWAY_BIN" ]]; then
     log "C++ binaries missing — configuring/building platform (cmake)..."
-    # Reconfigure even when a cache exists so a renamed target (ctp-gateway) is picked up.
+    # Reconfigure even when a cache exists so a renamed target (mystabx-gateway) is picked up.
     cmake -S "${ROOT}/platform" -B "${ROOT}/build" -DCMAKE_BUILD_TYPE=RelWithDebInfo \
       || die "cmake configure failed (platform/ → build/)"
-    cmake --build "${ROOT}/build" --target mystabx-runtime mystabx-ctp-gateway -j \
-      || die "cmake build failed (targets: mystabx-runtime, mystabx-ctp-gateway)"
+    cmake --build "${ROOT}/build" --target mystabx-runtime mystabx-gateway -j \
+      || die "cmake build failed (targets: mystabx-runtime, mystabx-gateway)"
   fi
   [[ -x "$RUNTIME_BIN" ]] || die "runtime binary not found: ${RUNTIME_BIN}"
-  [[ -x "$GATEWAY_BIN" ]] || die "ctp-gateway binary not found: ${GATEWAY_BIN}"
+  [[ -x "$GATEWAY_BIN" ]] || die "gateway binary not found: ${GATEWAY_BIN}"
   ok "C++ binaries ready (engine linked into mystabx-runtime)"
 }
 
@@ -107,9 +107,9 @@ start_cpp_layer() {
 
   log "starting C++ ctp-gateway → ${gw_log}"
   if ! "$GATEWAY_BIN" >"$gw_log" 2>&1; then
-    die "mystabx-ctp-gateway failed — see ${gw_log}"
+    die "mystabx-gateway failed — see ${gw_log}"
   fi
-  ok "C++ ctp-gateway (mystabx-ctp-gateway mock) started (skeleton exited cleanly; intended Monitor peer)"
+  ok "C++ gateway (mystabx-gateway mock) started (skeleton exited cleanly; intended Monitor peer)"
 
   log "starting C++ runtime/engine → ${rt_log}"
   if ! "$RUNTIME_BIN" >"$rt_log" 2>&1; then
