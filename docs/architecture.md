@@ -713,13 +713,16 @@ CTP 官方回调**不是**单线程顺序泵：行情 / 报单 / 成交 / 撤单
 
 > 引擎（Gateway + Runtime）吸收异步；UI 与策略在合适路径上看到**有序语义**，而不是 CTP 线程时间线。
 
-### 9.3 SimNow 与生产形态
+### 9.3 仿真渠道与生产形态
 
-| | SimNow | 生产形态（预留） |
-|---|---|---|
-| 前置 | 配置化（7×24 / 交易时段） | 配置化 |
-| 代码路径 | `channel=sim` | `channel=live` 同接口 |
-| 开源默认 | **仅 sim** | 需构建 flag + 本地准入文件 |
+| | 宏源仿真（当前优先） | SimNow（可选/历史） | 生产形态（预留） |
+|---|---|---|---|
+| 前置 | 配置化（见 `deploy/config/hongyuan.toml.example`） | 配置化 | 配置化 |
+| 代码路径 | `channel=hongyuan` | `channel=sim` / simnow | `channel=live` 同接口 |
+| 凭证 | 环境变量或 `*.local.toml`（**不入库**） | 同上 | 本地准入 + 密钥文件 |
+| 开源默认 | **仅仿真**；SDK 头文件可入库，framework 本机放置 | 可选 | 需构建 flag + 本地准入文件 |
+
+CTP 官方 SDK 落点：`platform/gateway/third_party/ctp/`（`MYSTABX_WITH_CTP=ON`）。本阶段文档与示例**不**分发 SimNow 账号。
 
 ### 9.4 下单时序
 
@@ -985,7 +988,7 @@ mystabx/
 │   ├── catalog/
 │   ├── ipc/
 │   ├── gateway/                 # 唯一链 CTP
-│   │   └── third_party/ctp/     # 本地/私有路径，不强制再分发
+│   │   └── third_party/ctp/     # 官方 SDK：include 可入库；lib/*.framework 默认本机放置（gitignore）
 │   └── bindings/                # nanobind → studio._engine
 ├── schemas/                     # FlatBuffers 等
 ├── ui/                          # Vue 3 + Vite（本仓首期）
@@ -1172,3 +1175,4 @@ flowchart TD
 | v0.3.11 | 2026-12-07 | 移除 Stabx/simnow 等外部仓「只读参考」元叙述；§22 改为本仓策略兼容与模块边界 |
 | v0.3.12 | 2026-12-07 | 补齐 studio 合同：前端路由/视图、Vite 代理与 API 客户端、settings 键 `studio_api_url`，以及架构图标签 |
 | v0.3.13 | 2026-12-07 | §12.5 登录分栏与 AppShell 顶栏/侧栏目录约定；默认落地 `/workbench` |
+| v0.3.14 | 2026-12-07 | Gateway `third_party/ctp`：官方 SDK 头文件入库、framework 本机放置；宏源仿真配置 example（不含 SimNow / 不含口令） |

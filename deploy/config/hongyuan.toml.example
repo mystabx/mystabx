@@ -1,0 +1,42 @@
+# 宏源 CTP 仿真渠道（占位示例，可入库）
+# 复制为 hongyuan.local.toml 后填写账号口令；*.local.toml 已 gitignore。
+# 本文件不含 SimNow。
+
+[channel]
+mode = "hongyuan"
+env_code = "hongyuan"
+env_name = "宏源CTP"
+env_type = "hongyuan"
+env_mode = "sim"
+remark = "宏源期货仿真 · 电信前置"
+
+# 连接（公开前置地址；以期货公司最新通知为准）
+broker_id = "3070"
+md_front = "tcp://101.230.79.235:32213"
+td_front = "tcp://101.230.79.235:32205"
+
+# 凭证：优先环境变量；本地覆盖写在 hongyuan.local.toml
+#   export MYSTABX_CTP_USER=your_user
+#   export MYSTABX_CTP_PASSWORD=your_password
+user_id = "${MYSTABX_CTP_USER}"
+password = "${MYSTABX_CTP_PASSWORD}"
+
+[ipc]
+md_shm = "/mystabx/md"
+control_uds = "/tmp/mystabx-control.sock"
+
+[monitor]
+bind = "127.0.0.1:8787"
+
+[studio_api]
+bind = "127.0.0.1:8000"
+
+[risk]
+max_order_volume = 5
+max_daily_loss = 50000
+on_disconnect = "flatten_only"
+
+[data]
+root = "./data"
+ctp_flow = "./data/ctp/hongyuan"
+continuous_rule = "RULE_v1"

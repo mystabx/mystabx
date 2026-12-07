@@ -99,12 +99,13 @@ CLI11 可作为「配置框架」：除 argv/env 外，支持 INI 等配置源�
 
 | 层 | 格式 | 说明 |
 |---|---|---|
-| 进程主配置 | 既有 `config/sim.toml`（架构 §17） | 通道、IPC、Monitor、风控；**权威业务配置** |
+| 进程主配置 | `deploy/config/hongyuan.toml.example`（宏源仿真）与可选 `sim.toml` | 通道、IPC、Monitor、风控；**权威业务配置** |
+| 本机凭证覆盖 | `deploy/config/*.local.toml`（gitignore）或 `MYSTABX_CTP_USER` / `MYSTABX_CTP_PASSWORD` | **禁止**把口令写入可入库 example |
 | 工具侧覆盖 | CLI / env / 可选 INI | 运维单次覆盖前置、路径、日志级别 |
 | 定制格式 | JSON 等 | 仅当工具确需；不引入第二套与 TOML 冲突的权威源 |
 
 优先级建议（工具二进制）：**CLI > env > 显式 `--config` 文件键 > 内置默认**。  
-`sim.toml` 仍是 Runtime/Gateway 长期配置面；CLI11 文件支持用于**工具与启动邻接**，避免两套互相覆盖无审计。
+宏源 example 为当前优先仿真配置面；`sim.toml` 可作历史骨架。CLI11 文件支持用于**工具与启动邻接**，避免两套互相覆盖无审计。
 
 ### 2.6 依赖与跨平台
 
@@ -184,4 +185,5 @@ CLI11 可作为「配置框架」：除 argv/env 外，支持 INI 等配置源�
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.1.1 | 2026-12-07 | 宏源仿真 `hongyuan.toml.example` + 本地 `*.local.toml`/env 凭证；明确不含口令入库 |
 | v0.1.0 | 2026-12-07 | 首版：从 CLI11/ctporder 实践映射 mystabx 平台工具配置与 CLI 约定；交叉链接架构/产品/认证 |

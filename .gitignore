@@ -10,7 +10,7 @@ out/
 *.dll
 *.exe
 
-# Python (sources live under research/)
+# Python (sources live under studio/)
 __pycache__/
 *.py[cod]
 .venv/
@@ -36,6 +36,8 @@ pnpm-debug.log*
 # Data & secrets (local)
 data/history/
 data/ticks/
+data/ctp/**
+!data/ctp/README.md
 experiments/
 data/artifacts/
 *.key
@@ -44,6 +46,11 @@ data/artifacts/
 .env.*
 secrets/
 *.con
+deploy/config/*.local.toml
+deploy/config/hongyuan.local.toml
+
+# CTP SDK binaries (headers/docs committed; copy frameworks locally)
+platform/gateway/third_party/ctp/lib/
 
 # Local editor / forge / commit template (keep on disk, not in repo)
 .cursor/
