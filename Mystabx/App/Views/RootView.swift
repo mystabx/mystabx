@@ -9,16 +9,20 @@ import SwiftUI
 
 struct RootView: View {
     @State private var session = AuthSessionController()
+    @State private var theme = AppThemeController()
 
     var body: some View {
         Group {
             if session.isAuthenticated {
                 ContentView()
                     .environment(session)
+                    .preferredColorScheme(theme.mode.colorScheme)
+                    .background(LoginWindowChrome(enabled: false).frame(width: 0, height: 0))
             } else {
-                LoginView(session: session)
+                LoginView(session: session, theme: theme)
             }
         }
+        .environment(theme)
         .frame(minWidth: 960, minHeight: 640)
     }
 }

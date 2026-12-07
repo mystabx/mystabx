@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.1.0 |
+| 文档版本 | v0.1.1 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 本阶段：本地哈希校验已落地；远程仅为 stub |
+| 状态 | 本地哈希校验已落地；登录无栏 + 主题偏好；远程仅为 stub |
 | 配套 | [macOS 客户端](./macos-client.md) · [产品设计](./product-design.md) · [架构设计](./architecture.md) |
 
 ---
@@ -27,7 +27,11 @@
 | `ui/src/styles/auth-base.css` | `2f2506c` | 认证页基础样式 |
 | `ui/src/stores/auth.ts` | `2f2506c` | 历史 mock：`owner` / `mystabx` |
 
-原生实现：`Mystabx/App/Views/LoginView.swift`（SwiftUI），品牌字标来自 `brand/mystabx-wordmark-*.jpg` → Assets `WordmarkLight` / `WordmarkDark`。
+原生实现：`Mystabx/App/Views/LoginView.swift`（SwiftUI），品牌字标来自透明底 `brand/mystabx-wordmark-*.png` → Assets `WordmarkLight` / `WordmarkDark`（JPG 仅设计稿备份）。
+
+窗口：`mystabxApp` 使用 `.windowStyle(.hiddenTitleBar)`；登录态由 `LoginWindowChrome` 打开 `titlebarAppearsTransparent` + `fullSizeContentView`，保留红绿灯与背景拖拽。
+
+主题：`AppThemeController`（`UserDefaults` 键 `mystabx_theme` = `light`|`dark`，默认 `dark`），登录页右上角按钮即时切换；对照历史 Vue `ui/src/stores/theme.ts`。
 
 ---
 
@@ -108,6 +112,8 @@ PY
 | 路径 | 说明 |
 |---|---|
 | `Mystabx/App/Auth/` | 模型、协议、本地实现、远程 stub、会话控制器 |
+| `Mystabx/App/Theme/AppThemeController.swift` | 深浅色偏好（UserDefaults） |
+| `Mystabx/App/Window/LoginWindowChrome.swift` | 登录窗无栏 / 红绿灯叠层 |
 | `Mystabx/App/Views/LoginView.swift` | 登录 UI |
 | `Mystabx/App/Views/RootView.swift` | 登录 ↔ 主界面切换 |
 | `mystabxTests/AuthLocalTests.swift` | 哈希与本地登录单测 |
@@ -118,4 +124,5 @@ PY
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.1.1 | 2026-12-07 | 无栏窗口、透明 PNG 字标、主题切换与表单权重 |
 | v0.1.0 | 2026-12-07 | 首版：SwiftUI 登录气质复刻 + 本地 HMAC 校验 + 远程 stub |

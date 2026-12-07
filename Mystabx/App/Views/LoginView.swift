@@ -11,25 +11,73 @@ import SwiftUI
 
 struct LoginView: View {
     @Bindable var session: AuthSessionController
+    @Bindable var theme: AppThemeController
 
     @State private var username: String = "owner"
     @State private var password: String = ""
     @State private var showPassword: Bool = false
-    @Environment(\.colorScheme) private var colorScheme
+
+    private var isDark: Bool { theme.mode == .dark }
 
     var body: some View {
         GeometryReader { geo in
             let wide = geo.size.width >= 960
-            HStack(spacing: 0) {
-                if wide {
-                    brandPanel
-                        .frame(width: geo.size.width * 0.618034)
+            ZStack(alignment: .topTrailing) {
+                HStack(spacing: 0) {
+                    if wide {
+                        brandPanel
+                            .frame(width: geo.size.width * 0.618034)
+                    }
+                    formPanel
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                formPanel
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                themeToggle
+                    .padding(.top, 18)
+                    .padding(.trailing, 20)
             }
         }
-        .ignoredSafeAreaForWindow()
+        .preferredColorScheme(theme.mode.colorScheme)
+        .background(LoginWindowChrome(enabled: true).frame(width: 0, height: 0))
+        .ignoresSafeArea()
+    }
+}
+
+// MARK: - Theme toggle
+
+private extension LoginView {
+    var themeToggle: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                theme.toggle()
+            }
+        } label: {
+            Image(systemName: theme.mode.toggleSystemImage)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(isDark ? Color(red: 148 / 255, green: 163 / 255, blue: 184 / 255) : Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255))
+                .frame(width: 36, height: 36)
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(isDark ? Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.72) : Color.white.opacity(0.88))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(
+                            isDark
+                                ? Color(red: 96 / 255, green: 165 / 255, blue: 250 / 255).opacity(0.16)
+                                : Color(red: 148 / 255, green: 163 / 255, blue: 184 / 255).opacity(0.28),
+                            lineWidth: 1
+                        )
+                )
+                .shadow(
+                    color: isDark ? Color.black.opacity(0.24) : Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.06),
+                    radius: isDark ? 10 : 8,
+                    y: 4
+                )
+        }
+        .buttonStyle(.plain)
+        .help(theme.mode.toggleHelp)
+        .accessibilityLabel(theme.mode.toggleHelp)
     }
 }
 
@@ -53,12 +101,15 @@ private extension LoginView {
             brandGrid
 
             VStack(alignment: .leading, spacing: 0) {
+                // Clear the traffic-light overlay zone; wordmark stays transparent PNG.
                 Image("WordmarkLight")
                     .resizable()
                     .scaledToFit()
                     .frame(height: 26)
                     .frame(maxWidth: 168, alignment: .leading)
-                    .padding(.bottom, 28)
+                    .shadow(color: .black.opacity(0.28), radius: 8, y: 3)
+                    .padding(.top, 10)
+                    .padding(.bottom, 24)
 
                 Text("期货量化交易平台")
                     .font(.system(size: 12, weight: .semibold))
@@ -70,7 +121,7 @@ private extension LoginView {
                         Capsule().stroke(Color(red: 105 / 255, green: 177 / 255, blue: 1).opacity(0.18), lineWidth: 1)
                     )
                     .clipShape(Capsule())
-                    .padding(.bottom, 18)
+                    .padding(.bottom, 16)
 
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 0) {
@@ -86,14 +137,14 @@ private extension LoginView {
                             .foregroundStyle(gradientText)
                     }
                 }
-                .font(.system(size: 32, weight: .semibold))
-                .padding(.bottom, 14)
+                .font(.system(size: 30, weight: .semibold))
+                .padding(.bottom, 12)
 
                 Text("面向商品期货的本地量化平台：CTP 行情与交易同进程，一份策略跑通回测与实盘，风控独立于策略与界面。")
                     .font(.system(size: 14))
                     .foregroundStyle(.white.opacity(0.62))
                     .lineSpacing(4)
-                    .padding(.bottom, 18)
+                    .padding(.bottom, 14)
 
                 HStack(spacing: 8) {
                     ForEach(["行情接入", "策略回测", "模拟交易", "风控护栏"], id: \.self) { tag in
@@ -107,9 +158,9 @@ private extension LoginView {
                             .clipShape(Capsule())
                     }
                 }
-                .padding(.bottom, 22)
+                .padding(.bottom, 18)
 
-                VStack(spacing: 10) {
+                VStack(spacing: 8) {
                     featureRow(
                         systemImage: "desktopcomputer",
                         title: "行情与交易同进程",
@@ -132,7 +183,7 @@ private extension LoginView {
                     )
                 }
 
-                Spacer(minLength: 16)
+                Spacer(minLength: 12)
 
                 HStack(spacing: 10) {
                     Text("© 2026 mystabx")
@@ -145,8 +196,10 @@ private extension LoginView {
                 .foregroundStyle(.white.opacity(0.34))
                 .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 40)
-            .padding(.vertical, 36)
+            .padding(.leading, 52)
+            .padding(.trailing, 36)
+            .padding(.top, 36)
+            .padding(.bottom, 28)
             .frame(maxWidth: 540, alignment: .leading)
         }
         .clipped()
@@ -212,9 +265,9 @@ private extension LoginView {
     func featureRow(systemImage: String, title: String, detail: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: systemImage)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Color(red: 125 / 255, green: 232 / 255, blue: 226 / 255))
-                .frame(width: 38, height: 38)
+                .frame(width: 34, height: 34)
                 .background(Color(red: 54 / 255, green: 207 / 255, blue: 201 / 255).opacity(0.12))
                 .overlay(
                     RoundedRectangle(cornerRadius: 8)
@@ -222,18 +275,18 @@ private extension LoginView {
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 8))
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.94))
                 Text(detail)
-                    .font(.system(size: 13))
+                    .font(.system(size: 12))
                     .foregroundStyle(.white.opacity(0.52))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             LinearGradient(
@@ -254,30 +307,34 @@ private extension LoginView {
 
 private extension LoginView {
     var formPanel: some View {
-        ZStack(alignment: .topTrailing) {
-            (colorScheme == .dark ? Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255) : Color.white)
-                .ignoresSafeArea()
+        ZStack {
+            formBackground
 
             VStack(spacing: 0) {
-                Spacer(minLength: 24)
+                Spacer(minLength: 40)
 
                 VStack(alignment: .leading, spacing: 0) {
                     Text("欢迎回来！")
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Color(red: 22 / 255, green: 119 / 255, blue: 1))
+                        .foregroundStyle(isDark ? Color(red: 125 / 255, green: 211 / 255, blue: 252 / 255) : Color(red: 22 / 255, green: 119 / 255, blue: 1))
                         .padding(.bottom, 10)
 
-                    Image(colorScheme == .dark ? "WordmarkLight" : "WordmarkDark")
+                    Image(isDark ? "WordmarkLight" : "WordmarkDark")
                         .resizable()
                         .scaledToFit()
-                        .frame(height: 64)
-                        .frame(maxWidth: 320)
+                        .frame(height: 58)
+                        .frame(maxWidth: 280)
                         .frame(maxWidth: .infinity)
+                        .shadow(
+                            color: isDark ? Color(red: 105 / 255, green: 177 / 255, blue: 1).opacity(0.22) : .clear,
+                            radius: 12,
+                            y: 4
+                        )
                         .padding(.bottom, 6)
 
                     Text("登录您的账户，进入 mystabx 交易台")
                         .font(.system(size: 11))
-                        .foregroundStyle(Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255))
+                        .foregroundStyle(isDark ? Color(red: 148 / 255, green: 163 / 255, blue: 184 / 255) : Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255))
                         .frame(maxWidth: .infinity, alignment: .trailing)
                         .padding(.bottom, 18)
 
@@ -300,7 +357,7 @@ private extension LoginView {
                             showPassword.toggle()
                         } label: {
                             Image(systemName: showPassword ? "eye.slash" : "eye")
-                                .foregroundStyle(Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255))
+                                .foregroundStyle(isDark ? Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255) : Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255))
                         }
                         .buttonStyle(.plain)
                         .padding(.trailing, 14)
@@ -322,46 +379,100 @@ private extension LoginView {
                             .font(.system(size: 14, weight: .semibold))
                             .tracking(1.2)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 48)
+                            .frame(height: 46)
                             .foregroundStyle(.white)
                             .background(
                                 LinearGradient(
-                                    colors: [
-                                        Color(red: 22 / 255, green: 119 / 255, blue: 1),
-                                        Color(red: 9 / 255, green: 88 / 255, blue: 217 / 255)
-                                    ],
+                                    colors: isDark
+                                        ? [
+                                            Color(red: 59 / 255, green: 130 / 255, blue: 246 / 255),
+                                            Color(red: 37 / 255, green: 99 / 255, blue: 235 / 255),
+                                            Color(red: 29 / 255, green: 78 / 255, blue: 216 / 255)
+                                        ]
+                                        : [
+                                            Color(red: 22 / 255, green: 119 / 255, blue: 1),
+                                            Color(red: 9 / 255, green: 88 / 255, blue: 217 / 255)
+                                        ],
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 )
                             )
                             .clipShape(RoundedRectangle(cornerRadius: 8))
-                            .shadow(color: Color(red: 22 / 255, green: 119 / 255, blue: 1).opacity(0.28), radius: 10, y: 6)
+                            .shadow(
+                                color: Color(red: 22 / 255, green: 119 / 255, blue: 1).opacity(isDark ? 0.38 : 0.28),
+                                radius: isDark ? 12 : 10,
+                                y: 6
+                            )
                     }
                     .buttonStyle(.plain)
                     .disabled(session.isAuthenticating)
                     .padding(.top, 6)
 
                     infoNotice
-                        .padding(.top, 16)
+                        .padding(.top, 14)
 
                     Text("本地账号 owner · 演示密码 mystabx · 口令仅存 HMAC-SHA256 哈希")
                         .font(.system(size: 11))
                         .foregroundStyle(Color(red: 148 / 255, green: 163 / 255, blue: 184 / 255))
-                        .padding(.top, 16)
+                        .padding(.top, 14)
                         .frame(maxWidth: .infinity)
 
                     Text("mystabx")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Color(red: 148 / 255, green: 163 / 255, blue: 184 / 255))
                         .frame(maxWidth: .infinity)
-                        .padding(.top, 8)
+                        .padding(.top, 6)
                 }
-                .frame(maxWidth: 380)
+                .frame(maxWidth: 360)
                 .padding(.horizontal, 28)
 
-                Spacer(minLength: 24)
+                Spacer(minLength: 28)
             }
         }
+        .overlay(alignment: .leading) {
+            Rectangle()
+                .fill(
+                    isDark
+                        ? Color(red: 96 / 255, green: 165 / 255, blue: 250 / 255).opacity(0.08)
+                        : Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.08)
+                )
+                .frame(width: 1)
+        }
+    }
+
+    var formBackground: some View {
+        Group {
+            if isDark {
+                LinearGradient(
+                    colors: [
+                        Color(red: 12 / 255, green: 20 / 255, blue: 36 / 255),
+                        Color(red: 17 / 255, green: 24 / 255, blue: 39 / 255),
+                        Color(red: 11 / 255, green: 18 / 255, blue: 32 / 255)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .overlay(
+                    RadialGradient(
+                        colors: [Color(red: 37 / 255, green: 99 / 255, blue: 235 / 255).opacity(0.1), .clear],
+                        center: UnitPoint(x: 0.18, y: 0.08),
+                        startRadius: 20,
+                        endRadius: 320
+                    )
+                )
+                .overlay(
+                    RadialGradient(
+                        colors: [Color(red: 54 / 255, green: 207 / 255, blue: 201 / 255).opacity(0.07), .clear],
+                        center: UnitPoint(x: 0.82, y: 0.92),
+                        startRadius: 20,
+                        endRadius: 280
+                    )
+                )
+            } else {
+                Color.white
+            }
+        }
+        .ignoresSafeArea()
     }
 
     func authField(
@@ -372,7 +483,11 @@ private extension LoginView {
     ) -> some View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
-                .foregroundStyle(Color(red: 22 / 255, green: 119 / 255, blue: 1).opacity(0.85))
+                .foregroundStyle(
+                    isDark
+                        ? Color(red: 147 / 255, green: 197 / 255, blue: 253 / 255)
+                        : Color(red: 22 / 255, green: 119 / 255, blue: 1).opacity(0.85)
+                )
                 .frame(width: 18)
             Group {
                 if isSecure {
@@ -383,54 +498,71 @@ private extension LoginView {
             }
             .textFieldStyle(.plain)
             .font(.system(size: 15))
+            .foregroundStyle(isDark ? Color(red: 241 / 255, green: 245 / 255, blue: 249 / 255) : Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255))
         }
         .padding(.horizontal, 12)
-        .frame(height: 48)
-        .background(Color(red: 248 / 255, green: 250 / 255, blue: 252 / 255))
+        .frame(height: 46)
+        .background(
+            isDark
+                ? Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.75)
+                : Color(red: 248 / 255, green: 250 / 255, blue: 252 / 255)
+        )
         .overlay(
             RoundedRectangle(cornerRadius: 8)
-                .stroke(Color(red: 226 / 255, green: 232 / 255, blue: 240 / 255), lineWidth: 1)
+                .stroke(
+                    isDark
+                        ? Color(red: 148 / 255, green: 163 / 255, blue: 184 / 255).opacity(0.2)
+                        : Color(red: 226 / 255, green: 232 / 255, blue: 240 / 255),
+                    lineWidth: 1
+                )
         )
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
     var infoNotice: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
                 Image(systemName: "info.circle")
-                    .foregroundStyle(Color(red: 22 / 255, green: 119 / 255, blue: 1))
-                    .frame(width: 32, height: 32)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(isDark ? Color(red: 147 / 255, green: 197 / 255, blue: 253 / 255) : Color(red: 22 / 255, green: 119 / 255, blue: 1))
+                    .frame(width: 26, height: 26)
                     .background(
                         LinearGradient(
                             colors: [
-                                Color(red: 22 / 255, green: 119 / 255, blue: 1).opacity(0.14),
-                                Color(red: 54 / 255, green: 207 / 255, blue: 201 / 255).opacity(0.1)
+                                Color(red: 22 / 255, green: 119 / 255, blue: 1).opacity(isDark ? 0.22 : 0.12),
+                                Color(red: 54 / 255, green: 207 / 255, blue: 201 / 255).opacity(isDark ? 0.12 : 0.08)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
                     )
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
                 Text("登录后您可以")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color(red: 30 / 255, green: 64 / 255, blue: 175 / 255))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(isDark ? Color(red: 191 / 255, green: 219 / 255, blue: 254 / 255) : Color(red: 30 / 255, green: 64 / 255, blue: 175 / 255))
             }
 
-            VStack(alignment: .leading, spacing: 6) {
-                bullet("查看实时行情与 K 线，掌握合约盘口与成交变化")
-                bullet("管理策略与回测，运行 CTA 策略并查看回测报告")
-                bullet("核对持仓与资金，追踪委托、成交与当日盈亏")
-                bullet("配置风控规则，调整限额、频率与只平不开策略")
+            VStack(alignment: .leading, spacing: 4) {
+                bullet("查看实时行情与 K 线")
+                bullet("管理策略与回测报告")
+                bullet("核对持仓、资金与成交")
+                bullet("配置风控限额与只平不开")
             }
         }
-        .padding(14)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             LinearGradient(
-                colors: [
-                    Color(red: 239 / 255, green: 246 / 255, blue: 1).opacity(0.96),
-                    Color(red: 248 / 255, green: 250 / 255, blue: 252 / 255).opacity(0.92)
-                ],
+                colors: isDark
+                    ? [
+                        Color(red: 30 / 255, green: 58 / 255, blue: 138 / 255).opacity(0.22),
+                        Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.5)
+                    ]
+                    : [
+                        Color(red: 239 / 255, green: 246 / 255, blue: 1).opacity(0.72),
+                        Color(red: 248 / 255, green: 250 / 255, blue: 252 / 255).opacity(0.7)
+                    ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -438,41 +570,41 @@ private extension LoginView {
         .overlay(alignment: .top) {
             LinearGradient(
                 colors: [
-                    Color(red: 22 / 255, green: 119 / 255, blue: 1),
-                    Color(red: 54 / 255, green: 207 / 255, blue: 201 / 255),
-                    Color(red: 105 / 255, green: 177 / 255, blue: 1)
+                    Color(red: 22 / 255, green: 119 / 255, blue: 1).opacity(0.85),
+                    Color(red: 54 / 255, green: 207 / 255, blue: 201 / 255).opacity(0.85),
+                    Color(red: 105 / 255, green: 177 / 255, blue: 1).opacity(0.85)
                 ],
                 startPoint: .leading,
                 endPoint: .trailing
             )
-            .frame(height: 2)
+            .frame(height: 1.5)
         }
         .overlay(
             RoundedRectangle(cornerRadius: 8)
-                .stroke(Color(red: 191 / 255, green: 219 / 255, blue: 254 / 255).opacity(0.75), lineWidth: 1)
+                .stroke(
+                    isDark
+                        ? Color(red: 96 / 255, green: 165 / 255, blue: 250 / 255).opacity(0.18)
+                        : Color(red: 191 / 255, green: 219 / 255, blue: 254 / 255).opacity(0.55),
+                    lineWidth: 1
+                )
         )
         .clipShape(RoundedRectangle(cornerRadius: 8))
+        .opacity(0.92)
     }
 
     func bullet(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Text("•")
-                .foregroundStyle(Color(red: 22 / 255, green: 119 / 255, blue: 1))
+                .foregroundStyle(isDark ? Color(red: 96 / 255, green: 165 / 255, blue: 250 / 255) : Color(red: 22 / 255, green: 119 / 255, blue: 1))
             Text(text)
-                .font(.system(size: 12))
-                .foregroundStyle(Color(red: 51 / 255, green: 65 / 255, blue: 85 / 255))
+                .font(.system(size: 11.5))
+                .foregroundStyle(isDark ? Color(red: 148 / 255, green: 163 / 255, blue: 184 / 255) : Color(red: 71 / 255, green: 85 / 255, blue: 105 / 255))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
 
-private extension View {
-    func ignoredSafeAreaForWindow() -> some View {
-        ignoresSafeArea()
-    }
-}
-
 #Preview {
-    LoginView(session: AuthSessionController())
+    LoginView(session: AuthSessionController(), theme: AppThemeController())
         .frame(width: 1200, height: 800)
 }
