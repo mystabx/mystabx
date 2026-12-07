@@ -22,6 +22,7 @@ enum DashboardModule: String, CaseIterable, Identifiable {
     case code
     case quantLab
     case quantlib
+    case analytics
     case settings
     case profile
 
@@ -43,6 +44,7 @@ enum DashboardModule: String, CaseIterable, Identifiable {
         case .code: return "代码"
         case .quantLab: return "量化实验室"
         case .quantlib: return "QuantLib"
+        case .analytics: return "分析"
         case .settings: return "设置"
         case .profile: return "个人资料"
         }

@@ -396,6 +396,8 @@ struct DashboardShellView: View {
                         } else {
                             placeholderModule
                         }
+                    case .analytics:
+                        AnalyticsFamilyBoardView(palette: palette)
                     default:
                         ScrollView {
                             placeholderModule
