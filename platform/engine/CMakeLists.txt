@@ -15,4 +15,4 @@ target_link_libraries(mystabx_engine
 
 target_compile_features(mystabx_engine PUBLIC cxx_std_20)
 
-# A8: engine must build without ctp-gateway / CTP.
+# A8: engine must build without gateway / CTP.

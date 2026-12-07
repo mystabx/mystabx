@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.1.3 |
+| 文档版本 | v0.1.4 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计规划；落地以 [架构设计](./architecture.md) 进程与配置面为准 |
 | 配套文档 | [架构 · §3/§4/§17](./architecture.md) · [产品设计 · 分期](./product-design.md#10-分期路线图) · [认证与加密](./auth-security.md) · [仓库说明](../README.md) |
@@ -132,7 +132,7 @@ CLI11 可作为「配置框架」：除 argv/env 外，支持 INI 等配置源�
 
 | 二进制 / 入口（规划名） | CLI11 用途 | 目录 |
 |---|---|---|
-| `mystabx-gateway` | 通道、前置、flowpath、日志；子命令偏 `doctor`/前台模式 | `platform/ctp-gateway` |
+| `mystabx-gateway` | 通道、前置、flowpath、日志；子命令偏 `doctor`/前台模式 | `platform/gateway` |
 | `mystabx-runtime` | Monitor bind、配置路径、模式 `sim`；运维子命令 | `platform/runtime` |
 | `mystabx` / `platform` 聚合 CLI（远期） | 统一 `doctor`、`query_*`、仿真意图子命令门面 | 新建 `platform/cli` 或 `platform/tools`（实现期定） |
 | backtest / catalog 工具 | 批任务参数、snapshot、缺口报告 | `platform/backtest`、`platform/catalog` |
@@ -146,7 +146,7 @@ CLI11 可作为「配置框架」：除 argv/env 外，支持 INI 等配置源�
 
 | 阶段 | CLI / 配置交付（规划） |
 |---|---|
-| Phase 0–1 | 约定本文档；ctp-gateway/runtime/backtest 入口统一 CLI11 解析骨架；`--help`/`--version`；env 绑定非密钥配置 |
+| Phase 0–1 | 约定本文档；gateway/runtime/backtest 入口统一 CLI11 解析骨架；`--help`/`--version`；env 绑定非密钥配置 |
 | Phase 2 | SimNow 联调：`query_*`、可选受控 `buy`/`sell`/`cancel`（经 Guardian）；ParseError 退出码进脚本；密钥仅 env/文件 |
 | Phase 3 | 机构运维：`doctor`/配置转储、INI/TOML 工具覆盖、聚合 `platform` CLI；Windows 工具链按需 |
 | Phase 4 | Live 相关 flag 受双闸约束；CLI 不得提供绕过准入的快捷方式 |
@@ -187,5 +187,6 @@ CLI11 可作为「配置框架」：除 argv/env 外，支持 INI 等配置源�
 |---|---|---|
 | v0.1.2 | 2026-12-07 | CTP 网关目录改为 `platform/ctp-gateway` |
 | v0.1.3 | 2026-12-07 | 可执行文件/目标改回 `mystabx-gateway`（目录仍为 `platform/ctp-gateway`） |
+| v0.1.4 | 2026-12-07 | CTP 网关目录改回 `platform/gateway`；可执行文件仍为 `mystabx-gateway` |
 | v0.1.1 | 2026-12-07 | 宏源仿真 `hongyuan.toml.example` + 本地 `*.local.toml`/env 凭证；明确不含口令入库 |
 | v0.1.0 | 2026-12-07 | 首版：从 CLI11/ctporder 实践映射 mystabx 平台工具配置与 CLI 约定；交叉链接架构/产品/认证 |

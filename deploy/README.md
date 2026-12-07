@@ -24,4 +24,4 @@ cp deploy/config/hongyuan.toml.example deploy/config/hongyuan.local.toml
 # 编辑 user_id / password，或 export MYSTABX_CTP_USER / MYSTABX_CTP_PASSWORD
 ```
 
-本迁移**不包含** SimNow 渠道。CTP SDK 头文件在 `platform/ctp-gateway/third_party/ctp/include/`；macOS framework 二进制放同目录 `lib/`（默认不入库，见该目录 README）。
+本迁移**不包含** SimNow 渠道。CTP SDK 头文件在 `platform/gateway/third_party/ctp/include/`；macOS framework 二进制放同目录 `lib/`（默认不入库，见该目录 README）。

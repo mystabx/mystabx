@@ -50,7 +50,7 @@ deploy/config/*.local.toml
 deploy/config/hongyuan.local.toml
 
 # CTP SDK binaries (headers/docs committed; copy frameworks locally)
-platform/ctp-gateway/third_party/ctp/lib/
+platform/gateway/third_party/ctp/lib/
 
 # Local editor / forge / commit template (keep on disk, not in repo)
 .cursor/

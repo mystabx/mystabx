@@ -15,7 +15,7 @@ endif()
 option(MYSTABX_BUILD_GATEWAY "Build mystabx-gateway (CTP optional)" ON)
 option(MYSTABX_BUILD_RUNTIME "Build mystabx-runtime" ON)
 option(MYSTABX_BUILD_BINDINGS "Build nanobind research._engine (requires Python)" OFF)
-option(MYSTABX_WITH_CTP "Link real CTP SDK under ctp-gateway/third_party/ctp" OFF)
+option(MYSTABX_WITH_CTP "Link real CTP SDK under gateway/third_party/ctp" OFF)
 
 enable_testing()
 
@@ -26,7 +26,7 @@ add_subdirectory(backtest)
 add_subdirectory(runtime)
 
 if(MYSTABX_BUILD_GATEWAY)
-  add_subdirectory(ctp-gateway)
+  add_subdirectory(gateway)
 endif()
 
 if(MYSTABX_BUILD_BINDINGS)

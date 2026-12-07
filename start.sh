@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # mystabx local stack launcher (architecture §4.2 Phase 1 topology)
-# Starts: platform C++ (ctp-gateway + runtime/engine), research FastAPI, ui Vite.
+# Starts: platform C++ (gateway + runtime/engine), research FastAPI, ui Vite.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,7 +19,7 @@ UI_PORT="5173"
 MONITOR_BIND="127.0.0.1:8787"
 
 RUNTIME_BIN="${ROOT}/build/runtime/mystabx-runtime"
-GATEWAY_BIN="${ROOT}/build/ctp-gateway/mystabx-gateway"
+GATEWAY_BIN="${ROOT}/build/gateway/mystabx-gateway"
 
 PIDS=()
 CHILD_NAMES=()
@@ -102,10 +102,10 @@ ensure_platform_build() {
 start_cpp_layer() {
   # Scaffold binaries currently smoke-start then exit (Monitor socket TBD).
   # We still launch them first so the stack matches architecture §4.2.
-  local gw_log="${LOG_DIR}/ctp-gateway.log"
+  local gw_log="${LOG_DIR}/gateway.log"
   local rt_log="${LOG_DIR}/runtime.log"
 
-  log "starting C++ ctp-gateway → ${gw_log}"
+  log "starting C++ gateway → ${gw_log}"
   if ! "$GATEWAY_BIN" >"$gw_log" 2>&1; then
     die "mystabx-gateway failed — see ${gw_log}"
   fi

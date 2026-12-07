@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.19 |
+| 文档版本 | v0.3.20 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
 | 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [数据权限拦截](./data-permission-intercept.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
@@ -53,7 +53,7 @@
 
 ## 2. 逻辑分层
 
-根 README 可读图：[分层架构总览 SVG](./assets/architecture-overview.svg)（UI · studio/FastAPI · platform/ctp-gateway · SQLite/Parquet/SHM）。
+根 README 可读图：[分层架构总览 SVG](./assets/architecture-overview.svg)（UI · studio/FastAPI · platform/gateway · SQLite/Parquet/SHM）。
 
 ```mermaid
 flowchart TB
@@ -144,9 +144,9 @@ flowchart TB
 | `runtime` | `platform/runtime` | `mystabx-runtime` | **否** | 策略、订单状态机、Guardian、Monitor |
 | `catalog` | `platform/catalog` | 库或内嵌 | **否** | 数据目录、缺口 |
 | `ipc` | `platform/ipc` | 库 | **否** | SHM/UDS、IDL 编解码 |
-| `ctp-gateway` | `platform/ctp-gateway` | `mystabx-gateway` | **是（唯一）** | Md/Td、回调队列、IPC 发布 |
+| `gateway` | `platform/gateway` | `mystabx-gateway` | **是（唯一）** | Md/Td、回调队列、IPC 发布 |
 
-**判据：** 删除 `platform/ctp-gateway` 与 CTP 第三方目录后，`engine`/`backtest` 测试仍能通过。
+**判据：** 删除 `platform/gateway` 与 CTP 第三方目录后，`engine`/`backtest` 测试仍能通过。
 
 ### 3.3 禁止的越界
 
@@ -722,7 +722,7 @@ CTP 官方回调**不是**单线程顺序泵：行情 / 报单 / 成交 / 撤单
 | 凭证 | 环境变量或 `*.local.toml`（**不入库**） | 同上 | 本地准入 + 密钥文件 |
 | 开源默认 | **仅仿真**；SDK 头文件可入库，framework 本机放置 | 可选 | 需构建 flag + 本地准入文件 |
 
-CTP 官方 SDK 落点：`platform/ctp-gateway/third_party/ctp/`（`MYSTABX_WITH_CTP=ON`）。本阶段文档与示例**不**分发 SimNow 账号。
+CTP 官方 SDK 落点：`platform/gateway/third_party/ctp/`（`MYSTABX_WITH_CTP=ON`）。本阶段文档与示例**不**分发 SimNow 账号。
 
 ### 9.4 下单时序
 
@@ -901,7 +901,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  CTP[CTP] --> GW[platform/ctp-gateway]
+  CTP[CTP] --> GW[platform/gateway]
   GW -->|SHM FlatBuffers| RT[platform/runtime]
   RT --> ST[Strategy]
   ST --> GU[Guardian]
@@ -955,7 +955,7 @@ Phase 1 默认单租户单用户（种子 `tenant-local` + 根部门 + `local-ow
 | `ui/` | 研究浏览与盯盘前端 | Vue 3 |
 | `docs/` · `schemas/` · `data/` · `deploy/` · `examples/` · `tests/` | 已是功能名；`data/` 布局见 §8 | — |
 
-`platform/` 内部子目录同样按功能划分（`engine/`、`backtest/`、`runtime/`、`ctp-gateway/` 等）。
+`platform/` 内部子目录同样按功能划分（`engine/`、`backtest/`、`runtime/`、`gateway/` 等）。
 
 ```text
 mystabx/
@@ -987,7 +987,7 @@ mystabx/
 │   ├── runtime/                 # 策略+风控+Monitor
 │   ├── catalog/
 │   ├── ipc/
-│   ├── ctp-gateway/                 # 唯一链 CTP
+│   ├── gateway/                 # 唯一链 CTP
 │   │   └── third_party/ctp/     # 官方 SDK：include 可入库；lib/*.framework 默认本机放置（gitignore）
 │   └── bindings/                # nanobind → studio._engine
 ├── schemas/                     # FlatBuffers 等
@@ -1011,7 +1011,7 @@ mystabx/
 |---|---|
 | `platform-test` | `platform/` 中 engine/backtest/runtime（无 CTP）单测 + PIT |
 | `studio-smoke` | 构建 `platform/bindings` + import + hello_factor |
-| `ctp-gateway` | `platform/ctp-gateway` mock 必编；真 CTP 可选 runner |
+| `gateway` | `platform/gateway` mock 必编；真 CTP 可选 runner |
 | `ipc-contract` | schema 兼容 |
 | `ui-build` | `ui` lint + build |
 | `license-check` | 禁密钥进仓；第三方声明 |
@@ -1102,7 +1102,7 @@ flowchart TD
 | A5 | 无 live 准入时 `mode=live` | 拒绝启动 |
 | A6 | 客户端尝试改风控阈值 | 无审计则不生效 |
 | A7 | 部分历史文件缺失 | 缺口可见，不假连续 |
-| A8 | 删除 ctp-gateway 目标 | engine 测试仍通过 |
+| A8 | 删除 gateway 目标 | engine 测试仍通过 |
 | A9 | 实验未钉 `data_snapshot_id` | 回测/因子任务拒绝或警告为失败 |
 | A10 | 无权限角色读他人 artifacts | API 拒绝；不仅前端藏入口 |
 | A11 | 用户策略尝试 `subprocess`/`socket` | Worker 拒绝或杀任务并审计 |
@@ -1181,3 +1181,4 @@ flowchart TD
 | v0.3.17 | 2026-12-07 | CTP 接入目录改为 `platform/ctp-gateway`（非 CTP 的 runtime 名称不变） |
 | v0.3.18 | 2026-12-07 | 可执行文件/目标改回 `mystabx-gateway`（目录保留 `platform/ctp-gateway`） |
 | v0.3.19 | 2026-12-07 | §12.5：字标在 Logo 槽内加大；内容区 `6px`；侧栏贴边并去掉环境脚；工作台留空；系统管理接 studio 管理查询（用户/风控/设置/合规/压测） |
+| v0.3.20 | 2026-12-07 | CTP 接入目录改回 `platform/gateway`；可执行文件仍为 `mystabx-gateway` |

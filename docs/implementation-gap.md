@@ -14,8 +14,8 @@
 
 | 项 | 代码里实际有的 |
 |---|---|
-| 目录边界 | `platform/{engine,backtest,runtime,catalog,ipc,ctp-gateway,bindings}`、`ui/`、`schemas/`、`deploy/config/sim.toml`、`examples/{hello_factor,sim_ping}`、`data/README.md`。engine 只链 catalog，不链 ctp-gateway（A8 方向）。 |
-| CTP 隔离 | `MYSTABX_WITH_CTP` 默认关。打开时才包含 `platform/ctp-gateway/third_party/ctp/include` 的 `ThostFtdc*.h`，并在 macOS 上尝试链接同目录 framework。`gateway.cpp` **没有**调用这些 API。 |
+| 目录边界 | `platform/{engine,backtest,runtime,catalog,ipc,gateway,bindings}`、`ui/`、`schemas/`、`deploy/config/sim.toml`、`examples/{hello_factor,sim_ping}`、`data/README.md`。engine 只链 catalog，不链 gateway（A8 方向）。 |
+| CTP 隔离 | `MYSTABX_WITH_CTP` 默认关。打开时才包含 `platform/gateway/third_party/ctp/include` 的 `ThostFtdc*.h`，并在 macOS 上尝试链接同目录 framework。`gateway.cpp` **没有**调用这些 API。 |
 | 默认仿真 | `Runtime::start()` 在 `mode==live && !allow_live` 时返回 false。`main` 把 mode 写死为 `sim`、`allow_live=false`。 |
 | 缺快照拒绝 | `platform/backtest` 与 `studio.backtest` 在 `data_snapshot_id` 为空时不接受任务。没有回放。 |
 | 缺历史不编造 | `Catalog::list_history` 固定返回空；`studio.data` 只判断路径是否存在。 |
@@ -82,7 +82,7 @@ SQL 有 `is_deleted` + `deleted_at` 和部分唯一索引。应用层没有 `UPD
 ### 其它
 
 - `Guardian` 用 `double` 存亏损阈值，`max_daily_loss` 未参与判断；库表金额约定是十进制字符串。
-- `start.sh` 把「进程马上退出」当成 ctp-gateway/runtime 健康。
+- `start.sh` 把「进程马上退出」当成 gateway/runtime 健康。
 - 工作区里 `ui` 的 `typecheck` / `build` 已改为 `vue-tsc -p tsconfig.app.json`（尚未提交）。solution `tsconfig.json` 仍是 `files: []`；不带 `-p` 的 `vue-tsc --noEmit` 不会检查 `.vue`。
 
 ---
