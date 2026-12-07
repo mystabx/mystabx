@@ -4,13 +4,13 @@
 
 - **研究分析底座**（Python，`studio/` 包根）
 - **高性能因子 / 回测 / 策略运行时**（C++，`platform/`）
-- **CTP 仿真与历史数据对接**（C++ `platform/gateway`，与计算引擎模块分离）
+- **CTP 仿真与历史数据对接**（C++ `platform/ctp-gateway`，与计算引擎模块分离）
 - **高数据量 Web 前端**（Vue 3 + Vite，`ui/`；含策略 Python 编辑与回测）
 - **数据存储与交互**（历史 Parquet + 权威 SQLite + 热行情 SHM；见架构 §8）
 
 仓库：https://github.com/mystabx/mystabx.git  
 许可证：MIT No Attribution（见 [LICENSE](./LICENSE)）  
-文档版本：**v0.3.12**（2026-12-07，Asia/Shanghai）  
+文档版本：**v0.3.17**（2026-12-07，Asia/Shanghai）  
 本机工作目录约定：`/Users/x/Documents/mystabx`。
 
 ## 架构总览
@@ -49,7 +49,7 @@
 |---|---|---|---|
 | 研究与编排 | `studio/`（`auth`/`settings`/`data`/`factor` 等 + `api` FastAPI） | Python | 用户侧 API、Notebook、实验、数据摄入编排；Studio API 默认 `127.0.0.1:8000` |
 | 计算与执行 | `platform/`（`engine`/`backtest`/`runtime` 等） | C++ | 因子、回测、策略、风控、Monitor；**权限/设置/流水权威存储** |
-| 柜台接入 | `platform/gateway` | C++ | CTP（SimNow 起步）；回调零工作量 |
+| 柜台接入 | `platform/ctp-gateway` | C++ | CTP（SimNow 起步）；回调零工作量 |
 | 前端 | `ui/` | Vue 3 + Vite | 研究浏览与盯盘；只连 Monitor / Studio API，不直连 CTP |
 | 数据落盘 | `data/` | Parquet + SQLite + 审计日志 | 布局与交互见 [架构 §8](./docs/architecture.md) |
 
@@ -76,6 +76,7 @@ P0 仓骨架已落地：`ui/`（Vue 3 + Vite）、`platform/`（CMake C++20）�
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.3.17 | 2026-12-07 | CTP 接入目录与二进制改为 `platform/ctp-gateway`、`mystabx-ctp-gateway` |
 | v0.3.12 | 2026-12-07 | 补齐 studio 合同：前端路由/视图、Vite 代理与 API 客户端、settings 键 `studio_api_url`，以及架构图标签 |
 | v0.3.11 | 2026-12-07 | 移除「与既有仓库的关系」等外部仓元叙述 |
 | v0.3.10 | 2026-12-07 | README 嵌入分层架构总览图（`docs/assets/architecture-overview.svg`） |

@@ -14,8 +14,8 @@
 
 | 项 | 代码里实际有的 |
 |---|---|
-| 目录边界 | `platform/{engine,backtest,runtime,catalog,ipc,gateway,bindings}`、`ui/`、`schemas/`、`deploy/config/sim.toml`、`examples/{hello_factor,sim_ping}`、`data/README.md`。engine 只链 catalog，不链 gateway（A8 方向）。 |
-| CTP 隔离 | `MYSTABX_WITH_CTP` 默认关。打开时才包含 `platform/gateway/third_party/ctp/include` 的 `ThostFtdc*.h`，并在 macOS 上尝试链接同目录 framework。`gateway.cpp` **没有**调用这些 API。 |
+| 目录边界 | `platform/{engine,backtest,runtime,catalog,ipc,ctp-gateway,bindings}`、`ui/`、`schemas/`、`deploy/config/sim.toml`、`examples/{hello_factor,sim_ping}`、`data/README.md`。engine 只链 catalog，不链 ctp-gateway（A8 方向）。 |
+| CTP 隔离 | `MYSTABX_WITH_CTP` 默认关。打开时才包含 `platform/ctp-gateway/third_party/ctp/include` 的 `ThostFtdc*.h`，并在 macOS 上尝试链接同目录 framework。`gateway.cpp` **没有**调用这些 API。 |
 | 默认仿真 | `Runtime::start()` 在 `mode==live && !allow_live` 时返回 false。`main` 把 mode 写死为 `sim`、`allow_live=false`。 |
 | 缺快照拒绝 | `platform/backtest` 与 `studio.backtest` 在 `data_snapshot_id` 为空时不接受任务。没有回放。 |
 | 缺历史不编造 | `Catalog::list_history` 固定返回空；`studio.data` 只判断路径是否存在。 |
@@ -23,7 +23,7 @@
 | IPC 帧头 | `FrameCodec` 做长度前缀编解码，magic `MSTX`。不是 FlatBuffers，没有 SHM/UDS 套接字。 |
 | 研究 HTTP 面 | FastAPI 绑 `127.0.0.1:8000`：`/health`、`/v1/auth/me`、`/v1/auth/can`、`/v1/settings/workspace`、`/v1/factor/compile`。不连 CTP。 |
 | 前端壳 | Vue 3 + Vite + TS + Vue Router + Pinia。依赖里有 `vxe-table`、`lightweight-charts`，页面没有引用它们。热行情示例是模块级 `TickRingBuffer` + `shallowRef`，只推入一条假 Tick。 |
-| 启动脚本 | `start.sh` 编 `mystabx-gateway` / `mystabx-runtime`，再起 studio API 与 Vite（`127.0.0.1:5173`，代理 `/studio-api`、`/monitor-api`）。脚本写明 C++ 进程退出即算成功，Monitor 尚未监听。 |
+| 启动脚本 | `start.sh` 编 `mystabx-ctp-gateway` / `mystabx-runtime`，再起 studio API 与 Vite（`127.0.0.1:5173`，代理 `/studio-api`、`/monitor-api`）。脚本写明 C++ 进程退出即算成功，Monitor 尚未监听。 |
 | 库表文本 | 租户、部门树、`data_scope`、软删列、部分唯一索引、Argon2id/PII/refresh/密钥元数据列、`audit_index`、种子 `tenant-local` / `ROOT` / `local-owner` / 菜单与 `studio_api_url`。没有任何进程打开 `platform.db`。 |
 
 工作区 Python 包根是 `studio/`（`auth`、`settings`、`data`、`factor`、`experiment`、`backtest`、`sim`、`api`）。**没有** `studio/strategy`。HEAD 上对应代码仍在 `research/`。
@@ -43,7 +43,7 @@
 | 登录 | `useAuthStore` 用源码里的演示口令比对，会话 JSON 写入 `localStorage`。不调 `/auth/login`（该路由也不存在）。 |
 | 测试 | `tests/README.md` 只有目标目录说明。CMake `enable_testing()` 没有 `add_test`。 |
 | FlatBuffers | `schemas/ipc.skeleton.fbs` 只有 `Heartbeat`。 |
-| CLI | `mystabx-gateway` / `mystabx-runtime` 的 `main()` 不读 `argc/argv`，不读 `sim.toml`。 |
+| CLI | `mystabx-ctp-gateway` / `mystabx-runtime` 的 `main()` 不读 `argc/argv`，不读 `sim.toml`。 |
 
 `examples/hello_factor` 只打印因子计划 dict。`examples/sim_ping` 请求 Monitor `/v1/snapshot`，失败则返回 `unavailable`。
 
@@ -82,7 +82,7 @@ SQL 有 `is_deleted` + `deleted_at` 和部分唯一索引。应用层没有 `UPD
 ### 其它
 
 - `Guardian` 用 `double` 存亏损阈值，`max_daily_loss` 未参与判断；库表金额约定是十进制字符串。
-- `start.sh` 把「进程马上退出」当成 gateway/runtime 健康。
+- `start.sh` 把「进程马上退出」当成 ctp-gateway/runtime 健康。
 - 工作区里 `ui` 的 `typecheck` / `build` 已改为 `vue-tsc -p tsconfig.app.json`（尚未提交）。solution `tsconfig.json` 仍是 `files: []`；不带 `-p` 的 `vue-tsc --noEmit` 不会检查 `.vue`。
 
 ---

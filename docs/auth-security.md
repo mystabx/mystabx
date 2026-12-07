@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.1.2 |
+| 文档版本 | v0.1.3 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
 | 配套文档 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [数据库设计](./database-design.md) · [数据权限拦截](./data-permission-intercept.md) · [C++ CLI/配置（CLI11）](./cli-config.md) |
@@ -149,7 +149,7 @@ Access JWT **不**承载完整权限码列表（避免超大 token）；服务�
 - Gateway **不**解析用户 JWT；只维护 CTP Md/Td 会话与 IPC。  
 - 用户身份在 **Runtime / Monitor 控制面**注入：已鉴权的发单意图带 `actor` / `trace_id`；Gateway 侧审计字段由 Runtime 填写。  
 - CTP 账号文件与用户口令、PII 主密钥分离存放（`*.con` / `secrets/` 已在 `.gitignore`）。  
-- **平台工具 CLI**（gateway/runtime/运维入口）：柜台口令与工具密钥经环境变量或密钥文件注入，**禁止**把推荐路径写成 `--password` argv（进程列表 / shell history 暴露）；见 [cli-config.md](./cli-config.md)。  
+- **平台工具 CLI**（ctp-gateway/runtime/运维入口）：柜台口令与工具密钥经环境变量或密钥文件注入，**禁止**把推荐路径写成 `--password` argv（进程列表 / shell history 暴露）；见 [cli-config.md](./cli-config.md)。  
 - UDS 控制通道默认仅本机；若将来暴露，须另做节点级互鉴（mTLS 或 shared HMAC），与用户 JWT 分层。
 
 ---
@@ -309,3 +309,4 @@ data/
 | v0.1.0 | 2026-12-07 | 首版：JWT+refresh、Argon2id、PII 字段加密、密钥管理与 Gateway 边界；对齐 sys_ RBAC |
 | v0.1.1 | 2026-12-07 | Gateway/工具 CLI：口令禁止推荐 argv；交叉链接 [cli-config.md](./cli-config.md) |
 | v0.1.2 | 2026-12-07 | 交叉链接 [数据权限拦截](./data-permission-intercept.md)；Schema 标注对齐 rev4 |
+| v0.1.3 | 2026-12-07 | 平台工具 CLI 目录名改为 `ctp-gateway` / `runtime` |

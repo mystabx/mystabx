@@ -2,7 +2,7 @@
 
 Local / pilot deployment notes. Phase 1 default topology:
 
-- `mystabx-gateway`（mock，或开启 `MYSTABX_WITH_CTP` 后接宏源仿真）
+- `mystabx-ctp-gateway`（mock，或开启 `MYSTABX_WITH_CTP` 后接宏源仿真）
 - `mystabx-runtime`（Monitor `:8787`）
 - studio FastAPI（`127.0.0.1:8000`）
 - `ui/` Vite 静态资源
@@ -24,4 +24,4 @@ cp deploy/config/hongyuan.toml.example deploy/config/hongyuan.local.toml
 # 编辑 user_id / password，或 export MYSTABX_CTP_USER / MYSTABX_CTP_PASSWORD
 ```
 
-本迁移**不包含** SimNow 渠道。CTP SDK 头文件在 `platform/gateway/third_party/ctp/include/`；macOS framework 二进制放同目录 `lib/`（默认不入库，见该目录 README）。
+本迁移**不包含** SimNow 渠道。CTP SDK 头文件在 `platform/ctp-gateway/third_party/ctp/include/`；macOS framework 二进制放同目录 `lib/`（默认不入库，见该目录 README）。

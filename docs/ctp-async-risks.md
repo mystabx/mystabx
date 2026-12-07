@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.1.0 |
+| 文档版本 | v0.1.1 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计约束备忘；落实点以 [架构设计](./architecture.md) 为准 |
 | 配套文档 | [架构 · §9 Gateway](./architecture.md#9-ctp-仿真对接c-gateway) · [产品设计 · §12 风险](./product-design.md#12-风险与已决约束产品侧) · [仓库说明](../README.md) |
@@ -44,7 +44,7 @@ CTP 多线程回调
 
 | 层 | 职责 | 用户是否直面 CTP 线程 |
 |---|---|---|
-| `platform/gateway` | 会话、编解码、回调入队、IPC | 否（实现细节） |
+| `platform/ctp-gateway` | 会话、编解码、回调入队、IPC | 否（实现细节） |
 | `platform/runtime` | 订单/持仓单写者、Guardian、有序事件投递 | 否；策略接口按平台契约 |
 | `research` / 沙箱 Worker | 研究、受控策略脚本 | 否；**禁止** `dlopen` CTP |
 | `ui/` | 展示与意图 | 否；只连 Monitor |
@@ -82,3 +82,4 @@ CTP 多线程回调
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v0.1.0 | 2026-12-07 | 首版：从外部文抽取 CTP 异步风险与 mystabx 吸收方式；保存原文 URL |
+| v0.1.1 | 2026-12-07 | Gateway 源码目录改为 `platform/ctp-gateway` |

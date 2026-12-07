@@ -1,7 +1,7 @@
 # CTP 原生 SDK（上期技术官方）
 
 本目录存放上海期货信息技术有限公司（上期技术，SFIT）发行的官方 CTP API 原生类库，
-供 `platform/gateway` 在开启 `MYSTABX_WITH_CTP` 时链接。**不是** vnpy 封装，也**不是** SimNow 配置。
+供 `platform/ctp-gateway` 在开启 `MYSTABX_WITH_CTP` 时链接。**不是** vnpy 封装，也**不是** SimNow 配置。
 
 ## 版本与来源
 
