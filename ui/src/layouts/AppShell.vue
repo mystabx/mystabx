@@ -280,20 +280,6 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.top-nav a::after {
-  content: '';
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 4px;
-  height: 1.5px;
-  border-radius: 1px;
-  background: rgba(255, 255, 255, 0.92);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.18s ease;
-}
-
 .top-nav a :deep(svg) {
   width: 18px;
   height: 18px;
@@ -305,17 +291,22 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
   color: #fff;
 }
 
-.top-nav a:hover::after {
-  opacity: 0.45;
-}
-
 .top-nav a.active {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
 }
 
-.top-nav a.active::after {
-  opacity: 0.95;
+/* 仅「工作台」选中时显示白色底线；其它分区只用高亮底 */
+.top-nav a.home-item.active::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 4px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.92);
+  pointer-events: none;
 }
 
 .top-nav .divider {
