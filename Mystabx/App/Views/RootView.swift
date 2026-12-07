@@ -17,7 +17,8 @@ struct RootView: View {
                 ContentView()
                     .environment(session)
                     .preferredColorScheme(theme.mode.colorScheme)
-                    .background(LoginWindowChrome(enabled: false).frame(width: 0, height: 0))
+                    // Same frameless chrome as login: transparent titlebar, traffic lights remain.
+                    .background(LoginWindowChrome(enabled: true).frame(width: 0, height: 0))
             } else {
                 LoginView(session: session, theme: theme)
             }

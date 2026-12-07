@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.1 |
+| 文档版本 | v0.3.2 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 登录页无栏 + 主题切换 + 透明字标；本地鉴权；AppIcon；Bridge/C++ 仅预留 |
+| 状态 | 登录/主页均无栏；主壳空白；主题切换 + 透明字标；本地鉴权；AppIcon；Bridge/C++ 仅预留 |
 | 配套 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [客户端鉴权](./auth-client.md) · [仓库说明](../README.md) |
 
 ---
@@ -76,11 +76,11 @@ Swift
 
 ## 5. 登录与鉴权（本阶段）
 
-- 冷启动：`RootView` → 未登录显示 `LoginView`；成功后进入 `ContentView`（模板主壳）。
+- 冷启动：`RootView` → 未登录显示 `LoginView`；成功后进入空白 `ContentView`（仅保留最小路由状态，界面无文案/控件）。
 - 默认后端：`LocalAuthService`（HMAC-SHA256 校验种子用户 `owner`）。
 - 远程：`RemoteAuthClientStub` + `AuthService` 协议预留；细节见 [auth-client.md](./auth-client.md)。
 - UI 气质对照历史 Vue：`ui/src/views/auth/LoginView.vue` @ `2f2506c`。
-- **无标题栏**：`WindowGroup.windowStyle(.hiddenTitleBar)` + `LoginWindowChrome`（`titlebarAppearsTransparent` / `fullSizeContentView` / 隐藏 title）；红绿灯可叠内容上，窗口可拖拽。
+- **无标题栏**：登录与登录后主页一致——`WindowGroup.windowStyle(.hiddenTitleBar)` + `LoginWindowChrome`（`titlebarAppearsTransparent` / `fullSizeContentView` / 隐藏 title）；红绿灯可点，窗口可拖拽。
 - **透明字标**：Assets `WordmarkLight` / `WordmarkDark` 用 `brand/mystabx-wordmark-*.png`（透明底）；侧栏小标与表单大标同源。
 - **主题切换**：登录页右上角按钮；`AppThemeController` 即时切换左右栏与表单，偏好键 `mystabx_theme` 存 UserDefaults（默认 `dark`）。
 
@@ -88,7 +88,7 @@ Swift
 
 ## 6. 已知限制
 
-- 主界面仍为 Xcode 模板壳（SwiftUI + Core Data Item 列表），无盯盘 / 下单 / 策略业务 UI。
+- 登录后主区为空白壳，尚无盯盘 / 下单 / 策略业务 UI。
 - 远程鉴权未实现网络调用；会话元数据暂存 UserDefaults（口令永不落盘）。
 - 未接入任何 C++ 模块；Bridge / CppCore 仅为预留。
 - App Sandbox / Hardened Runtime 按模板开启；签名 Automatic。
@@ -100,6 +100,7 @@ Swift
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.3.2 | 2026-12-07 | 登录后主页清空占位 UI；主页与登录同无栏 |
 | v0.3.1 | 2026-12-07 | 登录无栏、透明字标、深浅色切换与布局权重；见 auth-client.md |
 | v0.3.0 | 2026-12-07 | 登录页（对照历史 Vue）+ 本地 HMAC 鉴权 + 远程 stub；见 auth-client.md |
 | v0.2.1 | 2026-12-07 | 接入 macOS `AppIcon.appiconset`（由 `brand/` 蓝底白 M 全出血派生） |

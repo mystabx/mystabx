@@ -2,8 +2,9 @@
 //  LoginWindowChrome.swift
 //  mystabx
 //
-//  Frameless login window: transparent titlebar + fullSizeContentView,
-//  traffic lights remain, content can draw under them; background drag enabled.
+//  Frameless window chrome (login + post-login main): transparent titlebar +
+//  fullSizeContentView; traffic lights remain; content can draw under them;
+//  background drag enabled when `enabled` is true.
 //
 
 import AppKit
