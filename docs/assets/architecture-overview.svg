@@ -118,10 +118,11 @@
     <text x="724" y="522" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="12" fill="#6b7280">Python/UI 不在交易依赖链</text>
   </g>
 
+  <!-- CTP connector: EXTERNAL SimNow/CTP → gateway (arrow into gateway) -->
   <g stroke="#6b7280" stroke-width="1.4" fill="none" stroke-dasharray="4 3" marker-end="url(#arrowLight)">
-    <path d="M 676 490 C 700 490, 700 238, 704 238"/>
+    <path d="M 704 220 L 690 220 Q 682 220 682 228 L 682 482 Q 682 490 674 490 L 648 490"/>
   </g>
-  <text x="682" y="248" font-family="'Source Sans 3','Segoe UI',sans-serif" font-size="10.5" fill="#6b7280">CTP</text>
+  <text x="660" y="355" font-family="'Source Sans 3','Segoe UI',sans-serif" font-size="10.5" fill="#6b7280">CTP</text>
 
   <text x="56" y="686" font-family="'Source Sans 3','Segoe UI','PingFang SC',sans-serif" font-size="11.5" fill="#7a8490">详设见 docs/architecture.md · 功能变更须同步更新 docs/（及 README 索引/版本）</text>
 </svg>
