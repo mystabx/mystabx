@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.24 |
+| 文档版本 | v0.3.25 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
 | 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [数据权限拦截](./data-permission-intercept.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
@@ -864,7 +864,7 @@ ui/
   public/brand/    # 设计稿 wordmark/icon（PNG 透明底；登录/顶栏/工作台用 <img>，浅底用 wordmark-dark、深底用 wordmark-light）
 ```
 
-壳布局约定：登录页独立全屏（品牌 wordmark 置顶左角）；登录后默认 `/workbench`。蓝色顶栏一级分区对齐 Stabx 参考：左侧固定宽度 Logo 槽（与侧栏同宽）→ 工作台 / 交易中心 / 策略中心 / 数据中心 / 系统管理 → 右侧主题/通知/用户；**MYSTABX 字标（`wordmark-on-brand.png`）仅在左侧 Logo 槽内水平垂直居中并加大（高 32px，留出 50px 顶栏上下空隙，不溢出 224px 槽宽）**，不占整条顶栏中轴；**仅「工作台」选中时底部白色短下划线**，其它分区选中只用高亮底；头像字取自显示名（有汉字取末两字，纯拉丁取首字母）；顶栏与侧栏链接禁用原生拖拽幽灵图。内容区内边距为 `6px`。工作台无侧栏，主内容区留空（不渲染横幅与状态卡，也不显示页标题）。其余分区侧栏只展示该分区参考菜单（交易：行情/终端/持仓/委托；策略：实验室/回测/优化/组合；数据：渠道/合约/日历/对账/复盘；系统：用户/风控/日志/设置/合规/压测），菜单项左右贴齐侧栏边，无底部环境脚。弹窗标题栏左侧色条 + 图标关闭，保存/取消带图标；浅色主题下拉白底。系统管理六项为功能页，不是占位文案：用户列表查询表单（分段筛选全部/个人/机构 + 搜索 +「查询」）提交 `GET /v1/admin/users`（`q` / `mode`，不随输入即时过滤；模式列中文「个人/机构」可附英文次级标记；用户/角色/菜单/权限/审计列表接 **vxe-table** 紧凑表头与虚拟滚动；绑定角色下拉来自 `GET /v1/admin/roles`）；风控预检 `GET/PUT /v1/admin/risk`；运行日志为审计列表；系统设置 `GET/PUT /v1/settings/workspace`；合规取证 `GET /v1/admin/compliance`；压测静默 `GET/POST /v1/admin/stability`。用户/风控/合规/压测仍是进程内预检副本（不写 Guardian、不连 CTP）。**角色/菜单/权限**走 `/v1/admin/roles|menus|permissions`，读写 `data/platform/platform.db` 的 `sys_roles` / `sys_menus` / `sys_role_menus`（权限码派生自 `sys_menus.permission`；缺库时按 DDL 种子自动创建）。用户管理页不显示页标题。RBAC 管理面路由仍不进主侧栏。列表页底部分页条默认每页 30。主题经 `data-theme` + tokens 作用于内容区与浅色侧栏。
+壳布局约定：登录页独立全屏（品牌 wordmark 置顶左角）；登录后默认 `/workbench`。蓝色顶栏一级分区对齐 Stabx 参考：左侧固定宽度 Logo 槽（与侧栏同宽）→ 工作台 / 交易中心 / 策略中心 / 数据中心 / 系统管理 → 右侧主题/通知/用户；**MYSTABX 字标（`wordmark-on-brand.png`）仅在左侧 Logo 槽内水平垂直居中并加大（高 32px，留出 50px 顶栏上下空隙，不溢出 224px 槽宽）**，不占整条顶栏中轴；**仅「工作台」选中时底部白色短下划线**，其它分区选中只用高亮底；头像字取自显示名（有汉字取末两字，纯拉丁取首字母）；顶栏与侧栏链接禁用原生拖拽幽灵图。内容区内边距为 `6px`。工作台无侧栏，主内容区留空（不渲染横幅与状态卡，也不显示页标题）。其余分区侧栏只展示该分区参考菜单（交易：行情/终端/持仓/委托；策略：实验室/回测/优化/组合；数据：渠道/合约/日历/对账/复盘；系统：用户/风控/日志/设置/合规/压测），菜单项左右贴齐侧栏边，无底部环境脚。弹窗标题栏左侧色条 + 图标关闭，保存/取消带图标；浅色主题下拉白底。系统管理六项为功能页，不是占位文案：用户列表查询表单（分段筛选全部/个人/机构 + 搜索 +「查询」）提交 `GET /v1/admin/users`（`q` / `mode`，不随输入即时过滤；模式列按字典 `solo→个人` / `institution→机构` 只显示中文；用户/角色/菜单/权限/审计列表接 **vxe-table** 美化表头、32px 紧凑行高、收紧标签与操作列；绑定角色下拉来自 `GET /v1/admin/roles`）；风控预检 `GET/PUT /v1/admin/risk`；运行日志为审计列表；系统设置 `GET/PUT /v1/settings/workspace`；合规取证 `GET /v1/admin/compliance`；压测静默 `GET/POST /v1/admin/stability`。用户/风控/合规/压测仍是进程内预检副本（不写 Guardian、不连 CTP）。**角色/菜单/权限**走 `/v1/admin/roles|menus|permissions`，读写 `data/platform/platform.db` 的 `sys_roles` / `sys_menus` / `sys_role_menus`（权限码派生自 `sys_menus.permission`；缺库时按 DDL 种子自动创建）。用户管理页不显示页标题。RBAC 管理面路由仍不进主侧栏。列表页底部分页条默认每页 30。主题经 `data-theme` + tokens 作用于内容区与浅色侧栏。
 
 策略编辑器推荐 **Monaco Editor**（VS Code 同款内核）：Python 高亮、只读 diff 看 revision。编辑器内容经 API 保存；**不**在浏览器解释执行用户策略。
 
@@ -1186,3 +1186,4 @@ flowchart TD
 | v0.3.22 | 2026-12-07 | §12.5：白色底线仅「工作台」选中；其它分区高亮无底线 |
 | v0.3.23 | 2026-12-07 | §12.5：导航禁拖拽幽灵；用户/角色/审计接 vxe-table；绑定角色下拉；弹窗与浅色下拉美化 |
 | v0.3.24 | 2026-12-07 | §12.5：角色/菜单/权限管理面读写 platform.db sys_*；`/v1/admin/{roles,menus,permissions}`；权限码挂菜单 |
+| v0.3.25 | 2026-12-07 | §12.5：用户表模式字典映射；vxe 表头美化与行/标签/操作列进一步紧凑 |

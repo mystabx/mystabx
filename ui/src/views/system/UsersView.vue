@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useAdminStore } from '@/stores/admin'
 import type { SysUser } from '@/shared/types/admin'
 import { deleteUser, queryUsers, saveUser } from '@/shared/api/admin'
+import { USER_MODE_DICT, userModeLabel, userModeTagClass } from '@/shared/dict/userMode'
 import ModalDialog from '@/components/common/ModalDialog.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import PaginationBar from '@/components/common/PaginationBar.vue'
@@ -24,18 +25,19 @@ const form = reactive<SysUser>({
 
 const modeOptions = [
   { value: '全部' as const, label: '全部' },
-  { value: 'solo' as const, label: '个人', en: 'solo' },
-  { value: 'institution' as const, label: '机构', en: 'institution' },
+  ...USER_MODE_DICT.map((d) => ({ value: d.value, label: d.label })),
 ]
+
+const dataScopeLabel: Record<string, string> = {
+  all: '全部数据',
+  dept_and_children: '部门及下级',
+  dept: '本部门',
+  self: '仅本人',
+  custom: '自定义',
+}
 
 const { page, pageSize, pageCount, total, paged, setPage, setPageSize } = usePagination(rows, 30)
 const tableData = computed(() => paged.value)
-
-function modeLabel(mode: string) {
-  if (mode === 'solo') return '个人'
-  if (mode === 'institution') return '机构'
-  return mode
-}
 
 async function runQuery() {
   querying.value = true
@@ -133,8 +135,7 @@ async function confirmDel() {
               type="button"
               @click="modeFilter = m.value"
             >
-              <span>{{ m.label }}</span>
-              <small v-if="m.en">{{ m.en }}</small>
+              {{ m.label }}
             </button>
           </div>
           <div class="search-box">
@@ -163,49 +164,48 @@ async function confirmDel() {
           show-overflow
           empty-text="无匹配用户"
         >
-          <vxe-column field="username" title="用户名" min-width="120">
-            <template #default="{ row }"><span class="mono">{{ row.username }}</span></template>
+          <vxe-column field="username" title="用户名" min-width="100">
+            <template #default="{ row }"><span class="mono cell-strong">{{ row.username }}</span></template>
           </vxe-column>
-          <vxe-column field="displayName" title="显示名" min-width="120" />
-          <vxe-column field="mode" title="模式" width="110" align="center">
+          <vxe-column field="displayName" title="显示名" min-width="110" />
+          <vxe-column field="mode" title="模式" width="72" align="center">
             <template #default="{ row }">
-              <span class="tag mode-tag" :class="row.mode === 'solo' ? 'tag-accent' : 'tag-blue'">
-                <span>{{ modeLabel(row.mode) }}</span>
-                <small>{{ row.mode }}</small>
-              </span>
+              <span class="tag" :class="userModeTagClass(row.mode)">{{ userModeLabel(row.mode) }}</span>
             </template>
           </vxe-column>
-          <vxe-column field="roleIds" title="角色" min-width="140">
-            <template #default="{ row }">{{ roleNames(row.roleIds) }}</template>
+          <vxe-column field="roleIds" title="角色" min-width="120">
+            <template #default="{ row }"><span class="cell-roles">{{ roleNames(row.roleIds) }}</span></template>
           </vxe-column>
-          <vxe-column field="status" title="状态" width="88" align="center">
+          <vxe-column field="status" title="状态" width="72" align="center">
             <template #default="{ row }">
               <span class="tag" :class="row.status === 'active' ? 'tag-green' : 'tag-gray'">
                 {{ row.status === 'active' ? '启用' : '停用' }}
               </span>
             </template>
           </vxe-column>
-          <vxe-column field="lastLoginAt" title="最近登录" min-width="150">
-            <template #default="{ row }"><span class="muted mono">{{ row.lastLoginAt || '—' }}</span></template>
+          <vxe-column field="lastLoginAt" title="最近登录" min-width="138">
+            <template #default="{ row }"><span class="muted mono cell-time">{{ row.lastLoginAt || '—' }}</span></template>
           </vxe-column>
-          <vxe-column title="操作" width="160" fixed="right">
+          <vxe-column title="操作" width="118" fixed="right" align="center">
             <template #default="{ row }">
-              <button class="text-btn" type="button" @click="openEdit(row)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                  <path d="M12 20h9" stroke-linecap="round" />
-                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3l1 1a2.1 2.1 0 0 1 0 3L10 18l-4 1 1-4 9.5-11.5Z" stroke-linejoin="round" />
-                </svg>
-                编辑
-              </button>
-              <button class="text-btn danger" type="button" :disabled="row.id === 'u1'" @click="askDel(row)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                  <path d="M3 6h18" stroke-linecap="round" />
-                  <path d="M8 6V4h8v2" stroke-linecap="round" />
-                  <path d="M6 6l1 14h10l1-14" stroke-linejoin="round" />
-                  <path d="M10 11v6M14 11v6" stroke-linecap="round" />
-                </svg>
-                删除
-              </button>
+              <div class="ops">
+                <button class="text-btn" type="button" @click="openEdit(row)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M12 20h9" stroke-linecap="round" />
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3l1 1a2.1 2.1 0 0 1 0 3L10 18l-4 1 1-4 9.5-11.5Z" stroke-linejoin="round" />
+                  </svg>
+                  编辑
+                </button>
+                <button class="text-btn danger" type="button" :disabled="row.id === 'u1'" @click="askDel(row)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M3 6h18" stroke-linecap="round" />
+                    <path d="M8 6V4h8v2" stroke-linecap="round" />
+                    <path d="M6 6l1 14h10l1-14" stroke-linejoin="round" />
+                    <path d="M10 11v6M14 11v6" stroke-linecap="round" />
+                  </svg>
+                  删除
+                </button>
+              </div>
             </template>
           </vxe-column>
         </vxe-table>
@@ -231,8 +231,7 @@ async function confirmDel() {
         <div class="field"><label>邮箱</label><input class="input" v-model="form.email" /></div>
         <div class="field"><label>模式</label>
           <select class="select" v-model="form.mode">
-            <option value="solo">个人（solo）</option>
-            <option value="institution">机构（institution）</option>
+            <option v-for="d in USER_MODE_DICT" :key="d.value" :value="d.value">{{ d.label }}</option>
           </select>
         </div>
         <div class="field"><label>状态</label>
@@ -251,7 +250,7 @@ async function confirmDel() {
                 :class="{ on: form.roleIds.includes(r.id) }"
               >
                 <input type="checkbox" :checked="form.roleIds.includes(r.id)" @change="toggleRole(r.id)" />
-                <span>{{ r.name }} <span class="muted">({{ r.scope }})</span></span>
+                <span>{{ r.name }} <span class="muted">({{ dataScopeLabel[r.dataScope] || r.dataScope }})</span></span>
               </label>
               <div v-if="!admin.roles.length" class="role-dd-empty">暂无角色</div>
             </div>
@@ -309,7 +308,6 @@ async function confirmDel() {
 .scope-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
   height: 24px;
   padding: 0 10px;
   border: 0;
@@ -318,11 +316,6 @@ async function confirmDel() {
   color: var(--text-3);
   font-size: 12px;
   cursor: pointer;
-}
-.scope-btn small {
-  font-size: 10px;
-  opacity: 0.72;
-  font-weight: 400;
 }
 .scope-btn.active {
   background: var(--chip-active-bg);
@@ -375,34 +368,38 @@ async function confirmDel() {
   flex: 1;
   min-height: 240px;
 }
-.mode-tag {
-  gap: 4px;
-  height: 22px;
-  padding: 0 8px;
+.cell-strong {
+  font-weight: 500;
 }
-.mode-tag small {
-  font-size: 10px;
-  opacity: 0.72;
-  font-weight: 400;
-  text-transform: none;
+.cell-roles {
+  color: var(--text-2);
+  font-size: 12px;
+}
+.cell-time {
+  font-size: 11px;
+}
+.ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 .text-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 6px;
-  margin-right: 4px;
+  gap: 2px;
+  height: 22px;
+  padding: 0 4px;
   border: none;
   border-radius: 4px;
   background: transparent;
   color: var(--accent-strong);
   font-size: 12px;
+  line-height: 1;
   cursor: pointer;
 }
 .text-btn svg {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
 }
 .text-btn:hover {
   background: var(--accent-soft);

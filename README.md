@@ -76,6 +76,7 @@ P0 仓骨架已落地：`ui/`（Vue 3 + Vite）、`platform/`（CMake C++20）�
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.3.21 | 2026-12-07 | 用户表模式字典化（个人/机构）并紧凑美化 vxe 表头/单元格 |
 | v0.3.20 | 2026-12-07 | 系统角色/菜单/权限联调：`platform.db` sys_* + `/v1/admin/{roles,menus,permissions}` + vxe-table |
 | v0.3.19 | 2026-12-07 | CTP 接入目录改回 `platform/gateway`；可执行文件仍为 `mystabx-gateway` |
 | v0.3.17 | 2026-12-07 | CTP 接入目录改为 `platform/ctp-gateway`；可执行文件仍为 `mystabx-gateway` |
