@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.4.5 |
+| 文档版本 | v0.4.6 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 设计稿；「必须 / 禁止」为可验收约束；登录 + 本地鉴权已接入；远程 stub 预留 |
+| 状态 | 设计稿；「必须 / 禁止」为可验收约束；登录 + 主壳侧栏菜单（占位）已接入；远程 stub 预留 |
 | 配套文档 | [产品设计](./product-design.md) · [macOS 客户端](./macos-client.md) · [客户端鉴权](./auth-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
 
 > 本文描述目标架构与工程约定；Mac 壳实现见 [macos-client.md](./macos-client.md) 与仓库根 `mystabx.xcodeproj`。  
@@ -286,13 +286,23 @@ docs/ brand/        # 不进编译 target
 
 细节与构建步骤：[macos-client.md](./macos-client.md)。
 
-### 12.2 线程模型
+### 12.2 主壳导航（体验层）
+
+登录成功后进入 `MainShellView`（SwiftUI `NavigationSplitView`）。菜单树严格对照 [product-design.md](./product-design.md) §5.3，权威表见 [macos-client.md §6](./macos-client.md)。
+
+**在菜单内：** 工作台 · 行情（行情表 / 自选）· 交易（下单台 / 持仓与资金）· 策略 / 回测 · 研究 / 实验 · 风控 · 系统（本地偏好 / 审计）。
+
+**禁止进菜单：** 用户 / 角色 / 菜单 ACL / 租户管理（与 R 铁律及「本机单操作者」一致）。
+
+内容区当前为占位页；业务控件分期替换，不改变分区语义。
+
+### 12.3 线程模型
 
 - UI 主线程（AppKit）：控件与轻量绑定。  
 - C++ Runtime 订单线程：权威状态。  
 - 行情：后台消费 → 主线程批量刷新（合并帧，避免每 Tick 全量 redraw）。
 
-### 12.3 与旧 Web 架构差异
+### 12.4 与旧 Web 架构差异
 
 | 旧（已移除） | 新 |
 |---|---|
@@ -341,6 +351,7 @@ xcodebuild -scheme mystabx -configuration Debug -derivedDataPath DerivedData bui
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.4.6 | 2026-12-07 | §12.2 主壳导航（对照 product §5.3）；登录后侧栏占位已落地 |
 | v0.4.5 | 2026-12-07 | 客户端本地鉴权协议层与登录墙；见 auth-client.md |
 | v0.4.4 | 2026-12-07 | 对齐用户新建工程重组：`mystabx.xcodeproj`、`Mystabx/{App,Resources}`、Bridge 预留 |
 | v0.4.3 | 2026-12-07 | Xcode 工程上移仓库根（去掉嵌套 `macos/`） |

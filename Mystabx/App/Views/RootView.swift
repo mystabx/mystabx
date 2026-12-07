@@ -2,7 +2,7 @@
 //  RootView.swift
 //  mystabx
 //
-//  Cold start → LoginView; success → main shell (ContentView).
+//  Cold start → LoginView; success → main shell (sidebar + placeholders).
 //
 
 import SwiftUI
@@ -24,7 +24,7 @@ struct RootView: View {
             }
         }
         .environment(theme)
-        .frame(minWidth: 960, minHeight: 640)
+        .frame(minWidth: 1080, minHeight: 680)
     }
 }
 
