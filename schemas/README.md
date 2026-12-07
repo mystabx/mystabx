@@ -1,8 +1,12 @@
 # schemas
 
-Cross-language IDL for mystabx (architecture §3.4 / §8).
+Cross-language contracts for mystabx (architecture §3.4 / §8).
 
-- Hot path: **FlatBuffers** (market / control frames)
-- Control-plane JSON remains acceptable for management APIs
+| Track | Format | Location |
+|---|---|---|
+| Hot path IPC | **FlatBuffers** (market / control frames) | `*.fbs` (skeleton: `ipc.skeleton.fbs`) |
+| Platform authority DB | **SQL** (SQLite now → MySQL/Postgres later) | [`sql/`](./sql/) · design: [`docs/database-design.md`](../docs/database-design.md) |
+| Management APIs | JSON (HTTP) | not stored here |
 
-Skeleton only — `.fbs` definitions land with IPC contract work (`tests/contracts`).
+Control-plane JSON remains acceptable for management APIs.  
+IPC `.fbs` expansions land with contract tests under `tests/contracts`.
