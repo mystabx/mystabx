@@ -2,16 +2,16 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.1.5 |
+| 文档版本 | v0.1.6 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 本地哈希校验已落地；登录后空白画布；无栏 + 主题偏好；远程仅为 stub |
+| 状态 | 本地哈希校验已落地；登录后 Fincept 式工作台；无栏 + 主题偏好；远程仅为 stub |
 | 配套 | [macOS 客户端](./macos-client.md) · [产品设计](./product-design.md) · [架构设计](./architecture.md) |
 
 ---
 
 ## 1. 目标
 
-1. 冷启动先进入登录页；校验成功进入空白主壳（无菜单 / 顶栏 / 占位文案）。  
+1. 冷启动先进入登录页；校验成功进入 Fincept 式工作台主壳（演示数据；可退出回登录）。  
 2. **本地**用户信息校验：种子用户 + 可选 Application Support 覆盖文件。  
 3. **口令不明文落盘**：本地存 HMAC-SHA256 十六进制哈希。  
 4. 预留远程协议层（`AuthService` / `RemoteAuthClientStub`），传输与存储须加密（TLS + 哈希/KDF）。
@@ -115,8 +115,9 @@ PY
 | `Mystabx/App/Theme/AppThemeController.swift` | 深浅色偏好（UserDefaults） |
 | `Mystabx/App/Window/LoginWindowChrome.swift` | 登录/主页无栏 / 红绿灯叠层 |
 | `Mystabx/App/Views/LoginView.swift` | 登录 UI |
-| `Mystabx/App/Views/RootView.swift` | 登录 ↔ 空白主壳切换 |
-| `Mystabx/App/ContentView.swift` | 登录后空白画布 |
+| `Mystabx/App/Views/RootView.swift` | 登录 ↔ 工作台主壳切换 |
+| `Mystabx/App/ContentView.swift` | 登录后宿主 → `DashboardShellView` |
+| `Mystabx/App/Shell/` | Fincept 式 Dashboard（演示数据） |
 | `mystabxTests/AuthLocalTests.swift` | 哈希与本地登录单测 |
 
 ---
@@ -125,6 +126,7 @@ PY
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.1.6 | 2026-12-07 | 登录成功进入 Fincept 式工作台；恢复 Shell；顶栏可退出 |
 | v0.1.5 | 2026-12-07 | 登录成功进入空白画布；移除 Shell；暂停 Fincept 顶栏改造 |
 | v0.1.4 | 2026-12-07 | （草案）登录成功进入顶栏模块壳；已撤回 |
 | v0.1.3 | 2026-12-07 | 登录成功进入主壳侧栏；源码表曾补 Shell（现已移除） |

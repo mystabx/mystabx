@@ -2,7 +2,8 @@
 //  RootView.swift
 //  mystabx
 //
-//  Cold start → LoginView; success → blank ContentView (frameless chrome kept).
+//  Cold start → LoginView; success → Fincept-style Dashboard ContentView
+//  (frameless chrome + traffic lights kept).
 //
 
 import SwiftUI
@@ -24,7 +25,7 @@ struct RootView: View {
             }
         }
         .environment(theme)
-        .frame(minWidth: 1080, minHeight: 680)
+        .frame(minWidth: 1180, minHeight: 720)
     }
 }
 

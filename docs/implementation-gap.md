@@ -3,10 +3,10 @@
 | 项 | 内容 |
 |---|---|
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 对照文档 | 产品 / 架构 **v0.4.8** · macOS 客户端 **v0.6.0** · 鉴权 **v0.1.5** · 数据库 **v0.5.0（schema rev5）** · 审计 v0.2.1 · CTP 异步 v0.2.1 · CLI11 v0.2.1 |
+| 对照文档 | 产品 / 架构 **v0.4.9** · macOS 客户端 **v0.7.0** · 鉴权 **v0.1.6** · 数据库 **v0.5.0（schema rev5）** · 审计 v0.2.1 · CTP 异步 v0.2.1 · CLI11 v0.2.1 |
 | 对照代码 | `/Users/x/Documents/mystabx` |
 
-仓库处于 **Phase 0**：业务 C++ 树已清空；Mac 客户端以用户新建的 Xcode 工程为起点，已整理到仓库根并可编译；Bridge/C++ 与业务 UI 均未落地。
+仓库处于 **Phase 0.5**：业务 C++ 树已清空；Mac 客户端以用户新建的 Xcode 工程为起点，已整理到仓库根并可编译；登录后 Fincept 式工作台首页已用演示数据落地；Bridge/C++ 与真实业务 UI 未落地。
 
 ---
 
@@ -17,7 +17,7 @@
 | 仓库根 Xcode | `mystabx.xcodeproj`（scheme `mystabx`）；`xcodebuild` Debug 可过 |
 | App 目录 | `Mystabx/App` + `Mystabx/Resources`；Groups 与磁盘一致 |
 | 登录墙 | SwiftUI `LoginView` + 本地 HMAC 鉴权 |
-| 登录后主壳 | 空白 `ContentView`（无菜单 / 顶栏 / 占位）；Fincept / 侧栏壳暂停 |
+| 登录后主壳 | Fincept 式 `DashboardShellView`（顶栏 / ticker / 网格 / Pulse 右栏 / 底栏；演示数据） |
 | 桥接预留 | `MystabxBridge/` · `CppCore/` · `SharedOptional/` 在磁盘与工程 Groups 中；**无** target membership |
 | 测试目录 | `mystabxTests/` · `mystabxUITests/` |
 | 文档 / 品牌隔离 | `docs/` · `brand/` 不进编译 target |
@@ -29,7 +29,7 @@
 
 | 模块 | 现状 |
 |---|---|
-| 原生业务 UI | 主壳可切换菜单；无真实盯盘 / 下单 / 策略控件；AppKit 迁移未做 |
+| 原生业务 UI | 工作台为演示控件；无真实盯盘 / 下单 / 策略；AppKit 迁移未做 |
 | C++ 模块树 | `engine` / `runtime` / `gateway` / `catalog` 等已清空，待重建 |
 | C++ ↔ App 桥 | Bridge/CppCore 仅 README 预留 |
 | CMake / CLI / 审计实现 | 无代码；设计稿仍在 `docs/` |
@@ -56,7 +56,7 @@
 3. CMake / CLI11 / 配置与 live 双闸。  
 4. 有界回调队列 + Runtime 单写者（mock）。  
 5. 审计只追加路径。  
-6. App 侧盯盘 / 下单最小闭环。
+6. App 侧盯盘 / 下单最小闭环（替换演示数据）。
 
 ---
 
@@ -64,6 +64,7 @@
 
 | 日期 | 说明 |
 |---|---|
+| 2026-12-07 | 对照升至产品/架构 v0.4.9 · 客户端 v0.7.0 · 鉴权 v0.1.6：Fincept 式工作台首页（演示数据） |
 | 2026-12-07 | 对照升至产品/架构 v0.4.8 · 客户端 v0.6.0 · 鉴权 v0.1.5：登录后空白画布；Fincept 暂停 |
 | 2026-12-07 | （撤回）产品/架构 v0.4.7 · 客户端 v0.5.0 顶栏 Fincept 草案 |
 | 2026-12-07 | 对照升至产品/架构 v0.4.6 · 客户端 v0.4.0：主壳侧栏菜单 + 占位页（现已清空） |

@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.6.0 |
+| 文档版本 | v0.7.0 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
-| 状态 | 登录/主页均无栏；**登录后空白画布**（无菜单 / 顶栏 / 占位文案）；Fincept 顶栏改造暂停；主题切换 + 透明字标；本地鉴权；AppIcon；Bridge/C++ 仅预留 |
+| 状态 | 登录/主页均无栏；**登录后 Fincept 式工作台首页**（演示数据）；主题切换 + 透明字标；本地鉴权；AppIcon；Bridge/C++ 仅预留 |
 | 配套 | [产品设计](./product-design.md) · [架构设计](./architecture.md) · [客户端鉴权](./auth-client.md) · [仓库说明](../README.md) |
 
 ---
@@ -25,6 +25,7 @@ mystabx/                         # 仓库根
 ├── mystabx.xcodeproj/           # 在此打开（Xcode 27+ JSON project.xcproj）
 ├── Mystabx/                     # App target 源码（folder reference）
 │   ├── App/                     # Swift 入口、Auth、Shell、Login / Root 视图
+│   │   └── Shell/               # 登录后 Fincept 式 Dashboard 壳（演示数据）
 │   └── Resources/               # Assets.xcassets（AppIcon、Wordmark）、xcdatamodeld
 ├── MystabxBridge/               # ObjC++ 薄桥预留（无 target membership）
 ├── CppCore/                     # C ABI / C++ 接入预留（无 target membership）
@@ -76,27 +77,38 @@ Swift
 
 ## 5. 登录与鉴权（本阶段）
 
-- 冷启动：`RootView` → 未登录显示 `LoginView`；成功后进入空白 `ContentView`（仅保留最小路由状态，界面无菜单 / 顶栏 / 文案 / 控件）。
+- 冷启动：`RootView` → 未登录显示 `LoginView`；成功后进入 `ContentView` → `DashboardShellView`。
 - 默认后端：`LocalAuthService`（HMAC-SHA256 校验种子用户 `owner`）。
 - 远程：`RemoteAuthClientStub` + `AuthService` 协议预留；细节见 [auth-client.md](./auth-client.md)。
 - UI 气质对照历史 Vue：`ui/src/views/auth/LoginView.vue` @ `2f2506c`。
 - **无标题栏**：登录与登录后主页一致——`WindowGroup.windowStyle(.hiddenTitleBar)` + `LoginWindowChrome`（`titlebarAppearsTransparent` / `fullSizeContentView` / 隐藏 title）；红绿灯可点，窗口可拖拽。
-- **透明字标**：Assets `WordmarkLight` / `WordmarkDark` 用 `brand/mystabx-wordmark-*.png`（透明底）；登录表单大标同源。
-- **主题切换**：登录页右上角按钮；`AppThemeController` 偏好键 `mystabx_theme`（默认 `dark`）。主壳暂无主题控件（空白画布）。
+- **透明字标**：Assets `WordmarkLight` / `WordmarkDark` 用 `brand/mystabx-wordmark-*.png`（透明底）；登录表单大标同源；登录后顶栏亦用字标。
+- **主题切换**：登录页右上角与主壳顶栏均可切换；`AppThemeController` 偏好键 `mystabx_theme`（默认 `dark`）。
 
 ---
 
-## 6. 登录后主壳（现状）
+## 6. 登录后主壳（Fincept 式工作台）
 
-- **空白画布**：`ContentView` 无可见 UI；`Mystabx/App/Shell/` 已移除。
-- **暂停**：Fincept 风格顶栏模块改造、侧栏主导航、占位页与工作台 Dashboard 均不继续落地，待另行重启。
-- 产品能力映射仍见 [product-design.md](./product-design.md) §5.3（规划口径；当前代码未实现菜单树）。
+对照 Fincept Terminal Dashboard 结构，品牌为 **mystabx**；文案可映射期货语境，布局跟终端截图：
+
+| 区域 | 内容 |
+|---|---|
+| 顶栏 | 模块切换（工作台 / 行情 / 交易 / 策略 / 研究 / 风控 / 系统）+ LIVE / UTC 钟 / 用户 / 主题 / 退出 |
+| 全局 ticker | 滚动报价条（股指与商品主力演示合约） |
+| 工作区标签 | Dashboard / 默认台 / 夜盘盯盘 |
+| 主网格 | 指数表、板块热力、Risk On/Off、涨跌榜、新闻、经济日历、FX/商品、Desk Note |
+| 右侧栏 | Market Pulse、Breadth、涨跌、Global Snapshot、Market Hours |
+| 底栏 | ONLINE / DEMO FEED / lat / READY |
+
+源码：`Mystabx/App/Shell/`（`DashboardShellView`、`DashboardWidgets`、`DashboardDemoData`、`TerminalPalette`）。当前为**演示数据**，未接 CTP。非「工作台」模块仅占位提示。
+
+产品能力映射仍见 [product-design.md](./product-design.md) §5.3。
 
 ---
 
 ## 7. 已知限制
 
-- 登录后主区为空白壳，尚无盯盘 / 下单 / 策略业务 UI。
+- 工作台为演示 UI；行情 / 下单 / 策略业务控件与真实数据源尚未接入。
 - 远程鉴权未实现网络调用；会话元数据暂存 UserDefaults（口令永不落盘）。
 - 未接入任何 C++ 模块；Bridge / CppCore 仅为预留。
 - App Sandbox / Hardened Runtime 按模板开启；签名 Automatic。
@@ -108,6 +120,7 @@ Swift
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.7.0 | 2026-12-07 | 登录后落地 Fincept 式工作台首页（演示数据）；恢复 `App/Shell/` |
 | v0.6.0 | 2026-12-07 | 登录后清空为空白画布；移除 Shell；暂停 Fincept 顶栏改造 |
 | v0.5.0 | 2026-12-07 | （未合入主线意图）顶栏 Fincept / 工作台占位草案，已撤回 |
 | v0.4.0 | 2026-12-07 | 主壳侧栏菜单 + 占位页（对照 product-design §5.3）；保留无栏 / 主题 / 本地登录 |
