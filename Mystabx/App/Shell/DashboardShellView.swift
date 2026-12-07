@@ -384,6 +384,8 @@ struct DashboardShellView: View {
                         adaptiveWidgetBoard(availableWidth: pulseVisible ? geo.size.width - marketPulseWidth : geo.size.width)
                     case .markets:
                         MarketsBoardView(palette: palette)
+                    case .equity:
+                        TradeDeskView(palette: palette)
                     default:
                         ScrollView {
                             placeholderModule
