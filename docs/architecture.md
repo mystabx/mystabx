@@ -2,11 +2,11 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.5 |
+| 文档版本 | v0.3.6 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿；「必须 / 禁止」为可验收约束 |
-| 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [仓库说明](../README.md) |
-| 参考（只读） | 既有单机实现铁律：`Stabx/v-c++/mystabx/_docs/architecture.md`；外部工程风险摘要：[微信文章](https://mp.weixin.qq.com/s/ilaiLHhTQ02IZscygPS5Ew)（见备忘，**非**产品对标） |
+| 配套文档 | [产品设计](./product-design.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
+| 参考（只读） | 既有单机实现铁律：`Stabx/v-c++/mystabx/_docs/architecture.md`；外部工程风险摘要：[微信文章](https://mp.weixin.qq.com/s/ilaiLHhTQ02IZscygPS5Ew)（见备忘，**非**产品对标）；CLI11 用法灵感：[微信文章](https://mp.weixin.qq.com/s/v2TFhr-TQqKNG8nefVBOZw)（见 [cli-config.md](./cli-config.md)，**非** ctporder 对标） |
 
 > 本文描述目标架构与工程约定，不包含实现代码。  
 > 修订时必须抬版本号并更新文末变更记录。  
@@ -16,7 +16,7 @@
 
 ## 0. 文档范围
 
-**在范围内：** 分层、两语言边界、C++ 内模块划分、进程拓扑、因子核心、**数据存储与交互**、**身份 / RBAC / 菜单权限**、**策略编辑与受控回测**、CTP Gateway（含原生异步回调风险与有序吸收）、IPC、风控与审计、**前端性能架构**、部署、仓库布局、验收判据。  
+**在范围内：** 分层、两语言边界、C++ 内模块划分、进程拓扑、因子核心、**数据存储与交互**、**身份 / RBAC / 菜单权限**、**策略编辑与受控回测**、CTP Gateway（含原生异步回调风险与有序吸收）、IPC、风控与审计、**平台 C++ 工具 CLI/配置约定（CLI11）**、**前端性能架构**、部署、仓库布局、验收判据。  
 
 **不在范围内：** 具体类名级 API 冻结、券商商务准入、实盘开通流程细则（仅保留接口与闸门）。
 
@@ -169,6 +169,7 @@ flowchart TB
 | 构建 | CMake（C++）· uv/poetry（Python）· Vite（前端） | |
 | 前端 | Vue 3 + Vite + TS；大表默认 **vxe-table**（已有 AG Grid 许可方可替换）；图 Lightweight Charts / uPlot；策略编辑 Monaco | 见第 12 节、§6.1b |
 | 日志 | 结构化 JSON + trace_id | |
+| C++ 工具 CLI/配置 | **CLI11**（header-only） | `mystabx-gateway` / `mystabx-runtime` / backtest·catalog CLI / 远期聚合 `platform` CLI；`envname`、子命令、自动 help/version、ParseError 退出码；细节见 [cli-config.md](./cli-config.md) |
 
 ---
 
@@ -183,9 +184,11 @@ flowchart TB
 | 研究扩展 | Python 进程加载 C++ `research._engine` | 无 CTP 网权；可只读数据 |
 | `factor-worker`（可选） | C++ 可执行文件 | CPU 密集批任务；无 CTP 网权 |
 | `strategy-worker` | 受控 Python 沙箱进程 | 加载用户策略 revision；只回连本机 API；**无 CTP 网权** |
+| 平台工具 CLI（规划） | C++（CLI11） | 运维/联调入口：`doctor`、`query_*`、可选受控仿真意图子命令；**不**替代 Runtime 单写者；见 [cli-config.md](./cli-config.md) |
 | Vue 前端 | 浏览器静态资源 | 只访问 Monitor/研究 API（本机或反向代理）；含 Monaco，不执行策略 |
 
-开发期允许 Runtime 内嵌 **mock gateway**；CI 须有真进程拆分冒烟。
+开发期允许 Runtime 内嵌 **mock gateway**；CI 须有真进程拆分冒烟。  
+C++ 二进制参数面统一走 CLI11（CLI > env > 默认；口令禁止推荐 argv），与 `start.sh` 邻接脚本用退出码协作。
 
 ### 4.2 单机默认拓扑（Phase 1–2）
 
@@ -937,10 +940,12 @@ mystabx/
 ├── README.md
 ├── README.en.md
 ├── docs/
-│   ├── README.md
 │   ├── product-design.md
 │   ├── architecture.md
-│   └── database-design.md
+│   ├── database-design.md
+│   ├── auth-security.md
+│   ├── ctp-async-risks.md
+│   └── cli-config.md              # C++ 工具 CLI11 / 配置约定
 ├── research/                    # Python 包根（无 mystabx/ 包裹层）
 │   ├── auth/                    # 身份与权限（用户侧 API）
 │   ├── settings/                # 系统/用户设置（用户侧 API）
@@ -990,6 +995,8 @@ mystabx/
 
 ## 17. 配置面（示意）
 
+### 17.1 进程长期配置（TOML）
+
 ```toml
 # config/sim.toml
 [channel]
@@ -1015,6 +1022,21 @@ continuous_rule = "RULE_v1"
 ```
 
 Live **双闸**（缺一不可，产品已决）：① 构建开关 `MYSTABX_ENABLE_LIVE`（开源默认关闭）；② 运行准入——受控文件 `allow_live=true` **并且**操作员显式确认（或独立 live 凭证，与仿真账号分离）。无准入时配置 `mode=live` 必须拒绝启动（A5）。默认始终为 `sim`。
+
+### 17.2 工具 CLI 与环境变量（CLI11）
+
+`sim.toml` 是 Runtime/Gateway **长期权威配置**；启动参数、运维覆盖与联调工具另遵循 [C++ CLI/配置约定](./cli-config.md)：
+
+| 规则 | 说明 |
+|---|---|
+| 优先级 | **命令行 > `MYSTABX_*` 环境变量 > 代码默认**；工具侧可选 INI/`--config` 键不得无审计覆盖 Guardian 阈值 |
+| 必填校验 | CLI11 `required()`；缺通道/配置路径等直接非 0 退出 |
+| 帮助/版本 | `-h/--help`、`--help-all`、`-v/--version` 由库生成 |
+| 退出码 | `CLI::ParseError` → `app.exit(e)`，供 `start.sh`/CI 判定 |
+| 密钥 | CTP/工具口令只走 env 或 `data/secrets/`，**禁止**推荐 `--password` argv（进程列表暴露）；与 [认证与加密](./auth-security.md) 一致 |
+| 依赖 | header-only CLI11；不把 Boost.Program_options / gflags 定为平台工具默认栈 |
+
+远期可增加聚合 `mystabx`/`platform` CLI（`platform/cli` 或 `platform/tools`）；子命令风格（`query_*` / 可选 `buy|sell|cancel`）仍经 Runtime+Guardian，**不**把 mystabx 做成 ctporder 克隆。
 
 ---
 
@@ -1081,7 +1103,8 @@ flowchart TD
 | 策略沙箱 | 独立进程 + rlimit | 容器加强为 Phase 3 可选项（R13） |
 | IDL 格式 | FlatBuffers | 不并行引入 Cap’n Proto 作为第二热路径 |
 | Runtime 线程模型 | 核心订单线程同步 + 队列；外围可异步；**吸收 CTP 多线程回调为有序事件**（R14） | 见 §9.2.1 / §9.5；备忘 [ctp-async-risks.md](./ctp-async-risks.md) |
-| 交易机操作系统 | 先 Linux/macOS 开发、Linux 部署优先 | Windows 非首期必达 |
+| C++ 工具 CLI/配置 | **CLI11**（header-only）；CLI > env > 默认；口令禁止推荐 argv | 见 §17.2、[cli-config.md](./cli-config.md)；灵感来自外部工具实践，**非**产品对标 |
+| 交易机操作系统 | 先 Linux/macOS 开发、Linux 部署优先 | Windows 非首期必达；工具链仍按 CLI11 跨平台可编 |
 | 前端仓库 | 先本仓 `ui/`，不独立仓 | — |
 
 ---
@@ -1117,3 +1140,4 @@ flowchart TD
 | v0.3.3 | 2026-12-07 | 同步 D7：`sys_*` 五表、菜单权限分配流、软删鉴权强制；交叉链接数据库设计；验收 A13/A14 |
 | v0.3.4 | 2026-12-07 | 交叉链接认证与加密；schema rev3（口令哈希、PII 密文、refresh/密钥元数据表） |
 | v0.3.5 | 2026-12-07 | 补充 CTP 原生异步多线程风险与有序事件总线（R14/§9.2.1/§9.5/A15）；链接 [ctp-async-risks.md](./ctp-async-risks.md) 与外部参考 URL |
+| v0.3.6 | 2026-12-07 | 平台 C++ 工具采用 CLI11：§3.4 依赖、§4 工具 CLI 进程、§17.2 配置优先级/密钥/退出码；链接 [cli-config.md](./cli-config.md) |

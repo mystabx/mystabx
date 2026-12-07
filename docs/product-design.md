@@ -2,10 +2,10 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v0.3.5 |
+| 文档版本 | v0.3.6 |
 | 日期 | 2026-12-07（Asia/Shanghai） |
 | 状态 | 设计稿，供实现立项；不含实现代码 |
-| 配套文档 | [架构设计](./architecture.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [仓库说明](../README.md) |
+| 配套文档 | [架构设计](./architecture.md) · [数据库设计](./database-design.md) · [认证与加密](./auth-security.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [仓库说明](../README.md) |
 | 许可证语境 | MIT No Attribution（根目录 `LICENSE`）；便于机构二次分发与内化 |
 
 ---
@@ -69,7 +69,7 @@
 | 执行与风控（仿真） | 订单路径、基础风控闸门、持仓/资金视图、审计事件（C++ Runtime） |
 | Web 前端 | Vue 3 研究/监控台：行情、图表、大表、持仓；**策略 Python 编辑器 + 回测提交与结果浏览** |
 | 策略脚本（用户定义） | 统一策略 API 下的可运行 Python；版本化保存；仅经受控运行环境执行回测/仿真加载 |
-| 运维基础 | 进程拓扑、配置、日志、健康检查、本地/单机机构试点部署 |
+| 运维基础 | 进程拓扑、配置、日志、健康检查、本地/单机机构试点部署；**C++ 平台工具 CLI**（CLI11：env 绑定、子命令、退出码；见 [cli-config.md](./cli-config.md)） |
 
 ### 4.2 明确非目标（Non-Goals，首期不做）
 
@@ -342,13 +342,14 @@ flowchart LR
 - 仓库布局（`research/`、`platform/`、`ui/`、`schemas/`）、CMake/构建矩阵、配置与日志约定。  
 - 数据目录 schema（`data/history` Parquet + `platform.db`）、合约元信息、日历。  
 - IPC / 消息契约草案（行情、下单意图、回报、心跳）。  
-- 文档即本套；示例「Hello Factor」。
+- 文档即本套；示例「Hello Factor」。  
+- **C++ 入口约定：** 采用 CLI11 作为 platform 工具默认解析栈（help/version/env 骨架）；见 [cli-config.md](./cli-config.md)。
 
 ### Phase 1 — 研究底座 + C++ 因子引擎 MVP
 
 - Python 包 `research`（无仓库同名包裹层）：`auth`/`settings`、取数、因子声明、实验元数据。  
 - C++ 引擎：常用时序算子、批计算、**nanobind**、Arrow/Parquet。  
-- 历史回补工具；缺口报告。  
+- 历史回补工具；缺口报告（catalog/backtest CLI 参数面走 CLI11）。  
 - 回测 MVP：Bar 级事件回放 + 简单成本；`research.strategy` 接口草案。  
 - Vue 壳 + 静态/文件结果浏览（尚可不接实盘行情）。
 
@@ -359,6 +360,7 @@ flowchart LR
 - Monitor API（WS/HTTP）供 Vue 盯盘与委托视图。  
 - **策略编辑器（Monaco）+ 保存版本 + 提交历史回测 + 结果页**；受控 Worker 沙箱。  
 - 审计日志与对账清单。  
+- **运维/联调 CLI（在范围内，非替代 UI）：** `query_account` / `query_position` / `query_trade` 等只读对账；可选受控 `buy`/`sell`/`cancel`（意图经 Guardian，密钥仅 env/文件）；`ParseError` 稳定退出码供脚本；细节 [cli-config.md](./cli-config.md)。灵感来自 CLI11/ctporder 工程用法，**不是**把 mystabx 定位成 ctporder。  
 - **可选扩展（不改产品身份）：** 规则/脚本化自动交易的串行外观（「发 → 等结果 → 下一条」），面向脚本化与中低复杂度自动化；内部仍走 Guardian + Gateway。能力灵感来自串行执行更稳的工程经验，**不是**把 mystabx 定位成某第三方脚本工具的克隆（见 [ctp-async-risks.md](./ctp-async-risks.md)）。
 
 ### Phase 3 — 机构化加固
@@ -367,7 +369,8 @@ flowchart LR
 - 前端虚拟表/多图性能打磨与**按菜单树的权限路由**。  
 - 部署拓扑；备份恢复；开源社区治理与第三方组件清单（含 CTP）。  
 - 说明：身份 / RBAC / 菜单表与种子在 Phase 0–1 schema 已具备（见 [数据库设计](./database-design.md)）；登录会话、口令哈希与用户 PII 加密见 [认证与加密](./auth-security.md)。Phase 3 是管理体验与机构流程，不是从零发明权限模型。  
-- **可选产品打磨：** 批量持仓管理、结构化合约/规则策略编排、回放联调与风险自动停的机构流程——仍挂在既有 Runtime / Guardian / 回测能力上，不另起产品线。
+- **可选产品打磨：** 批量持仓管理、结构化合约/规则策略编排、回放联调与风险自动停的机构流程——仍挂在既有 Runtime / Guardian / 回测能力上，不另起产品线。  
+- **平台聚合 CLI（可选）：** `doctor` / `health` / `dump-config`、工具侧 INI/TOML 覆盖与跨平台工具链打磨（Windows/Linux/macOS 可编；交易机部署优先级仍以架构为准）。
 
 ### Phase 4 — 实盘准入（可选、受控）
 
@@ -431,3 +434,4 @@ flowchart LR
 | v0.3.3 | 2026-12-07 | 同步 RBAC/菜单权限产品口径：`sys_*` 五表、菜单授权主路径、软删行为；交叉链接数据库设计 |
 | v0.3.4 | 2026-12-07 | 交叉链接认证与加密（JWT/哈希/PII 字段加密）；与 schema rev3 对齐 |
 | v0.3.5 | 2026-12-07 | 纳入 CTP 异步多线程风险已决约束；Phase 2–3 可选规则/脚本串行自动化映射；链接 [ctp-async-risks.md](./ctp-async-risks.md) |
+| v0.3.6 | 2026-12-07 | Phase 0–3 纳入平台 C++ CLI11 工具规划（联调子命令/密钥 env/聚合 CLI）；链接 [cli-config.md](./cli-config.md) |

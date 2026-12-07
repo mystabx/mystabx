@@ -10,7 +10,7 @@
 
 仓库：https://github.com/mystabx/mystabx.git  
 许可证：MIT No Attribution（见 [LICENSE](./LICENSE)）  
-文档版本：**v0.3.5**（2026-12-07，Asia/Shanghai）  
+文档版本：**v0.3.6**（2026-12-07，Asia/Shanghai）  
 本机工作目录约定：`/Users/x/Documents/mystabx`。
 
 ## 文档
@@ -20,15 +20,16 @@
 | 文档 | 说明 | 读者 |
 |---|---|---|
 | [产品设计](./docs/product-design.md) | 定位、用户、能力边界、前端选型、分期路线图、数据能力口径 | 产品 / 机构干系人 / 技术负责人 |
-| [架构设计](./docs/architecture.md) | 铁律、两语言与目录、CTP、数据存储（§8）、**策略编辑与受控回测（§6.1b）**、有序事件总线（§9）、前端性能、部署与仓布局 | 架构师 / 核心开发 |
+| [架构设计](./docs/architecture.md) | 铁律、两语言与目录、CTP、数据存储（§8）、**策略编辑与受控回测（§6.1b）**、有序事件总线（§9）、**工具 CLI/配置（§17.2）**、前端性能、部署与仓布局 | 架构师 / 核心开发 |
 | [CTP 异步风险备忘](./docs/ctp-async-risks.md) | 原生 CTP 多线程回调风险、平台吸收方式、分期映射；含外部参考 URL | 架构 / 交易链路开发 |
+| [C++ CLI/配置（CLI11）](./docs/cli-config.md) | platform 工具：env 绑定、子命令、help/version、退出码、密钥不进 argv；含外部参考 URL | 平台 / Gateway / 运维工具开发 |
 | [数据库设计](./docs/database-design.md) | `platform.db` 表结构、软删、`sys_*` RBAC、SQLite→MySQL | 后端 / 数据 |
 | [认证与加密](./docs/auth-security.md) | 登录 JWT/refresh、口令哈希、PII 字段加密、密钥管理、Gateway 边界 | 全栈 / 安全 |
 
 ### 阅读顺序
 
 1. 先读 **产品设计**：确认「做什么 / 不做什么」、语言与前端选型、分期目标。  
-2. 再读 **架构设计**：按模块落地边界；实现存储与取数时以 **§8** 与铁律为准；CTP 回调路径读 **§9** 与 [异步风险备忘](./docs/ctp-async-risks.md)。  
+2. 再读 **架构设计**：按模块落地边界；实现存储与取数时以 **§8** 与铁律为准；CTP 回调路径读 **§9** 与 [异步风险备忘](./docs/ctp-async-risks.md)；C++ 二进制参数面读 **§17.2** 与 [cli-config.md](./docs/cli-config.md)。  
 3. 实现身份与库表时读 **数据库设计** + **认证与加密**。  
 4. 「必须 / 禁止」以架构与认证文档验收判据为准，不以口头约定为准。
 
@@ -69,6 +70,7 @@ P0 仓骨架已落地：`ui/`（Vue 3 + Vite）、`platform/`（CMake C++20）�
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.3.6 | 2026-12-07 | 平台 C++ 工具 CLI11 配置/CLI 规划（cli-config）；架构 §17.2 与产品 Phase 0–3 同步 |
 | v0.3.5 | 2026-12-07 | CTP 原生异步风险备忘与架构 R14 / 有序事件总线；产品 Phase 2–3 可选串行规则自动化映射 |
 | v0.3.4 | 2026-12-07 | 认证与加密设计；platform.db rev3（口令哈希 / PII 密文 / refresh） |
 | v0.3.3 | 2026-12-07 | 产品与架构同步 `sys_*` 菜单 RBAC 与软删 |
