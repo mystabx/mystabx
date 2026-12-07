@@ -1,0 +1,9 @@
+// Placeholder FlatBuffers schema — expand with real market/control tables later.
+namespace mystabx.ipc;
+
+table Heartbeat {
+  ts_ms:ulong;
+  source:string;
+}
+
+root_type Heartbeat;
