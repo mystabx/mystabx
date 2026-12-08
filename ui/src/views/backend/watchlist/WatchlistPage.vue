@@ -1,15 +1,23 @@
 <script setup lang="ts">
 /**
- * 「自选」— 宽表自选 + 右侧分时/K 线双图（无下单）。
+ * 「自选」— 宽表自选 + 右侧分时 / 日K / MACD 副图三栏（无下单）。
  */
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { fetchHealth } from "../../../api/health";
 import type { Tick } from "../../../api/types";
 import IntradayAreaChart from "../../../components/markets/IntradayAreaChart.vue";
+import MacdPane from "../../../components/markets/MacdPane.vue";
 import MdConnectionBar from "../../../components/markets/MdConnectionBar.vue";
 import PriceChart from "../../../components/markets/PriceChart.vue";
-import { TIMEFRAMES, type TimeframeId } from "../../../components/markets/chartBars";
+import {
+  INDICATORS,
+  K_TIMEFRAMES,
+  isIndicatorId,
+  isTimeframeId,
+  type IndicatorId,
+  type TimeframeId,
+} from "../../../components/markets/chartBars";
 import {
   formatPct,
   formatPrice,
@@ -31,6 +39,28 @@ import {
 
 const HISTORY_CAP = 64;
 const ROUTE_NAME = "backend-watchlist";
+const K_DEFAULT_TF_KEY = "mystabx.backend.watchlist.kDefaultTf";
+const INDICATOR_DEFAULT_KEY = "mystabx.backend.watchlist.indicatorDefault";
+
+function readKDefaultTf(): TimeframeId {
+  try {
+    const raw = localStorage.getItem(K_DEFAULT_TF_KEY) || "";
+    if (isTimeframeId(raw) && raw !== "tick") return raw;
+  } catch {
+    /* ignore */
+  }
+  return "1d";
+}
+
+function readIndicatorDefault(): IndicatorId {
+  try {
+    const raw = localStorage.getItem(INDICATOR_DEFAULT_KEY) || "";
+    if (isIndicatorId(raw)) return raw;
+  } catch {
+    /* ignore */
+  }
+  return "macd";
+}
 
 type TabId = "watch" | "recent";
 
@@ -61,8 +91,27 @@ const sessionBase = reactive<Record<string, number>>({});
 const sessionHigh = reactive<Record<string, number>>({});
 const sessionLow = reactive<Record<string, number>>({});
 
-const tfTop = ref<TimeframeId>("tick");
-const tfBottom = ref<TimeframeId>("1m");
+const kTf = ref<TimeframeId>(readKDefaultTf());
+const indicator = ref<IndicatorId>(readIndicatorDefault());
+
+function setKTf(id: TimeframeId) {
+  if (id === "tick") return;
+  kTf.value = id;
+  try {
+    localStorage.setItem(K_DEFAULT_TF_KEY, id);
+  } catch {
+    /* ignore */
+  }
+}
+
+function setIndicator(id: IndicatorId) {
+  indicator.value = id;
+  try {
+    localStorage.setItem(INDICATOR_DEFAULT_KEY, id);
+  } catch {
+    /* ignore */
+  }
+}
 
 const subscribeInstruments = computed(() => {
   if (!hydrated.value) return [] as string[];
@@ -521,7 +570,7 @@ onMounted(async () => {
         </section>
 
         <aside class="wl-charts">
-          <section class="wl-pane">
+          <section class="wl-pane pane-intraday">
             <header class="pane-head">
               <div class="pane-title">
                 <span class="pane-name">{{ selectedName }}</span>
@@ -536,37 +585,25 @@ onMounted(async () => {
                   formatPct(selectedChg.pct)
                 }}</span>
               </div>
-              <div class="pane-tf" role="tablist" aria-label="分时周期">
+              <div class="pane-tf" role="tablist" aria-label="分时">
                 <button
-                  v-for="tf in TIMEFRAMES.slice(0, 4)"
-                  :key="`t-${tf.id}`"
                   type="button"
-                  class="tf-chip"
-                  :class="{ active: tfTop === tf.id }"
-                  @click="tfTop = tf.id"
+                  class="tf-chip active"
+                  aria-selected="true"
                 >
-                  {{ tf.label }}
+                  分时
                 </button>
               </div>
             </header>
             <IntradayAreaChart
-              v-if="tfTop === 'tick'"
               :inst="selectedInst"
               :quote="selectedQuote"
               :ticks="tickTape"
               :price-series="selectedSeries"
-            />
-            <PriceChart
-              v-else
-              :inst="selectedInst"
-              :quote="selectedQuote"
-              :ticks="tickTape"
-              :price-series="selectedSeries"
-              :timeframe="tfTop"
             />
           </section>
 
-          <section class="wl-pane">
+          <section class="wl-pane pane-kline">
             <header class="pane-head">
               <div class="pane-title">
                 <span class="pane-name">{{ selectedName }}</span>
@@ -574,17 +611,21 @@ onMounted(async () => {
                   formatPrice(selectedQuote?.last)
                 }}</span>
                 <span class="pane-chg" :class="selectedChg.dir">{{
+                  formatSigned(selectedChg.abs)
+                }}</span>
+                <span class="pane-chg" :class="selectedChg.dir">{{
                   formatPct(selectedChg.pct)
                 }}</span>
               </div>
               <div class="pane-tf" role="tablist" aria-label="K线周期">
                 <button
-                  v-for="tf in TIMEFRAMES"
-                  :key="`b-${tf.id}`"
+                  v-for="tf in K_TIMEFRAMES"
+                  :key="`k-${tf.id}`"
                   type="button"
                   class="tf-chip"
-                  :class="{ active: tfBottom === tf.id }"
-                  @click="tfBottom = tf.id"
+                  :class="{ active: kTf === tf.id }"
+                  :aria-selected="kTf === tf.id"
+                  @click="setKTf(tf.id)"
                 >
                   {{ tf.label }}
                 </button>
@@ -595,7 +636,33 @@ onMounted(async () => {
               :quote="selectedQuote"
               :ticks="tickTape"
               :price-series="selectedSeries"
-              :timeframe="tfBottom"
+              :timeframe="kTf"
+            />
+          </section>
+
+          <section class="wl-pane pane-ind">
+            <header class="pane-head pane-head-ind">
+              <div class="pane-tf" role="tablist" aria-label="副图指标">
+                <button
+                  v-for="ind in INDICATORS"
+                  :key="ind.id"
+                  type="button"
+                  class="tf-chip"
+                  :class="{ active: indicator === ind.id }"
+                  :aria-selected="indicator === ind.id"
+                  @click="setIndicator(ind.id)"
+                >
+                  {{ ind.label }}
+                </button>
+              </div>
+            </header>
+            <MacdPane
+              :inst="selectedInst"
+              :quote="selectedQuote"
+              :ticks="tickTape"
+              :price-series="selectedSeries"
+              :timeframe="kTf"
+              :indicator="indicator"
             />
           </section>
         </aside>
@@ -875,11 +942,22 @@ onMounted(async () => {
 }
 
 .wl-pane {
-  flex: 1 1 50%;
   min-height: 0;
   display: flex;
   flex-direction: column;
   border-bottom: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
+}
+
+.wl-pane.pane-intraday {
+  flex: 1.05 1 0;
+}
+
+.wl-pane.pane-kline {
+  flex: 1.15 1 0;
+}
+
+.wl-pane.pane-ind {
+  flex: 0.72 1 0;
 }
 
 .wl-pane:last-child {
@@ -892,6 +970,10 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.pane-head-ind {
+  padding-bottom: 0;
 }
 
 .pane-title {
@@ -939,23 +1021,29 @@ onMounted(async () => {
 }
 
 .wl-pane :deep(.pc),
-.wl-pane :deep(.ia) {
+.wl-pane :deep(.ia),
+.wl-pane :deep(.mp) {
   flex: 1;
   min-height: 0;
 }
 
 .wl-pane :deep(.pc-stage),
-.wl-pane :deep(.ia-stage) {
+.wl-pane :deep(.ia-stage),
+.wl-pane :deep(.mp-stage) {
   border: none;
   min-height: 0;
 }
 
 .wl-pane :deep(.pc-svg) {
-  min-height: 140px;
+  min-height: 120px;
 }
 
 .wl-pane :deep(.ia-svg) {
-  min-height: 120px;
+  min-height: 110px;
+}
+
+.wl-pane :deep(.mp-svg) {
+  min-height: 88px;
 }
 
 .wl-toast {
@@ -999,7 +1087,7 @@ onMounted(async () => {
   }
 
   .wl-charts {
-    min-height: 480px;
+    min-height: 620px;
   }
 }
 </style>
