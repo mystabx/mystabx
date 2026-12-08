@@ -561,7 +561,7 @@ p {
   flex-direction: column;
 }
 
-/* Stub / home 等共享内层：与 .markets 同 gutter，纵向撑满 */
+/* Stub / home：与行情主列同密度 — 无左右 gutter，铺满 .main */
 .app-shell.is-backend .backend-pane {
   box-sizing: border-box;
   width: 100%;
@@ -569,7 +569,7 @@ p {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 4px var(--gutter) 6px;
+  padding: 0;
   max-width: none;
 }
 

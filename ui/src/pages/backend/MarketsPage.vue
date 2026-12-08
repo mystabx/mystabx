@@ -347,7 +347,8 @@ onMounted(async () => {
   width: 100%;
   flex: 1;
   min-height: 0;
-  padding: 4px var(--gutter) 6px;
+  /* 与后台 .content 规则一致：主列内 0 边距全宽铺满 */
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
