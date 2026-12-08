@@ -142,15 +142,29 @@ watch([slug, name], () => {
 .md-body :deep(table) {
   width: 100%;
   border-collapse: collapse;
+  table-layout: auto;
   font-size: 13px;
   margin: 0 0 1em;
 }
 .md-body :deep(th),
 .md-body :deep(td) {
   border: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
-  padding: 6px 8px;
+  padding: 6px 10px;
   text-align: left;
   vertical-align: top;
+  /* CJK: avoid breaking between every character when squeezed. */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-break: strict;
+}
+/* Key/label column: 版本/日期/状态 stay horizontal. */
+.md-body :deep(tr > :first-child) {
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  line-break: strict;
+  min-width: 4.5em;
+  width: 1%;
 }
 .md-body :deep(blockquote) {
   margin: 0 0 1em;
