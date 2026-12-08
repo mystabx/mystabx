@@ -12,20 +12,6 @@ const tierName = computed(() => tierById(loadStoredTier()).name);
   <div class="page">
     <main class="content backend-home">
       <div class="bh-pane">
-        <header class="bh-head">
-          <p class="hero-kicker">量化平台演示 · 后台</p>
-          <h1>工作台</h1>
-          <p class="lede">
-            这里是<strong>量化平台演示</strong>（后台）工作台（
-            <code>#/backend/home</code>
-            ）。与<strong>知识平台</strong>（门户）共用
-            <code>AppShell</code>
-            ，侧栏为<strong>固定菜单</strong>（§12：交易 / 研究 / 系统），不读
-            <code>docs/</code>
-            。顶栏「量化平台演示」在门户以<strong>复用标签</strong>打开本页。
-          </p>
-        </header>
-
         <section class="bh-card" aria-label="当前会话">
           <h2>当前会话</h2>
           <dl class="bh-dl">
@@ -58,10 +44,6 @@ const tierName = computed(() => tierById(loadStoredTier()).name);
             <RouterLink :to="{ name: 'backend-portfolio' }">组合</RouterLink>
           </p>
         </section>
-
-        <p class="bh-back">
-          <RouterLink :to="{ name: 'home' }">← 返回知识平台门户</RouterLink>
-        </p>
       </div>
     </main>
   </div>
@@ -81,31 +63,8 @@ const tierName = computed(() => tierById(loadStoredTier()).name);
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 20px var(--gutter) 28px;
-}
-
-.bh-head h1 {
-  font-family: var(--font-display);
-  font-size: clamp(1.6rem, 2.4vw, 2rem);
-  letter-spacing: -0.02em;
-  margin: 6px 0 12px;
-}
-
-.lede {
-  color: var(--ink-2);
-  line-height: 1.55;
-  font-size: 14.5px;
-  margin: 0;
-  max-width: 72ch;
-}
-
-.lede code {
-  font-family: var(--font-code);
-  font-size: 12.5px;
-  background: var(--code-bg);
-  padding: 1px 5px;
-  border-radius: 4px;
+  gap: 16px;
+  padding: 16px var(--gutter) 20px;
 }
 
 .bh-card {
@@ -171,20 +130,5 @@ const tierName = computed(() => tierById(loadStoredTier()).name);
   color: var(--faint);
   margin: 0 6px;
   font-weight: 500;
-}
-
-.bh-back {
-  margin: 0;
-  font-size: 13px;
-}
-
-.bh-back a {
-  color: var(--accent);
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.bh-back a:hover {
-  text-decoration: underline;
 }
 </style>

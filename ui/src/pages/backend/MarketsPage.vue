@@ -208,16 +208,6 @@ onMounted(async () => {
 <template>
   <div class="page markets-page">
     <main class="content markets">
-      <header class="markets-intro">
-        <p class="hero-kicker">量化平台演示 · 行情</p>
-        <h1>行情</h1>
-        <p class="lede">
-          国内期货合约报价观看与自选管理。数据经
-          <code>/ws/md</code>
-          推送；本页不下单。
-        </p>
-      </header>
-
       <MdConnectionBar
         :conn-state="connState"
         :md-source="mdSource"
@@ -287,32 +277,10 @@ onMounted(async () => {
   box-sizing: border-box;
   width: 100%;
   min-height: 100%;
-  padding: 16px var(--gutter) 28px;
+  padding: 12px var(--gutter) 20px;
   display: grid;
   gap: 12px;
   max-width: none;
-}
-
-.markets-intro h1 {
-  font-family: var(--font-display);
-  font-size: clamp(1.45rem, 2.2vw, 1.85rem);
-  letter-spacing: -0.02em;
-  margin: 4px 0 6px;
-}
-
-.lede {
-  color: var(--ink-2);
-  line-height: 1.5;
-  font-size: 13.5px;
-  margin: 0 0 4px;
-}
-
-.lede code {
-  font-family: var(--font-code);
-  font-size: 12px;
-  background: var(--code-bg);
-  padding: 1px 5px;
-  border-radius: 4px;
 }
 
 .markets-grid {
