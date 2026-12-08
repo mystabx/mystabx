@@ -8,7 +8,6 @@ import {
 } from "../components/nav/navConfig";
 import { useAuth } from "../composables/useAuth";
 import BackendHomePage from "../views/backend/home/BackendHomePage.vue";
-import DataPage from "../views/backend/data/DataPage.vue";
 import MarketsPage from "../views/backend/markets/MarketsPage.vue";
 import WatchlistPage from "../views/backend/watchlist/WatchlistPage.vue";
 import BackendStubPage from "../views/backend/BackendStubPage.vue";
@@ -26,7 +25,6 @@ const portalDocRoutes = docsSlugs.map((slug) => ({
 const backendPageByRoute: Record<string, typeof BackendStubPage> = {
   "backend-watchlist": WatchlistPage,
   "backend-markets": MarketsPage,
-  "backend-data": DataPage,
 };
 
 /** Fixed backend menus (§12) — paths from navConfig, never docs/<slug>. */
@@ -59,6 +57,11 @@ export const router = createRouter({
       name: backendHomeNav.routeName || "backend-home",
       component: BackendHomePage,
       meta: { title: "量化平台演示", shell: "backend", requiresAuth: true },
+    },
+    // Bookmarks to the retired「数据」menu land on 行情.
+    {
+      path: "/backend/data",
+      redirect: { name: "backend-markets" },
     },
     ...backendStubRoutes,
     ...portalDocRoutes,

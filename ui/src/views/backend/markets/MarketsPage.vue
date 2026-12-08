@@ -20,24 +20,11 @@ import { useMdSocket } from "../../../composables/useMdSocket";
 
 const HISTORY_CAP = 48;
 
-const props = withDefaults(
-  defineProps<{
-    /** watchlist = 行情自选; all = 数据页主力合约目录 */
-    listMode?: "watchlist" | "all";
-  }>(),
-  { listMode: "watchlist" },
-);
+/** Left-list tab: 自选 watchlist vs 主力 catalog (former「数据」). */
+const listMode = ref<"watch" | "all">("watch");
 
 const route = useRoute();
 const router = useRouter();
-
-const routeName = computed(() =>
-  props.listMode === "all" ? "backend-data" : "backend-markets",
-);
-
-const panelMode = computed(() =>
-  props.listMode === "all" ? ("all" as const) : ("watch" as const),
-);
 
 const {
   watchlist,
@@ -65,7 +52,7 @@ const sessionLow = reactive<Record<string, number>>({});
 
 /**
  * WS subscribe = watchlist + selected (+ corn_main).
- * Data page browses all 主力 without opening WS for every stub —
+ * 主力 tab browses all mains without opening WS for every stub —
  * list shows prices when the inst is already subscribed.
  */
 const subscribeInstruments = computed(() => {
@@ -158,7 +145,7 @@ function syncUrl(inst: string) {
   const cur = typeof route.query.inst === "string" ? route.query.inst : "";
   if ((code || "") === (cur || "")) return;
   router.replace({
-    name: routeName.value,
+    name: "backend-markets",
     query: code ? { inst: code } : {},
   });
 }
@@ -170,7 +157,7 @@ function selectInst(code: string) {
 }
 
 function defaultInstForMode(): string {
-  if (props.listMode === "all") {
+  if (listMode.value === "all") {
     const mains = mainInstrumentStubs({
       cornMain: cornMain.value || FALLBACK_CORN_MAIN,
     });
@@ -192,7 +179,7 @@ function ensureSelection() {
     selectedInst.value = q;
     return;
   }
-  if (props.listMode === "all") {
+  if (listMode.value === "all") {
     if (selectedInst.value) return;
     selectedInst.value = defaultInstForMode();
     syncUrl(selectedInst.value);
@@ -277,9 +264,29 @@ watch(
   },
 );
 
+watch(listMode, () => {
+  if (!hydrated.value) return;
+  // Keep selection if still meaningful; otherwise pick a default for the tab.
+  if (listMode.value === "all") {
+    if (!selectedInst.value) selectInst(defaultInstForMode());
+    return;
+  }
+  if (
+    selectedInst.value &&
+    watchlist.value.some(
+      (c) => c.toLowerCase() === selectedInst.value.toLowerCase(),
+    )
+  ) {
+    return;
+  }
+  if (watchlist.value.length) {
+    selectInst(watchlist.value[0]);
+  }
+});
+
 watch(watchlist, () => {
   if (!hydrated.value) return;
-  if (props.listMode === "all") {
+  if (listMode.value === "all") {
     if (!selectedInst.value) selectInst(defaultInstForMode());
     return;
   }
@@ -335,8 +342,8 @@ onMounted(async () => {
 
       <div class="markets-grid">
         <WatchlistPanel
+          v-model:mode="listMode"
           class="col-watch"
-          :mode="panelMode"
           :watchlist="watchlist"
           :selected-inst="selectedInst"
           :quotes="quotes"
@@ -367,7 +374,7 @@ onMounted(async () => {
           :loading="bootLoading"
           :in-watchlist="inWatchlist"
           :empty-watchlist="
-            props.listMode === 'watchlist' &&
+            listMode === 'watch' &&
             hydrated &&
             !watchlist.length &&
             !selectedInst

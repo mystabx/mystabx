@@ -131,7 +131,7 @@ function isCornCode(code: string): boolean {
 }
 
 /**
- * 主力合约列表 for「数据」页.
+ * 主力合约列表 for行情「主力」tab.
  * One primary per variety (`main: true`). Optional `cornMain` from `/api/health`
  * replaces the stub corn row so live 玉米主力 stays authoritative.
  */

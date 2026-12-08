@@ -74,13 +74,6 @@ export const backendNavGroups: NavGroupDef[] = [
         path: "/backend/markets",
       },
       {
-        label: "数据",
-        slug: "backend-data",
-        icon: "examples",
-        routeName: "backend-data",
-        path: "/backend/data",
-      },
-      {
         label: "交易台",
         slug: "backend-trading",
         icon: "trading",

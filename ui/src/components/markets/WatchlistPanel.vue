@@ -17,23 +17,21 @@ import {
   tickDir,
 } from "./format";
 
-const props = withDefaults(
-  defineProps<{
-    /** watch = 自选 only（行情）; all = 主力合约 catalog（数据） */
-    mode?: "watch" | "all";
-    watchlist: string[];
-    selectedInst: string;
-    quotes: Record<string, Tick>;
-    /** Per-inst chronological last prices for sparklines. */
-    priceHistory: Record<string, number[]>;
-    /** Session baseline last (first seen) for change %. */
-    sessionBase: Record<string, number>;
-    cornMain: string;
-    stale: boolean;
-    loading: boolean;
-  }>(),
-  { mode: "watch" },
-);
+/** watch = 自选; all = 主力合约 catalog（原「数据」列表） */
+const mode = defineModel<"watch" | "all">("mode", { default: "watch" });
+
+const props = defineProps<{
+  watchlist: string[];
+  selectedInst: string;
+  quotes: Record<string, Tick>;
+  /** Per-inst chronological last prices for sparklines. */
+  priceHistory: Record<string, number[]>;
+  /** Session baseline last (first seen) for change %. */
+  sessionBase: Record<string, number>;
+  cornMain: string;
+  stale: boolean;
+  loading: boolean;
+}>();
 
 const emit = defineEmits<{
   select: [code: string];
@@ -52,7 +50,7 @@ const collapsed = ref<Record<string, boolean>>({});
 
 type Group = { exchange: ExchangeId; label: string; codes: string[] };
 
-const isAllMode = computed(() => props.mode === "all");
+const isAllMode = computed(() => mode.value === "all");
 
 const filteredWatchlist = computed(() => {
   const q = query.value.trim().toLowerCase();
@@ -63,7 +61,7 @@ const filteredWatchlist = computed(() => {
   });
 });
 
-/** 主力-only catalog for「数据」; corn code follows live cornMain. */
+/** 主力-only catalog; corn code follows live cornMain. */
 const mainCodes = computed(() => {
   const q = query.value.trim().toLowerCase();
   const stubs = mainInstrumentStubs({ cornMain: props.cornMain });
@@ -173,6 +171,29 @@ function runRemove(code: string) {
 
 <template>
   <aside class="wl" :class="{ 'is-stale': stale, 'mode-all': isAllMode }">
+    <div class="wl-tabs" role="tablist" aria-label="列表模式">
+      <button
+        type="button"
+        role="tab"
+        class="wl-tab"
+        :class="{ active: !isAllMode }"
+        :aria-selected="!isAllMode"
+        @click="mode = 'watch'"
+      >
+        自选
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="wl-tab"
+        :class="{ active: isAllMode }"
+        :aria-selected="isAllMode"
+        @click="mode = 'all'"
+      >
+        主力
+      </button>
+    </div>
+
     <div class="wl-search">
       <input
         v-model="query"
@@ -318,6 +339,37 @@ function runRemove(code: string) {
   overflow: hidden;
 }
 
+.wl-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  flex-shrink: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
+  background: color-mix(in srgb, var(--surface) 70%, var(--sunken));
+}
+
+.wl-tab {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 650;
+  font-family: var(--font-ui);
+  padding: 7px 6px 6px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.wl-tab:hover {
+  color: var(--ink);
+}
+
+.wl-tab.active {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
 .wl-search {
   padding: 6px 6px 4px;
   flex-shrink: 0;
@@ -393,6 +445,15 @@ function runRemove(code: string) {
   font-size: 11.5px;
   border-left: 2px solid transparent;
   min-height: 32px;
+}
+
+.mode-all .wl-cols {
+  padding-right: 8px;
+}
+
+.mode-all .wl-row {
+  grid-template-columns: minmax(0, 1.15fr) 44px 46px 42px;
+  padding-right: 6px;
 }
 
 .wl-row:hover {
