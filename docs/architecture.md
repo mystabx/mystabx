@@ -1,384 +1,300 @@
-# mystabx 架构设计
+# 架构设计
 
-| 项 | 内容 |
-|---|---|
-| 文档版本 | v0.6.2 |
+| 项 | 值 |
+| --- | --- |
+| 版本 | v0.6.1 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 设计稿；「必须 / 禁止」为可验收约束；登录已接入；登录后 Fincept 双层顶栏 + Dashboard（演示数据，无全局 ticker）；`gateway/` + CTP SDK 头文件已迁入（mock 骨架） |
-| 配套文档 | [产品设计](./product-design.md) · [macOS 客户端](./macos-client.md) · [客户端鉴权](./auth-client.md) · [数据库设计](./database-design.md) · [审计 / 风险日志](./audit-logging.md) · [CTP 异步风险备忘](./ctp-async-risks.md) · [C++ CLI/配置（CLI11）](./cli-config.md) · [Gateway README](../gateway/README.md) · [仓库说明](../README.md) |
+| 状态 | 重建基线；目录骨架已落盘（占位 README / 标记文件，无业务实现）；前端由 Swift 原生切换为 Vue 3 + 浏览器 |
+| 默认形态 | **Vue 3 浏览器界面 + 本机 C++ 后端进程，通过 REST + WebSocket 通信** |
 
-> 本文描述目标架构与工程约定；Mac 壳实现见 [macos-client.md](./macos-client.md) 与仓库根 `mystabx.xcodeproj`。  
-> 修订时必须抬版本号并更新文末变更记录。  
-> `platform.db` 表级 DDL 以 [数据库设计](./database-design.md) 为权威（**rev5**，无用户/权限表）。  
-> 注：`gateway/` 与 `gateway/third_party/ctp` 已恢复骨架；其余 C++ 模块（engine/runtime/…）仍待重建。
+配套示意：[assets/architecture-overview.svg](assets/architecture-overview.svg)
 
----
+## 1. 设计原则
 
-## 0. 文档范围
+1. **后端以 C++ 为主**：CTP 接入、行情、报单、风控、回测、配置全部在 C++；Vue 只负责呈现与人机交互。  
+2. **界面与后端是两个进程**：浏览器进程运行 Vue；一个 C++ 后端进程提供 HTTP/WS API。两者之间只通过 REST / WebSocket 通信，没有进程内调用，也没有 ObjC++ 桥。  
+3. **浏览器永不挡交易路径**：风控与报单在 C++ 内完成；浏览器断开、卡顿或刷新不影响后端会话与策略。  
+4. **CTP 回调与 HTTP 工作线程隔离**：CTP 回调只入队、尽快返回；HTTP 处理函数不做阻塞式柜台调用，推送经有界队列交给 WS 发送。  
+5. **仿真与实盘隔离**：不同前置、密钥、会话对象与配置命名空间；界面常驻环境标识。  
+6. **单一操作者**：无用户表、无 RBAC、无登录体系；靠「只绑定回环地址」和操作系统文件权限作为边界。  
+7. **可演进**：后端 API 形态天然支持远程访问与 Linux 托管；v1 不实现。
 
-**在范围内：** 分层、C++ 模块划分、进程拓扑、因子核心、数据存储与交互、CTP Gateway（含异步回调吸收）、IPC、风控与操作审计、CLI/配置、**原生 macOS 客户端接入规划**、仓库布局、验收判据。
+## 2. 分层
 
-**不在范围内：** 多用户 RBAC / 租户 ACL、Vue/Web 前端、Python 研究包 API、具体类名级 API 冻结、券商商务准入细则。
-
----
-
-## 1. 架构目标与铁律
-
-### 1.1 目标一句话
-
-在 **原生客户端 + C++ 核心**（计算引擎与 CTP Gateway 同属 C++、模块严格分离）前提下，保证：  
-**行情与交易权威清晰、回调不堵、UI 崩溃不影响资金、回测无未来函数、风控不依赖不可信上层。**
-
-### 1.2 铁律
-
-| # | 原则 | 含义 | 违反后果 |
-|---|---|---|---|
-| R1 | 单写者（每类权威状态） | 订单/持仓/资金各有唯一写者 | 对账失败、竞态 |
-| R2 | CTP 回调零工作量 | Gateway 回调仅拷贝入队后立即返回 | 行情堆积、断线 |
-| R3 | 唯一事实来源 | 仿真/交易态以 Runtime+Gateway 对账为准，不以 UI 内存为准 | 多套账 |
-| R4 | UI 不在交易依赖链 | 去掉原生 UI，Gateway+Runtime+Risk 仍可运行（可降级只平） | UI 拖垮交易 |
-| R5 | 风控参数本地权威 | Guardian 只读受控配置面 | 风控被绕过 |
-| R6 | 展示与执行解耦 | UI 断开不影响已加载策略的风控与撤单能力 | UI 崩溃导致失控 |
-| R7 | 回测禁未来函数 | 信号可用信息集严格 ⊆ 事件时间戳之前 | 研究不可信 |
-| R8 | 缺数据不编造 | 默认禁止静默插值充当成交行情 | 脏回测 |
-| R9 | 默认真仿真 | 未显式准入不得连 live | 误下实盘 |
-| R10 | 契约优于共享实现 | 跨进程只共享 schema/IDL 与稳定 ABI | 边界腐化 |
-| R11 | Gateway 不做计算平台 | 因子/回测/复杂策略状态机不进 Gateway 进程 | Gateway 变厚难测 |
-| R12 | UI 热数据不阻塞主线程 | Tick/盘口等高频流不得拖死 AppKit 主线程 | 界面卡死 |
-| R13 | 用户策略受控执行 | 用户脚本不得进入 Gateway；下单意图仍经 Guardian | 逃逸、绕过风控 |
-| R14 | CTP 异步由引擎吸收、对外有序 | Gateway 多线程回调只入队；Runtime 有序消费 | 竞态、错单漏单 |
-
----
-
-## 2. 逻辑分层
-
-根 README 可读图：[分层架构总览 SVG](./assets/architecture-overview.svg)。
-
-```mermaid
-flowchart TB
-  subgraph UX["体验层"]
-    APP[Swift 原生客户端（AppKit；仓库根）]
-  end
-
-  subgraph CPP["C++ 核心（仓库根目录）"]
-    subgraph ENG["计算与执行"]
-      FE[因子引擎]
-      BT[回测运行时]
-      SR[策略运行时]
-      GR[Guardian 风控]
-      MON[Monitor API]
-      AUD[操作审计]
-    end
-    subgraph GW["Gateway"]
-      MD[MdClient]
-      TD[TraderClient]
-      Q[回调队列]
-    end
-  end
-
-  subgraph DATA["数据平面"]
-    CAT[Catalog]
-    HIST[(历史 Parquet)]
-    META[(platform.db)]
-    LOG[(审计 JSONL)]
-  end
-
-  subgraph EXT["外部"]
-    SN[宏源仿真 / CTP]
-    SRC[历史数据源]
-  end
-
-  APP -->|同进程 API 或本机 Monitor| MON
-  SRC --> HIST
-  CAT --> HIST
-  FE --> HIST
-  BT --> HIST
-  SR --> GR
-  GR -->|下单/撤单 UDS| TD
-  MD -->|行情 SHM| SR
-  MD --> Q
-  TD --> Q
-  SN <--> MD
-  SN <--> TD
-  SR --> AUD
-  GR --> AUD
-  AUD --> LOG
-  MON --> SR
+```
+┌─────────────────────────────────────────────────────────┐
+│  Presentation   Vue 3 + Vite + TypeScript（浏览器）        │
+│                 行情 / 下单板 / 回测结果 / 设置 / 环境指示   │
+└──────────────────────────┬──────────────────────────────┘
+                           │  REST（查询 / 命令）
+                           │  WebSocket（行情、回报推送）
+┌──────────────────────────┴──────────────────────────────┐
+│  API            C++ HTTP/WS 服务层（默认 Drogon，可替换）   │
+│                 路由、JSON 序列化、WS 订阅与推送、静态文件    │
+├─────────────────────────────────────────────────────────┤
+│  Domain/Engine  C++ 模块                                  │
+│  gateway │ marketdata │ risk │ runtime │ engine │ catalog │
+├─────────────────────────────────────────────────────────┤
+│  Data           SQLite（配置/审计/元数据）+ 文件（缓存/结果） │
+│                 CTP SDK（third_party）                      │
+└─────────────────────────────────────────────────────────┘
 ```
 
-| 层 | 职责 | 非职责 |
-|---|---|---|
-| 体验层 | 交互、可视化、本地偏好 | 不持有订单权威、不直连 CTP |
-| C++ 计算与执行 | 因子、回测、策略、风控、Monitor、审计 | 不链 CTP SDK |
-| C++ Gateway | CTP 会话、编解码、入队、IPC | 不做因子与复杂策略 |
-| 数据平面 | 版本化数据与元信息、缺口 | 不决策交易 |
+### 2.1 Presentation（Vue 3，浏览器）
 
----
+- **技术**：Vue 3 + Vite + TypeScript；建议目录 `ui/`。  
+- **页面**：工作台、行情（自选、盘口、K 线）、交易（下单板、委托、成交、持仓）、风控视图、回测、设置。  
+- **数据**：通过 REST 拉取快照与配置；通过 WebSocket 接收行情与订单回报。  
+- **图表**：浏览器 Canvas/WebGL 图表库渲染；数据来自后端。  
+- **约束**：不在前端实现任何风控或交易判断；前端校验只为体验，后端校验为准。  
+- **开发模式**：Vite dev server 代理 `/api` 与 `/ws` 到后端，避免开发期 CORS。**生产模式**：`vite build` 产物由 C++ 后端托管，同源访问。
 
-## 3. 语言边界与技术选型
+### 2.2 API 层（C++ HTTP/WS）
 
-### 3.1 唯一计算核心：C++
+- 建议目录：`api/`。  
+- **默认框架**：Drogon（C++ 异步 HTTP/WebSocket 框架，支持静态文件、路由、JSON）。可替换为 Crow、oatpp、Boost.Beast 等，只要满足「异步 HTTP + WebSocket + 静态文件」。  
+- **职责**：  
+  - REST：账户 / 持仓 / 委托 / 成交 / 资金快照，报单 / 撤单，配置读写，回测任务提交与结果查询，健康检查。  
+  - WebSocket：行情订阅与推送、委托 / 成交回报、会话状态、回测进度。  
+  - 序列化：JSON（v1）；若后续证明 JSON 成为瓶颈，可为高频行情通道换成二进制帧，但不作为 v1 前提。  
+  - 线程边界：把领域层的事件从内部队列搬到 WS 连接上，按连接做合帧与背压。  
+- **保持薄**：无业务规则；规则在 `risk/`、`runtime/`。  
+- **不依赖 CTP 头文件**。
 
-| 语言 | 放什么 | 理由 |
-|---|---|---|
-| **C++** | 因子引擎、回测热路径、策略运行时、Guardian、Monitor、CTP Gateway | 无 GC 抖动、与 CTP 官方 C++ API 同栈；**不是**客户端 UI 的默认语言 |
-| **Swift（客户端默认）** | 绝大多数界面与应用编排；**AppKit 为主** | 原生 macOS 体验；不以 iOS/UIKit 工程交付 |
-| **C / Objective-C / Objective-C++（局部）** | 仅薄桥接 C++、紧密 Metal、系统/SDK 夹层 | 不是默认客户端语言；UI 层禁止用 ObjC++ 铺开 |
+#### API 草案（示意，命名可调）
 
-> **已废弃：** Python `studio/` 为一等研究 API、nanobind `studio._engine`、Vue 3 前端、Rust 计算核心。
+| 类型 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/health` | 后端存活、版本、环境（仿真 / 实盘） |
+| GET | `/api/instruments` | 合约目录 |
+| GET | `/api/account` | 资金快照 |
+| GET | `/api/positions` | 持仓快照 |
+| GET | `/api/orders` / `/api/trades` | 委托 / 成交 |
+| POST | `/api/orders` | 报单（同步返回「已送出 / 风控拒绝」） |
+| DELETE | `/api/orders/{id}` | 撤单 |
+| GET/PUT | `/api/config/...` | 前置、风控参数、布局等 |
+| POST | `/api/backtests` | 提交回测任务 |
+| GET | `/api/backtests/{id}` | 回测进度与结果 |
+| WS | `/ws` | 订阅行情 / 回报 / 状态 / 回测进度 |
 
-### 3.2 C++ 内部模块（仓库根目录）
+WS 消息使用统一信封，例如 `{ "type": "tick" | "order" | "trade" | "session" | "backtest", "env": "sim", "seq": 123, "data": {...} }`；`seq` 用于断线重连后判断是否需要重新拉快照。
 
-| 模块 | 目录 | 进程 | 允许依赖 CTP SDK | 说明 |
-|---|---|---|---|---|
-| `engine` | `engine/` | 库 | **否** | 因子算子、执行计划、PIT |
-| `backtest` | `backtest/` | 库 / CLI | **否** | Replay、成本模型 |
-| `runtime` | `runtime/` | `mystabx-runtime` | **否** | 策略、订单状态机、Guardian、Monitor |
-| `catalog` | `catalog/` | 库或内嵌 | **否** | 数据目录、缺口 |
-| `ipc` | `ipc/` | 库 | **否** | SHM/UDS、IDL 编解码 |
-| `gateway` | `gateway/` | `mystabx-gateway` | **是（唯一）** | Md/Td、回调队列、IPC 发布 |
+### 2.3 Domain / Engine（C++）
 
-**判据：** 删除 `gateway/` 与 CTP 第三方目录后，`engine`/`backtest` 测试仍能通过。
+| 模块 | 职责 | 备注 |
+| --- | --- | --- |
+| `gateway/` | CTP Md/Td API 封装、登录、订阅、报撤单、重连 | 异步回调线程属 CTP；此处只做入队 |
+| `marketdata/` | Tick/深度归一化、符号映射、向策略与 API 推送层分发 | 可内置 SPSC 有界队列 |
+| `risk/` | 盘前 Guardian：限价带、手数、资金、时段、重复单等 | 报单前同步调用，失败返回原因码 |
+| `runtime/` | 会话生命周期、仿真/实盘模式、策略实例编排 | 连接 gateway、risk、marketdata |
+| `engine/` | 回测撮合、绩效统计、批量计算 | 可与实盘共享合约与部分风控语义 |
+| `catalog/` | 合约、交易所、账户前置配置读写 | 对上 SQLite/文件 |
+| `schemas/` | 共享 POD、REST/WS 消息结构、错误码 | 无 UI、无框架依赖 |
 
-### 3.3 禁止的越界
+### 2.4 Data
 
-| 禁止 | 原因 |
-|---|---|
-| UI 或任意非 Gateway 进程直连 CTP | 违背 R3/R4/R6 |
-| 在 Gateway 内实现完整因子平台 | 违背 R11 |
-| UI 无审计可写 Guardian 阈值 | 违背 R5 |
-| 再引入 Python/Vue 作为一等交易依赖链 | 与 v0.4 决策冲突 |
-| 恢复多用户 ACL 却不更新本文件与 schema | 文档与实现漂移 |
+- **SQLite**：账户前置配置、布局偏好、回测任务与摘要、操作审计。  
+- **文件**：行情落地（若需要）、回测明细、日志、Vue 构建产物。  
+- **非目标**：云数据库、多租户 schema。  
+- CTP 官方库与头文件放入 `third_party/`（许可证随厂商要求）。
 
-### 3.4 推荐关键依赖
+## 3. 进程与线程
 
-| 领域 | 建议 | 备注 |
-|---|---|---|
-| 列存 | Apache Arrow C++ / Parquet | 因子出入参优先 RecordBatch |
-| IDL | FlatBuffers（热路径） | 控制面可用 JSON |
-| IPC 行情 | 共享内存环 | |
-| IPC 控制 | Unix Domain Socket + 长度前缀帧 | |
-| 元数据 / 流水 | SQLite（`data/platform/platform.db`） | 行情热路径不进 DB |
-| 构建 | CMake（根 `CMakeLists.txt`） | |
-| UI | **Swift + AppKit**（仓库根 Xcode）；UIKit 仅预留；图表可 Metal（局部 C++） | 见 §12 · [macos-client.md](./macos-client.md) |
-| C++ 工具 CLI | **CLI11** | 见 [cli-config.md](./cli-config.md) |
+### 3.1 v1 默认：一个 C++ 后端进程 + 浏览器
 
----
-
-## 4. 进程与部署拓扑
-
-### 4.1 逻辑进程
-
-| 进程 | 技术 | 特权与网络 |
-|---|---|---|
-| `mystabx-gateway` | C++ | **唯一**允许连 CTP 前置 |
-| `mystabx-runtime` | C++ | 策略、风控、IPC 客户端、Monitor；写审计 |
-| `factor-worker`（可选） | C++ | CPU 密集批任务；无 CTP 网权 |
-| 平台工具 CLI（规划） | C++（CLI11） | 运维/联调；不替代 Runtime 单写者 |
-| 原生 App | Swift + AppKit（仓库根） | 默认同进程经薄桥链接 C++ 核心库；或只访问本机 Monitor |
-
-开发期允许 Runtime 内嵌 mock gateway；CI 须有真进程拆分冒烟。
-
-### 4.2 单机默认拓扑（Phase 1–2）
-
-```text
-localhost
-├── mystabx-gateway        ↔ 宏源仿真 / CTP
-├── mystabx-runtime        ← SHM 行情 / → UDS 下单
-│     └── Monitor :8787（规划）
-└── Mystabx.app（仓库根工程，壳已可编译；业务 UI 分期）
-      └── 同进程桥接或连 Monitor
+```
+浏览器（Vue 3）
+    ⇅  HTTP / WebSocket（本机回环，默认）
+mystabx-server（C++ 单进程）
+├── HTTP/WS IO 线程（框架事件循环）
+├── 领域工作线程（订单状态机、事件分发）
+├── engine 回测工作线程（可选线程池）
+├── CTP Md 回调线程（厂商）
+└── CTP Td 回调线程（厂商）
 ```
 
-### 4.3 live 双闸
+规则：
 
-1. **构建闸：** 未定义启用宏时不链接/不编译 live 路径（实现阶段落地）。  
-2. **运行闸：** `allow_live=false` 默认；须显式配置才可连实盘前置。
+1. **禁止**在 CTP 回调里做网络发送、磁盘 IO 或长时间持锁；只拷贝入队。  
+2. **禁止**在 HTTP/WS IO 线程里同步等待 CTP 或跑回测；回测提交到 `engine` 工作线程，进度经 WS 推送。  
+3. 报单路径：浏览器 → REST → `api` → `runtime` → `risk` → `gateway`；同步返回「已送出 / 风控拒绝」，成交回报异步经 WS。  
+4. 行情路径：CTP → `gateway` 入队 → `marketdata` 归一化 → 推送队列 → `api` WS 按连接合帧（例如 30–60 fps 或按标的合并最新值）→ 浏览器。  
+5. 每个 WS 连接有独立有界发送队列；浏览器消费慢时丢弃可合并的中间行情，回报类消息不丢。
 
----
+### 3.2 网络绑定与 CORS
 
-## 5. 数据存储与交互（摘要）
+- **默认绑定 `127.0.0.1`**，仅本机浏览器可访问。  
+- 开发期：Vite dev server（如 `http://localhost:5173`）与后端（如 `http://127.0.0.1:8080`）不同源，优先用 Vite 代理；如需直连，后端只放行配置的开发源，不用 `*`。  
+- 生产期：后端托管 Vue 静态产物，同源，无需 CORS。  
+- 局域网访问（远期）：显式配置监听地址，并至少启用 HTTPS/WSS；v1 不做多用户认证，因此**不建议**对局域网开放。
 
-| 类别 | 介质 | 说明 |
-|---|---|---|
-| 热行情 | SHM + FlatBuffers | Gateway → Runtime |
-| 历史 Tick/Bar | Parquet under `data/history/` | Catalog 索引 |
-| 权威元数据 / 流水索引 | SQLite `platform.db` | 见数据库设计 rev5 |
-| 审计正文 | `data/audit/*.jsonl` | 只追加；`audit_index` 可检索 |
+### 3.3 何时考虑再拆进程
 
-**无：** 用户表、角色表、菜单权限、租户、部门闭包、refresh token。
+| 诱因 | 做法 |
+| --- | --- |
+| 回测重负载影响实时交易 | 独立 `mystabx-backtest` 进程，由后端调度 |
+| 托管机无界面实盘 | 同一 C++ 后端部署到 Linux，浏览器远程访问（远期） |
+| 多账户强隔离 | 每账户一后端进程（远期） |
 
----
+由于浏览器与后端之间已经是网络边界，`marketdata` 的发布接口仍应面向「订阅者」抽象，不绑定具体 WS 实现，便于日后增加其他消费者。
 
-## 6. 策略与回测
+## 4. 关键路径示意
 
-- 策略版本进入 `strategies` / `strategy_revisions`。  
-- 回测必须绑定 `data_snapshot_id`；缺快照拒绝（R7/R8）。  
-- 用户脚本若存在，须在受控侧车；**禁止**进入 Gateway 进程；下单意图经 Guardian（R13）。
+### 4.1 行情
 
----
-
-## 7. 身份与权限（当前结论）
-
-**本机单操作者。** 不实现登录、角色、菜单 ACL、行级 `data_scope`。
-
-本地偏好与风控配置写操作仍应：
-
-1. 走受控配置面；  
-2. 产生操作审计事件（见审计文档）；  
-3. 不把「能改配置」设计成多用户授权矩阵。
-
-CTP 柜台账号 / 口令属于**柜台凭证**，不是应用内用户系统。
-
----
-
-## 8. CTP Gateway
-
-详见 [ctp-async-risks.md](./ctp-async-risks.md)。要点：
-
-- 回调线程只做拷贝 + `try_push`；行情可丢旧，回报不可丢。  
-- Runtime 单写者线程有序消费。  
-- SDK 仅 `gateway/third_party/ctp`；引擎测试不得链接。
-
----
-
-## 9. IPC
-
-- 帧头骨架：`ipc/`（magic `MSTX` 等）。  
-- 目标：行情 SHM；控制 UDS + FlatBuffers（`schemas/*.fbs`）。
-
----
-
-## 10. 风控 Guardian
-
-- 本地权威参数；UI 修改必须版本化（`risk_config_versions`）并审计。  
-- 拒绝下单须产生 `risk.*` 审计事件。
-
----
-
-## 11. 操作审计
-
-通用异步审计用于订单 / 风控 / 设置 / 系统事件。  
-**不是**用户权限或登录审计子系统。见 [audit-logging.md](./audit-logging.md)。
-
----
-
-## 12. 原生客户端架构
-
-### 12.0 语言规则（必须）
-
-客户端优先用 **Swift + AppKit**。UIKit / Catalyst 仅预留共享位（`SharedOptional/`），不做 iOS 工程。  
-**C / C++ / Objective-C 不是默认的客户端语言**：只在薄桥接 C++、紧密 Metal、系统 / SDK 夹层**局部**使用。  
-不要把 UI 层写成「用 Objective-C++ 铺开 AppKit」；也不把 C++ 当作客户端主实现语言。仓库根目录的 C++ 核心仍是计算与交易引擎。
-
-### 12.1 目录（已创建）
-
-```text
-# 仓库根 = Xcode 工程根（详见 macos-client.md）
-mystabx.xcodeproj   # scheme: mystabx
-Mystabx/            # App：App/ + Resources/
-MystabxBridge/      # ObjC++ 薄桥预留（未编入 target）
-CppCore/            # C ABI 预留（未编入 target）
-SharedOptional/     # UIKit/Catalyst 预留（非 iOS target）
-mystabxTests/ mystabxUITests/
-docs/ brand/        # 不进编译 target
+```
+CTP Md 回调线程
+    → gateway::OnRtnDepthMarketData（仅拷贝/入队，尽快返回）
+    → marketdata::normalize + publish
+    → 订阅者：runtime 策略 / api 推送层
+    → api：按 WS 连接合帧、序列化为 JSON
+    → WebSocket → Vue 行情表 / 图表数据源
 ```
 
-细节与构建步骤：[macos-client.md](./macos-client.md)。
+要点：回调线程不做磁盘 IO、不做网络发送；丢包策略显式（界面允许合帧丢中间值，策略侧另议）。
 
-### 12.2 主壳导航（体验层）
+### 4.2 报单
 
-登录成功后进入 `ContentView` → `DashboardShellView`（Fincept 双层顶栏：深炭/海军底 + 低饱和橙选中 + 软红绿涨跌；中文菜单 + 方角模块条整行均分；P0–P8 演示壳含「设置/个人资料」；Market Pulse 可显隐；加密/AI对话仍占位；演示数据）。无标题栏与红绿灯仍由 `LoginWindowChrome` 保持。源码见 `Mystabx/App/Shell/`；细节 [macos-client.md §6](./macos-client.md)，能力映射 [product-design.md](./product-design.md) §5.3。
+```
+Vue 下单板确认
+    → POST /api/orders
+    → api 解析校验 → runtime::submit
+        → risk::check（同步）—— 失败则返回拒因，不写柜台
+        → gateway::ReqOrderInsert
+    → HTTP 响应「已送出 / 风控拒绝」
+    … 异步 …
+    → CTP Td 回报 → gateway 入队 → runtime 更新订单状态机
+    → api WS 推送 order / trade → Vue 委托/成交/持仓刷新
+    → catalog/审计落库（异步或批量）
+```
 
-**禁止进未来主壳菜单：** 用户 / 角色 / 菜单 ACL / 租户管理（与 R 铁律及「本机单操作者」一致）。
+要点：风控在发往 CTP **之前**且在 C++ 内；柜台拒绝与风控拒绝分开展示。浏览器重复点击需用客户端请求 ID 做幂等，后端去重。
 
-### 12.3 线程模型
+### 4.3 回测（研究界面在 Vue，计算在 C++）
 
-- UI 主线程（AppKit）：控件与轻量绑定。  
-- C++ Runtime 订单线程：权威状态。  
-- 行情：后台消费 → 主线程批量刷新（合并帧，避免每 Tick 全量 redraw）。
+```
+Vue 配置标的/区间/资金/策略参数
+    → POST /api/backtests
+    → engine 后台跑（读历史、撮合、统计）
+    → WS 推送进度
+    → GET /api/backtests/{id} → 结果页（权益曲线、回撤、成交列表）
+```
 
-### 12.4 与旧 Web 架构差异
+无 Python 笔记本；若需脚本化，远期再议后端策略表达式或外部 CLI，不在 v1。
 
-| 旧（已移除） | 新 |
-|---|---|
-| Vue → FastAPI studio → C++ | Swift（AppKit）→ 薄桥 →（同进程）C++ 核心 |
-| JWT / RBAC | 无 |
-| Vite `:5173` + `:8000` | 无 Web 端口依赖；Monitor 可选 |
+### 4.4 断线重连
 
----
+```
+浏览器检测 WS 断开 → 显示「后端连接中断」
+    → 指数退避重连
+    → 重连成功 → REST 拉全量快照（持仓、委托、订阅行情最新值）
+    → 继续接收增量推送（按 seq 丢弃过期）
+```
 
-## 13. 仓库布局
+## 5. 仓库目录树（骨架已落盘）
 
-```text
+```
 mystabx/
-├── mystabx.xcodeproj Mystabx/ MystabxBridge/ CppCore/ SharedOptional/
-├── mystabxTests/ mystabxUITests/
-├── CMakeLists.txt
-├── gateway/                    # mystabx-gateway；SDK: gateway/third_party/ctp
-├── data/ctp/                   # CTP 流文件目录（运行产物 gitignore）
-├── docs/ brand/
-└── LICENSE README.md
-# （目标待重建）engine/ · runtime/ · catalog/ · ipc/ · backtest/
+├── README.md
+├── LICENSE
+├── .gitignore
+├── docs/
+│   ├── product-design.md
+│   ├── architecture.md          ← 本文件
+│   └── assets/
+│       └── architecture-overview.svg
+├── ui/                          # Vue 3 + Vite + TypeScript（占位）
+│   ├── src/
+│   ├── package.json
+│   ├── vite.config.ts
+│   └── README.md
+├── api/                         # C++ HTTP/WS 服务层（Drogon，占位）
+│   ├── include/
+│   ├── src/
+│   └── README.md
+├── gateway/                     # CTP 接入；目标名 mystabx-gateway（无 ctp- 前缀）
+│   ├── include/
+│   ├── src/
+│   ├── CMakeLists.txt
+│   └── README.md
+├── marketdata/
+├── risk/
+├── runtime/
+├── engine/
+├── catalog/
+├── schemas/
+├── third_party/                 # CTP SDK 等（占位 README）
+├── brand/                       # 图标、字标（红涨绿跌规范）
+├── cmake/                       # C++ 构建辅助（实现阶段选定）
+└── tests/                       # C++ 单测 / API 冒烟 / 前端测试（实现阶段）
 ```
 
-**现状：** Mac 客户端已落地；`gateway/` mock 骨架 + CTP 头文件已迁入（frameworks 本地放置，见 [gateway/README.md](../gateway/README.md)）。其余 C++ 模块待重建。`docs/`、`brand/` 不进 App target。
+说明：v0.6.1 起按上表落盘**目录骨架与约定占位**（各模块 README、`.gitkeep`、`ui` 的 `package.json`/`vite.config.ts`、`gateway/CMakeLists.txt`）。**不含**业务实现、可执行程序或完整前端工程依赖。旧 Swift / Xcode / 进程内桥路径已从工作区移除，不再作为目标布局。
 
-构建 Mac App：
+## 6. 技术选型
 
-```bash
-open mystabx.xcodeproj
-xcodebuild -scheme mystabx -configuration Debug -derivedDataPath DerivedData build
-```
+| 问题 | 选择 | 理由 |
+| --- | --- | --- |
+| 界面 | Vue 3 + Vite + TypeScript，浏览器运行 | 用户已确定；开发效率高、跨系统、图表与布局生态成熟 |
+| 界面 ↔ 后端 | REST（查询 / 命令）+ WebSocket（推送） | 标准浏览器能力；查询与实时流分开 |
+| API 框架 | Drogon（默认，可替换） | C++ 原生异步 HTTP/WS，性能好，可托管静态文件 |
+| 引擎语言 | C++17+ | CTP、低延迟、回测算力；日后可部署 Linux |
+| 部署 | 本机 C++ 单进程 + 浏览器 | 简单；后端托管前端时同源 |
+| 消息格式 | JSON（v1） | 易调试；高频通道可远期换二进制 |
+| 本地库 | SQLite | 单机配置与审计足够 |
+| 期货配色 | 红涨绿跌 | 国内习惯；见产品设计 |
 
-构建 Gateway：
+### 已拒绝 / 延后的替代
 
-```bash
-cmake -S . -B build -DMYSTABX_BUILD_GATEWAY=ON
-cmake --build build --target mystabx-gateway
-# 真 SDK：先放入 gateway/third_party/ctp/lib/*.framework，再 -DMYSTABX_WITH_CTP=ON
-```
+| 方案 | 结论 | 原因 |
+| --- | --- | --- |
+| Swift / AppKit 原生客户端 | 拒绝（v0.5.0 方案，已被取代） | 用户确定改用 Vue 3 + 浏览器；原生客户端绑定 Apple 平台 |
+| ObjC++ / Swift ↔ C++ 桥 | 删除 | 浏览器与后端经 HTTP/WS 通信，不再需要进程内桥 |
+| Python Studio / Jupyter 一等研究栈 | 拒绝 | 运维与依赖重；v1 研究闭环由 Vue 调 C++ 完成 |
+| 只有 Vue、无 C++ 引擎 | 拒绝 | 行情、交易、风控、回测必须在 C++ 后端 |
+| Tauri 桌面打包 | 延后（可选） | 远期若需要桌面壳，可用 Tauri 包同一套 Vue，仍对接 C++ API |
+| Electron | 延后 | 体积与内存较重，非必要 |
+| Qt 作为主界面 | 拒绝 | 用户确定 Web 前端 |
+| 多租户 RBAC | 拒绝 | 超出单操作者范围 |
 
----
+## 7. CTP 与环境
 
-## 14. 验收判据（摘要）
+- **异步模型**：所有 Td/Md 回调按厂商线程模型入队；`gateway` 是唯一直接依赖 CTP 头文件的模块（理想状态）。  
+- **SimNow / 宏源仿真 / 实盘**：分配置 profile；所有 REST 响应与 WS 消息携带环境标识；界面常驻环境徽章；行情源类型写入审计。  
+- **结算与登录状态机**：由 `runtime` 统一，Vue 只渲染状态。  
+- **实盘操作确认**：实盘 profile 下的报单在界面做显式确认，后端仍以环境门闩校验。
 
-| ID | 判据 |
-|---|---|
-| A1 | 根 CMake 可配置；无 `studio`/`ui`/nanobind 目标 |
-| A8 | engine 不链接 gateway/CTP |
-| A9 | schema 无 `sys_users`/`sys_roles`/租户 ACL 表 |
-| A10 | 根目录 `mystabx.xcodeproj` 可编译出 Mac App；桥接 C++ 最小符号待重建后接入 |
-| R2/R14 | 回调入队与有序消费（实现阶段） |
-| R9 | 默认 sim；live 双闸 |
+## 8. 风控（Guardian）边界
 
----
+v1 建议规则类别（实现可裁剪）：
 
-## 15. 变更记录
+- 价格偏离最新价 / 涨跌停带  
+- 单笔与累计手数上限  
+- 可用资金与保证金粗检  
+- 非交易时段拦截  
+- 撤单频率 / 重复报单  
+- 环境门闩：实盘 profile 需显式确认  
 
-| 版本 | 日期 | 说明 |
-|---|---|---|
-| v0.6.2 | 2026-12-08 | §12.2 设置/个人资料 P8（SettingsBoardView / ProfileBoardView） |
-| v0.6.1 | 2026-12-08 | §12.2 分析族 P7 演示壳（AnalyticsFamilyBoardView） |
-| v0.6.0 | 2026-12-08 | §12.2 量化族 P6 演示壳（QuantFamilyBoardView） |
-| v0.5.9 | 2026-12-08 | §12.2 资讯 P5 演示壳（NewsBoardView） |
-| v0.5.8 | 2026-12-08 | §12.2 组合 P4 演示壳（PortfolioBoardView） |
-| v0.5.7 | 2026-12-08 | §12.2 股指 P3 交易台演示壳（TradeDeskView） |
-| v0.5.6 | 2026-12-08 | §12.2 行情 P2 收口（Fincept 报价列 + 筛选） |
-| v0.5.5 | 2026-12-08 | §12.2 终端配色降刺眼（深炭/海军、橙/涨跌降饱和） |
-| v0.5.4 | 2026-12-08 | §12.2 Fincept 深黑壳 + MarketsBoardView 行情多面板 |
-| v0.5.3 | 2026-12-08 | §12.2 工作台 3×3 + Market Pulse 精修（PULSE/COMPACT） |
-| v0.5.2 | 2026-12-08 | §13 恢复 `gateway/` + `third_party/ctp` 骨架；启用说明见 gateway README |
-| v0.5.1 | 2026-12-08 | §12.2 顶栏热区加大；去掉中间 ticker；主网格随窗自适应；模块/工具栏中文化 |
-| v0.5.0 | 2026-12-08 | §12.2 登录后 Fincept 双层顶栏（工具栏 + 模块导航） |
-| v0.4.9 | 2026-12-07 | §12.2 登录后 Fincept 式工作台首页（演示数据） |
-| v0.4.8 | 2026-12-07 | §12.2 登录后空白画布；暂停 Fincept / 侧栏壳 |
-| v0.4.7 | 2026-12-07 | （草案）顶栏 Fincept + 工作台壳；未作为当前实现基线 |
-| v0.4.6 | 2026-12-07 | §12.2 主壳导航（对照 product §5.3）；登录后侧栏占位曾落地 |
-| v0.4.5 | 2026-12-07 | 客户端本地鉴权协议层与登录墙；见 auth-client.md |
-| v0.4.4 | 2026-12-07 | 对齐用户新建工程重组：`mystabx.xcodeproj`、`Mystabx/{App,Resources}`、Bridge 预留 |
-| v0.4.3 | 2026-12-07 | Xcode 工程上移仓库根（去掉嵌套 `macos/`） |
-| v0.4.2 | 2026-12-07 | 落地 AppKit 壳；Swift+AppKit 为主；UIKit 仅预留 |
-| v0.4.1 | 2026-12-07 | 客户端规则：优先 Swift（SwiftUI / AppKit）；C/C++/ObjC 仅局部底层 |
-| v0.4.0 | 2026-12-07 | C++ 上移根目录；原生客户端规划；移除 Python/Vue 与 RBAC 架构章节 |
-| v0.3.x | 2026-12-07 | platform/ + studio + Vue + 机构权限（废止为当前基线） |
+风控全部在 C++ 后端执行；前端只能查看与修改规则配置，不能绕过。
+
+## 9. 远期（非 v1）
+
+- C++ 后端部署到 Linux 托管机，浏览器远程访问（需补 HTTPS/WSS 与访问控制）  
+- Tauri 桌面打包 Vue 界面  
+- 高频行情二进制 WS 帧  
+- 独立回测进程  
+- `brand/` 完整视觉规范与图标集  
+
+## 10. 实现顺序建议
+
+1. 骨架：C++ 后端（Drogon）`/api/health` + Vue 3 页面连通（开发代理）  
+2. `gateway` + 仿真登录 / 订阅一个合约 → WS 推送到 Vue 报价  
+3. REST 报撤单 + `risk` 盘前检查 + WS 回报 → 交易闭环  
+4. `catalog` + SQLite 配置  
+5. `engine` 回测最小闭环 + Vue 结果页  
+6. 生产构建：后端托管 Vue 静态产物  
+
+## 11. 相关文档
+
+- [product-design.md](product-design.md)  
+- [../README.md](../README.md)  

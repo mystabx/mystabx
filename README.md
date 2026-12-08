@@ -1,40 +1,62 @@
 # mystabx
 
-原生 macOS 客户端仓库（Swift；产品方向 AppKit + 可选 C++ 桥）。根目录即 Xcode 工程根。
+开源量化交易平台，面向中国期货（CTP），本地单操作者优先。
 
-## 打开 / 构建
+**当前状态（v0.6.1，2026-12-08，Asia/Shanghai）**：重建阶段已落盘**目录骨架与约定占位**（无业务实现）。v0.6.0 起前端选型切换：界面由 Swift / AppKit 原生客户端改为 **Vue 3 + 浏览器**。
 
-```bash
-open /Users/x/Documents/mystabx/mystabx.xcodeproj
+## 默认形态（一句话）
+
+**浏览器里的 Vue 3 界面，通过 REST + WebSocket 对接本机（或局域网）C++ 后端；行情、交易、风控与回测核心全部在 C++。**
+
+## 技术栈（规划）
+
+| 层 | 选型 |
+| --- | --- |
+| 界面 | Vue 3 + Vite + TypeScript，运行在浏览器；目录 `ui/` |
+| API 层 | C++ 提供 REST（查询 / 命令）+ WebSocket（行情推送、委托 / 成交回报）；默认建议 **Drogon**，可替换 |
+| 引擎 | C++17+：CTP 网关、行情、下单、风控、回测、配置目录 |
+| 本地数据 | SQLite（配置、审计、回测元数据）+ 文件（行情缓存、结果） |
+| 交易所接入 | CTP（仿真 / 实盘通道严格隔离）；目录 `gateway/`，目标名 `mystabx-gateway` |
+
+**部署（v1）**：本机启动一个 C++ 后端进程，由它提供 API（生产构建下也可直接托管 Vue 静态文件）；用户用浏览器打开界面访问该 API。
+
+**明确不做（v1）**：Swift / AppKit 原生客户端（已被取代）、Python 研究工作室、只有 Vue 而没有 C++ 引擎、多租户用户权限 / RBAC、以 Qt 作为主界面。Tauri 桌面打包只作为远期可选项。
+
+## 仓库布局（骨架已落盘）
+
+```
+mystabx/
+├── README.md
+├── docs/                    # 设计与架构
+├── ui/                      # Vue 3 + Vite + TypeScript（占位）
+├── api/                     # C++ HTTP/WS 服务层（Drogon，占位）
+├── engine/                  # 策略/回测计算核心（C++，占位）
+├── runtime/                 # 实盘/仿真运行时编排（C++，占位）
+├── gateway/                 # CTP 接入（C++，占位；mystabx-gateway）
+├── marketdata/              # 行情归一化与分发（C++，占位）
+├── risk/                    # 盘前风控 Guardian（C++，占位）
+├── catalog/                 # 合约、账户、配置目录（C++，占位）
+├── schemas/                 # 共享数据结构；REST/WS 消息定义（占位）
+├── third_party/             # CTP SDK 等（占位）
+├── brand/                   # 图标与字标资源
+├── cmake/                   # C++ 构建辅助（占位）
+└── tests/                   # 测试（占位）
 ```
 
-```bash
-cd /Users/x/Documents/mystabx
-xcodebuild -scheme mystabx -configuration Debug -derivedDataPath DerivedData build
-```
+## 如何阅读文档
 
-## 布局
+1. [docs/product-design.md](docs/product-design.md) — 目标、范围、模块清单、非目标  
+2. [docs/architecture.md](docs/architecture.md) — 分层、进程/线程、API、行情与报单路径、技术取舍  
+3. [docs/assets/architecture-overview.svg](docs/assets/architecture-overview.svg) — 分层示意  
 
-| 路径 | 说明 |
-|---|---|
-| [`mystabx.xcodeproj/`](./mystabx.xcodeproj/) | Xcode 工程（scheme `mystabx`） |
-| [`Mystabx/`](./Mystabx/) | App 源码：`App/`（Auth、Shell 双层顶栏 / Dashboard、Login）+ `Resources/` |
-| [`gateway/`](./gateway/) | C++ CTP Gateway 骨架；二进制 `mystabx-gateway`；SDK 在 `gateway/third_party/ctp` |
-| [`docs/auth-client.md`](./docs/auth-client.md) | 本地登录 / 远程鉴权预留 |
-| [`MystabxBridge/`](./MystabxBridge/) · [`CppCore/`](./CppCore/) | C++/ObjC++ 桥接预留（未编入 target） |
-| [`SharedOptional/`](./SharedOptional/) | UIKit/Catalyst 预留（非 iOS 工程） |
-| [`mystabxTests/`](./mystabxTests/) · [`mystabxUITests/`](./mystabxUITests/) | 测试 |
-| [`docs/`](./docs/) | 设计文档（不进编译） |
-| [`brand/`](./brand/) | 品牌资源（不进编译） |
-| [LICENSE](./LICENSE) | MIT No Attribution |
+## 版本记录
 
-## C++ Gateway（CTP）
+| 版本 | 日期 | 说明 |
+| --- | --- | --- |
+| v0.5.0 | 2026-12-08 | 重建文档基线；当时默认 Swift 原生同进程客户端 |
+| v0.6.0 | 2026-12-08 | 前端切换为 Vue 3 + 浏览器，对接 C++ HTTP/WebSocket API；移除 ObjC++ 桥与 Swift 客户端规划 |
+| v0.6.1 | 2026-12-08 | 按架构文档落盘目录骨架与约定占位 |
 
-```bash
-cmake -S . -B build -DMYSTABX_BUILD_GATEWAY=ON
-cmake --build build --target mystabx-gateway
-```
+## 重建说明
 
-启用真实 SDK：把 macOS frameworks 放到 `gateway/third_party/ctp/lib/`（或 Linux `.so` 到 `linux-x86_64/lib/`），再 `-DMYSTABX_WITH_CTP=ON`。说明见 [`gateway/README.md`](./gateway/README.md) 与 [`gateway/third_party/ctp/README.md`](./gateway/third_party/ctp/README.md)。
-
-macOS 客户端说明见 [`docs/macos-client.md`](./docs/macos-client.md)。远程：Gitee 主库 + GitHub 镜像。
+工作区对齐 v0.6.x 目标布局：旧 Swift / Xcode / 进程内桥代码已移除；实现按 `docs/architecture.md` 中的目录与模块边界推进，不恢复旧的 Python 研究栈与权限体系。

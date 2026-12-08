@@ -15,6 +15,17 @@ DerivedData/
 out/
 cmake-build-*/
 compile_commands.json
+dist/
+
+# Node / Vue
+node_modules/
+ui/dist/
+*.local
+
+# Python (local tooling only; not a v1 runtime layer)
+.venv/
+__pycache__/
+*.py[cod]
 
 # Secrets / env
 .env
@@ -23,17 +34,14 @@ compile_commands.json
 *.pem
 secrets/
 *.con
-deploy/config/*.local.toml
 
-# CTP runtime streams (keep README)
-data/ctp/**
-!data/ctp/README.md
-
-# CTP SDK binaries (headers/docs committed; copy frameworks/.so locally)
-gateway/third_party/ctp/lib/**
-!gateway/third_party/ctp/lib/README.md
-gateway/third_party/ctp/linux-x86_64/lib/**
-!gateway/third_party/ctp/linux-x86_64/lib/.gitkeep
+# CTP SDK binaries (headers/docs may be committed; copy frameworks/.so locally)
+third_party/ctp/lib/**
+!third_party/ctp/lib/README.md
+third_party/ctp/**/*.framework/
+third_party/ctp/**/*.dylib
+third_party/ctp/**/*.so
+third_party/ctp/**/*.dll
 
 # Local editor / forge
 .cursor/
