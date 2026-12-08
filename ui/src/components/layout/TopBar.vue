@@ -1,18 +1,28 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useRouter } from "vue-router";
 import { userAvatarLabel } from "../../api/userDisplay";
 import { useAuth } from "../../composables/useAuth";
 import { useChromeGlass } from "../../composables/useChromeGlass";
 import { useTheme } from "../../composables/useTheme";
 import { useUserMenu } from "../../composables/useUserMenu";
 
+const router = useRouter();
 const { chromeGlass } = useChromeGlass();
 const { theme, toggleTheme } = useTheme();
-const { isSignedIn, user } = useAuth();
+const { isGuest, isSignedIn, user, openAuth } = useAuth();
 const { toggleUserMenu } = useUserMenu();
 
 const avatarLabel = computed(() => userAvatarLabel(user.value?.displayName));
 const avatarWide = computed(() => avatarLabel.value.length > 1);
+
+function onDemoPlatform() {
+  if (isGuest.value) {
+    openAuth("login");
+    return;
+  }
+  void router.push({ name: "backend-home" });
+}
 </script>
 
 <template>
@@ -60,6 +70,16 @@ const avatarWide = computed(() => avatarLabel.value.length > 1);
         >
           <path d="M20.2 14.05A7.85 7.85 0 0 1 9.95 3.8 8.6 8.6 0 1 0 20.2 14.05Z" />
         </svg>
+      </button>
+
+      <button
+        type="button"
+        class="demo-pill"
+        draggable="false"
+        :title="isGuest ? '登录后进入量化平台演示' : '进入量化平台演示后台'"
+        @click="onDemoPlatform"
+      >
+        量化平台演示
       </button>
 
       <div v-if="isSignedIn" class="auth-user-chip">

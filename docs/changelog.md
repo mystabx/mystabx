@@ -2,9 +2,13 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.37**（2026-12-08，Asia/Shanghai）
+当前版本：**v0.6.38**（2026-12-08，Asia/Shanghai）
 
 ---
+
+## v0.6.38 — 2026-12-08
+
+- 顶栏主题/GitHub 旁新增 **「量化平台演示」**：游客点击打开 Auth 弹层；已登录跳转 `#/backend/home` stub 后台首页（`requiresAuth` 路由守卫）。
 
 ## v0.6.37 — 2026-12-08
 

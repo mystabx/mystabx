@@ -1045,6 +1045,29 @@ p {
   justify-content: center;
 }
 
+.demo-pill {
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--rule));
+  background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface));
+  color: var(--accent);
+  height: 36px;
+  border-radius: 999px;
+  align-items: center;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  display: inline-flex;
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.demo-pill:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--rule-strong));
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .gh-pill {
   border: 1px solid var(--rule);
   background: var(--surface);

@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.37 |
+| 版本 | v0.6.38 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | **v0.6.37**：用户卡打开 UserMenu 弹出层；升级权益再进 MembershipModal。明细见 [changelog.md](changelog.md) |
+| 状态 | **v0.6.38**：顶栏「量化平台演示」游客开登录、已登录进 `#/backend/home` stub。明细见 [changelog.md](changelog.md) |
 
 ## 1. 一句话定位
 
@@ -428,7 +428,7 @@ v0.6.24 起，行情 / 交易 / 风控 / 回测等**既是侧栏一级目录**�
 
 | 项 | 说明 |
 | --- | --- |
-| 顶栏右侧 | **v0.6.31**：游客不再显示登录/注册；已登录用户芯片（保留 GitHub 胶囊）。**v0.6.37**：点芯片打开 `UserMenu` |
+| 顶栏右侧 | **v0.6.31**：游客不再显示登录/注册；已登录用户芯片（保留 GitHub 胶囊）。**v0.6.37**：点芯片打开 `UserMenu`。**v0.6.38**：主题旁「量化平台演示」——游客 → Auth；已登录 → `#/backend/home` stub（`requiresAuth`） |
 | 侧栏底部 | 游客：Upgrade 卡 + 登录引导 + 登录/注册（**游客鉴权主入口**）。**v0.6.35**：登录后隐藏 Upgrade 卡与登录区；仅用户 pill。**v0.6.37**：点 pill 打开 `UserMenu` |
 | 用户菜单 | **v0.6.37**：`UserMenu` 弹出层——头像/姓名/档位/积分；升级权益 CTA；每日签到；邀请 stub；列表（我的账户/消息/语言/主题/设置…）；底部退出登录 |
 | 弹层 | 登录 / 注册 Tab；注册与忘记密码：邮箱 + 验证码 + 密码（`api/authMail.ts` stub）；第三方：微信、飞书、GitHub（官方 SVG，固定 20×20 方框 + `object-fit: contain`）；底部为柔和免责说明（无刺眼 monospace 路径） |
@@ -726,4 +726,5 @@ v1 静态数据放在 `ui/src/data/home-discover.ts`（或暂留 `App.vue`）；
 - **v0.6.34**：Auth / Membership 遮罩关闭改为 pointerdown+up 均在 backdrop（`useBackdropDismiss`），避免选中拖出误关。  
 - **v0.6.35**：侧栏 Upgrade + 登录/注册仅游客可见；登录后点用户区打开升级/签到；DEV 本地测试账号预填（`.env.development.local`）。  
 - **v0.6.36**：用户卡隐藏退出、头像英文首字母/中文末两字；会员计费加连续包月并默认；弹层间距与柔和表面打磨。  
-- **v0.6.37**：用户卡改为 `UserMenu` 弹出层（升级 CTA / 签到 / 邀请 stub / 账户列表 / 退出）；升级再打开 `MembershipModal`。
+- **v0.6.37**：用户卡改为 `UserMenu` 弹出层（升级 CTA / 签到 / 邀请 stub / 账户列表 / 退出）；升级再打开 `MembershipModal`。  
+- **v0.6.38**：顶栏「量化平台演示」：游客打开 Auth；已登录进入 `#/backend/home` stub 后台首页。
