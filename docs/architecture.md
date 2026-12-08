@@ -2,12 +2,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.7 |
+| 版本 | v0.6.8 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 重建基线；C++ Drogon **`server_api`**（REST + WS，无 CTP 链接）+ Vue 首页玉米主力 WebSocket 卡片；CTP 仅在 `mystabx-md-feed`；无 Drogon/二进制时回退 Python 桥（同提供 `/ws/md`）；无 CTP 资产时 mock；`start.sh` 对已占用本栈端口先 stop 再重启 |
+| 状态 | 重建基线；C++ Drogon **`server_api`**（REST + WS，无 CTP 链接）+ Vue quant.land 风格首页（顶栏次要 WS 报价芯片）；CTP 仅在 `mystabx-md-feed`；无 Drogon/二进制时回退 Python 桥（同提供 `/ws/md`）；无 CTP 资产时 mock；`start.sh` 对已占用本栈端口先 stop 再重启 |
 | 默认形态 | **Vue 3 浏览器界面 + 本机 C++ 后端进程，通过 REST + WebSocket 通信** |
 
-配套示意：[assets/architecture-overview.svg](assets/architecture-overview.svg)
+配套示意：
+
+- [assets/architecture-overview.svg](assets/architecture-overview.svg) — 分层架构总览  
+- [assets/marketdata-delivery.svg](assets/marketdata-delivery.svg) — CTP 行情数据交付架构（§4.1.1）  
+- [assets/marketdata-flow.svg](assets/marketdata-flow.svg) — CTP 行情 tick 数据流转流程（§4.1.2）
 
 ## 1. 设计原则
 
@@ -158,6 +162,36 @@ CTP Md 回调线程（mystabx-md-feed）
 
 要点：CTP 不进 `server_api`；回调线程不做浏览器网络发送；丢包策略显式（界面允许合帧丢中间值，策略侧另议）。
 
+下面两张图**按当前代码绘制**（`gateway/src/md_feed_main.cpp`、`api/src/md_bridge.cpp`、`api/src/md_bus.cpp`、`api/src/md_ws.cpp`、`ui/src/App.vue`，以及回退桥 `api/dev_server.py` + `api/md/`），不是纯设计稿。合同细节见 [ctp-md-ws.md](ctp-md-ws.md)。
+
+#### 4.1.1 数据交付架构
+
+![CTP 行情数据交付架构：宏源 CTP 前置 → mystabx-md-feed（JSONL stdout）→ 匿名管道 → server_api MdBridge → TickBus → MdWsController → WebSocket /ws/md → Vite 代理 → 浏览器 Vue 3 首页卡片](assets/marketdata-delivery.svg)
+
+*图：CTP 行情数据交付架构（v0.6.8）。三个进程边界：`mystabx-md-feed`（唯一链接 Thost）、`server_api`（Drogon，由它 fork + execl 拉起 md-feed 子进程）、浏览器。进程之间分别是匿名管道（JSONL）与 WebSocket（JSON 信封）。虚线为 mock 行情源与回退路径。*
+
+| 环节 | 代码位置 | 进程 / 线程 | 说明 |
+| --- | --- | --- | --- |
+| CTP 回调 → JSONL | `gateway/src/md_feed_main.cpp` `MdFeedSpi::OnRtnDepthMarketData` | `mystabx-md-feed` · CTP Md 回调线程 | 回调内序列化一行 JSON，`out_mu_` 加锁写 stdout 并 flush；无效价写 `null` |
+| 管道 → 解析 | `api/src/md_bridge.cpp` `MdBridge::ctp_reader_loop` | `server_api` · MdBridge worker 线程 | `read` 管道、按 `\n` 切行、jsoncpp 解析；缺 `source` / `ts` 时补齐 |
+| mock 行情源 | `MdBridge::mock_loop` | 同一 worker 线程 | 缺 CTP frameworks / `hongyuan.local.toml` / md-feed 或凭证为空时启用，约 600ms 一 tick |
+| 发布 | `api/src/md_bus.cpp` `TickBus::publish` | 调用方线程（worker） | `seq += 1`、更新 `latest_[inst]`、复制订阅者表后在锁外**同步**逐个回调 |
+| WS 推送 | `api/src/md_ws.cpp` `MdWsController` | Drogon 事件循环 / 调用方线程 | 新连接先发 `hello` + latest 快照再订阅；按连接合约过滤；`conn->send` 信封 `type/env/seq/data` |
+| 前端 | `ui/src/App.vue` | 浏览器 | `new WebSocket("/ws/md?inst=…")` → `JSON.parse` → `tick` ref → 顶栏次要报价芯片（quant.land 风格库页主布局） |
+
+#### 4.1.2 tick 数据流转流程
+
+![CTP 行情 tick 数据流转：回调 → 序列化 → 管道 → 读取解析 → TickBus 发布 → 过滤封装 → WS 发送 → 前端接收、存状态、渲染；附连接建立、断线重连与背压说明](assets/marketdata-flow.svg)
+
+*图：CTP 行情 tick 数据流转流程（v0.6.8）。左侧 ①–⑧ 为主路径；右侧 A 为连接建立与断线重连，B 为背压与边界情况；左下为一条 tick 在各环节的数据形态。*
+
+**实现与设计的差距（如实记录）**：
+
+- §1.4 与 §3.1 规则 6 写的「推送经有界队列交给 WS 发送」「慢客户端可丢弃可合并的中间行情」，**C++ 主路径尚未实现**：`TickBus` 是进程内回调 fan-out，不是队列，没有丢弃或合帧逻辑。只有 Python 回退桥 `api/md/bus.py` 为每个订阅者维护 `queue.Queue(maxsize=256)`，满时丢最旧。  
+- 架构原则「禁止在 CTP 回调里做 … 磁盘 IO 或长时间持锁；只拷贝入队」：md-feed 回调内直接序列化并写 stdout，若管道缓冲写满，写操作可能阻塞 CTP 回调线程。  
+- §4.4 写的「指数退避重连」：前端实际为固定 1.5s 重连；重连后服务端重发 `hello` + latest 快照，首版不做按 `seq` 补发。  
+- md-feed 子进程退出（管道关闭）时，`server_api` 只记录日志，不自动重启子进程或降级 mock。  
+
 ### 4.2 报单
 
 ```
@@ -208,7 +242,9 @@ mystabx/
 │   ├── product-design.md
 │   ├── architecture.md          ← 本文件
 │   └── assets/
-│       └── architecture-overview.svg
+│       ├── architecture-overview.svg
+│       ├── marketdata-delivery.svg   # CTP 行情数据交付架构
+│       └── marketdata-flow.svg       # CTP 行情 tick 数据流转流程
 ├── ui/                          # Vue 3 + Vite + TypeScript（最小可跑：health 页）
 │   ├── src/
 │   ├── index.html
@@ -238,7 +274,7 @@ mystabx/
 └── tests/                       # C++ 单测 / API 冒烟 / 前端测试（实现阶段）
 ```
 
-说明：v0.6.1 起按上表落盘**目录骨架与约定占位**；v0.6.2 起补充 `third_party/ctp` 头文件与宏源对接文档/模板、`brand/appicon` 与 `brand/accent`；v0.6.3 起根目录 `start.sh` 串联本机栈；v0.6.4 起 `start.sh` 可在缺少 C++ 二进制时用 `api/dev_server.py` 启动，并在缺少 `ui/node_modules` 时自动 `npm install`；v0.6.5 起 Python 桥提供行情推送与玉米主力卡片；v0.6.6 起 C++ `server_api`（Drogon）提供 REST + `/ws/md`，CTP 仅经 `mystabx-md-feed` 管道，Vue 首页改 WebSocket；v0.6.7 起再次 `./start.sh` 若端口已被本栈占用则先 `stop` 再重启。旧 Swift / Xcode / 进程内桥路径已从工作区移除，不再作为目标布局。
+说明：v0.6.1 起按上表落盘**目录骨架与约定占位**；v0.6.2 起补充 `third_party/ctp` 头文件与宏源对接文档/模板、`brand/appicon` 与 `brand/accent`；v0.6.3 起根目录 `start.sh` 串联本机栈；v0.6.4 起 `start.sh` 可在缺少 C++ 二进制时用 `api/dev_server.py` 启动，并在缺少 `ui/node_modules` 时自动 `npm install`；v0.6.5 起 Python 桥提供行情推送与玉米主力卡片；v0.6.6 起 C++ `server_api`（Drogon）提供 REST + `/ws/md`，CTP 仅经 `mystabx-md-feed` 管道，Vue 首页改 WebSocket；v0.6.7 起再次 `./start.sh` 若端口已被本栈占用则先 `stop` 再重启；v0.6.9 起 Vue 首页改为 quant.land / quants.md 风格库页，WS 行情收为顶栏次要芯片。旧 Swift / Xcode / 进程内桥路径已从工作区移除，不再作为目标布局。
 
 ### 5.1 本机启动（`start.sh`）
 
@@ -317,6 +353,7 @@ v1 建议规则类别（实现可裁剪）：
 1. ~~骨架：本机 `/api/health` + Vue 3 页面连通（开发代理）~~（v0.6.4）
 1b. ~~行情 SSE 桥 + 首页玉米主力卡片~~（v0.6.5）  
 1c. ~~C++ `server_api`（Drogon）+ `/ws/md` + 首页切 WebSocket；CTP 仅 md-feed 管道~~（v0.6.6）  
+1d. ~~Vue 首页 quant.land / quants.md 风格库页；WS 行情收为顶栏次要芯片~~（v0.6.9）  
 2. `gateway` Td 仿真登录 / 报撤单 → WS 回报到 Vue  
 3. REST 报撤单 + `risk` 盘前检查 + WS 回报 → 交易闭环  
 4. `catalog` + SQLite 配置  
@@ -327,6 +364,8 @@ v1 建议规则类别（实现可裁剪）：
 
 - [product-design.md](product-design.md)  
 - [ctp-hongyuan.md](ctp-hongyuan.md) — 宏源 CTP 对接字段与凭证约定  
+- [ctp-md-ws.md](ctp-md-ws.md) — 行情 WebSocket 合同、玉米主力、mock/CTP 降级  
+- [assets/marketdata-delivery.svg](assets/marketdata-delivery.svg) · [assets/marketdata-flow.svg](assets/marketdata-flow.svg) — CTP 行情数据交付架构 / tick 流转流程  
 - [../third_party/ctp/README.md](../third_party/ctp/README.md) — SDK 安装与 CMake  
 - [../gateway/README.md](../gateway/README.md)  
 - [../brand/README.md](../brand/README.md)  

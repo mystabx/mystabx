@@ -7,13 +7,8 @@ type Health = {
   impl?: string;
   version?: string;
   env?: string;
-  note?: string;
   error?: string;
-  md?: {
-    mode?: string;
-    note?: string;
-    corn_main?: string;
-  };
+  md?: { mode?: string; note?: string; corn_main?: string };
 };
 
 type Tick = {
@@ -40,15 +35,25 @@ type WsEnvelope = {
   };
 };
 
-const health = ref<Health | null>(null);
-const status = ref<"loading" | "ok" | "error">("loading");
-const detail = ref("");
+type NavItem = { label: string; count?: number; badge?: string; current?: boolean; icon: string };
+type Broker = { name: string; meta: string; letter: string; color: string; light?: boolean };
+type ResourceCard = {
+  name: string;
+  desc: string;
+  official?: boolean;
+  trades: "read" | "live" | "paper";
+  stars: string;
+};
+type Guide = { title: string; source: string };
+type Paper = { title: string; id: string };
 
+const health = ref<Health | null>(null);
 const cornInst = ref("c2705");
 const tick = ref<Tick | null>(null);
 const wsState = ref<"connecting" | "live" | "error">("connecting");
 const wsDetail = ref("连接中…");
-const mdMode = ref<string>("");
+const mdMode = ref("");
+const activeTab = ref("MCP servers");
 
 let ws: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -61,9 +66,323 @@ const sourceLabel = computed(() => {
   return s || "—";
 });
 
+const browseNav: NavItem[] = [
+  { label: "Home", current: true, icon: "home" },
+  { label: "MCP servers", count: 102, icon: "server" },
+  { label: "Skills", count: 59, icon: "spark" },
+  { label: "Agents", count: 55, icon: "bot" },
+  { label: "Commands", count: 8, icon: "slash" },
+  { label: "Hooks", count: 6, icon: "hook" },
+  { label: "Settings", count: 4, icon: "gear" },
+  { label: "Plugins", count: 7, icon: "plug" },
+  { label: "Libraries", count: 15, icon: "lib" },
+  { label: "Brokers", count: 24, icon: "broker" },
+  { label: "Collections", count: 8, icon: "stack" },
+];
+
+const resourceNav: NavItem[] = [
+  { label: "Learn", icon: "learn" },
+  { label: "Community", icon: "users" },
+  { label: "The Playbook", badge: "Ebook", icon: "book" },
+];
+
+const brokers: Broker[] = [
+  { name: "TradingView", meta: "14 resources · Charts · Pine Script", letter: "TV", color: "#1e222d", light: false },
+  { name: "Hyperliquid", meta: "11 resources · Perp DEX", letter: "H", color: "#97fce4" },
+  { name: "Polymarket", meta: "7 resources · Prediction market", letter: "P", color: "#2e5cff" },
+  { name: "Interactive Brokers", meta: "5 resources · Broker · Global", letter: "IB", color: "#d82128" },
+  { name: "MetaTrader 5", meta: "5 resources · Platform · FX/CFD", letter: "M5", color: "#1a3a6b" },
+  { name: "Alpaca", meta: "4 resources · Broker · US", letter: "A", color: "#f2c94c" },
+  { name: "OKX", meta: "3 resources · Crypto exchange", letter: "OKX", color: "#eef1ec", light: true },
+  { name: "Kalshi", meta: "3 resources · Prediction market", letter: "K", color: "#00a86b" },
+];
+
+const tabs = ["MCP servers", "Skills", "Agents", "Commands", "Hooks", "Settings", "Plugins"];
+
+const startCards: Record<string, ResourceCard[]> = {
+  "MCP servers": [
+    {
+      name: "Financial Datasets mcp-server",
+      desc: "Prices, income statements, balance sheets and filings for 30,000+ tickers, shaped for agents.",
+      official: true,
+      trades: "read",
+      stars: "2.3k",
+    },
+    {
+      name: "agentkit",
+      desc: "Give your agent its own wallet to hold, swap and pay on-chain.",
+      official: true,
+      trades: "live",
+      stars: "1.4k",
+    },
+    {
+      name: "alpaca-mcp-server",
+      desc: "Trade stocks, ETFs, options and crypto on Alpaca in plain English. Start on the paper account.",
+      official: true,
+      trades: "live",
+      stars: "1.1k",
+    },
+    {
+      name: "kraken-cli",
+      desc: "Kraken’s official CLI with a built-in MCP server for crypto, xStocks, FX and futures.",
+      official: true,
+      trades: "live",
+      stars: "827",
+    },
+    {
+      name: "OKX agent-trade-kit",
+      desc: "OKX’s official server: spot, swaps, futures, options and grid bots.",
+      official: true,
+      trades: "live",
+      stars: "525",
+    },
+    {
+      name: "mcp_massive",
+      desc: "Official Massive (ex-Polygon) server: stocks, options, FX, crypto, futures, news and Treasury yields.",
+      official: true,
+      trades: "read",
+      stars: "405",
+    },
+    {
+      name: "kite-mcp-server",
+      desc: "Talk to your Zerodha account: holdings, positions, orders, P&L and live quotes. Free, hosted, login per session.",
+      official: true,
+      trades: "live",
+      stars: "338",
+    },
+    {
+      name: "Bitget agent_hub",
+      desc: "Bitget’s official toolkit for Claude, Cursor and Codex.",
+      official: true,
+      trades: "live",
+      stars: "238",
+    },
+  ],
+  Skills: [
+    {
+      name: "honest-backtest",
+      desc: "Rules for any backtest in any library: next-bar fills, costs, point-in-time universe, a hold-out and a fixed results table.",
+      trades: "read",
+      stars: "—",
+    },
+    {
+      name: "paper-trading-runbook",
+      desc: "From backtest to paper account: wiring, idempotent orders, a daily-loss kill switch and exit criteria before live.",
+      trades: "paper",
+      stars: "—",
+    },
+    {
+      name: "position-sizing",
+      desc: "Fixed-fractional, ATR, Kelly, volatility targeting and contract maths, with hard limits and the loss at the stop.",
+      trades: "read",
+      stars: "—",
+    },
+    {
+      name: "strategy-from-paper",
+      desc: "Turns a quant paper or thread into exact rules, labelled assumptions and a replication plan with out-of-sample tests.",
+      trades: "read",
+      stars: "—",
+    },
+  ],
+  Agents: [
+    {
+      name: "TradingAgents",
+      desc: "The reference multi-agent desk: analysts, researchers, a trader and risk managers that debate.",
+      trades: "paper",
+      stars: "124k",
+    },
+    {
+      name: "virattt ai-hedge-fund",
+      desc: "Investor-persona agents (Buffett, Munger, Burry…) that vote on trades. Education only.",
+      trades: "paper",
+      stars: "65k",
+    },
+    {
+      name: "Vibe-Trading",
+      desc: "Personal trading agent with a skills system: research, backtests and Pine export.",
+      trades: "paper",
+      stars: "39k",
+    },
+    {
+      name: "awesome-claude-code-subagents",
+      desc: "Includes quant-analyst, risk-manager and fintech-engineer subagents ready for Claude Code.",
+      trades: "read",
+      stars: "—",
+    },
+  ],
+  Commands: [
+    {
+      name: "/backtest",
+      desc: "Backtest an idea with next-bar fills, costs, an untouched hold-out and a written verdict.",
+      trades: "read",
+      stars: "—",
+    },
+    {
+      name: "/position-size",
+      desc: "Fixed-fractional, ATR and half-Kelly sizes side by side, with the loss at the stop.",
+      trades: "read",
+      stars: "—",
+    },
+    {
+      name: "/risk-report",
+      desc: "Exposure, concentration, VaR, drawdown, correlation and stress tests. Read-only.",
+      trades: "read",
+      stars: "—",
+    },
+    {
+      name: "/walkforward",
+      desc: "Walk-forward test: parameters picked on past data only, then stitched into one out-of-sample curve.",
+      trades: "read",
+      stars: "—",
+    },
+  ],
+  Hooks: [
+    {
+      name: "paper-only-guard",
+      desc: "Blocks every order-placing MCP tool unless you start Claude Code with QUANTS_LIVE=1.",
+      trades: "read",
+      stars: "—",
+    },
+    {
+      name: "max-order-size",
+      desc: "Stops any single order above a notional cap you set (default 1,000).",
+      trades: "read",
+      stars: "—",
+    },
+    {
+      name: "api-key-leak-guard",
+      desc: "Blocks broker, exchange and wallet secrets from being written into code or shell commands.",
+      trades: "read",
+      stars: "—",
+    },
+    {
+      name: "lookahead-bias-check",
+      desc: "Flags lines that can leak the future into a backtest and asks Claude to justify or fix each one.",
+      trades: "read",
+      stars: "—",
+    },
+  ],
+  Settings: [
+    {
+      name: "trading-guardrails",
+      desc: "All six mystabx hooks wired up in one settings file, with a 1,000 order cap and NYSE hours by default.",
+      trades: "read",
+      stars: "—",
+    },
+    {
+      name: "broker-ask-first",
+      desc: "Claude must ask before every call to your broker and exchange MCP servers, reads included.",
+      trades: "read",
+      stars: "—",
+    },
+    {
+      name: "market-clock",
+      desc: "Status line showing whether NYSE, NSE and your other markets are open.",
+      trades: "read",
+      stars: "—",
+    },
+    {
+      name: "quant-sandbox",
+      desc: "Research defaults: Python and pytest freely; .env, SSH keys, curl and git push are off-limits.",
+      trades: "read",
+      stars: "—",
+    },
+  ],
+  Plugins: [
+    {
+      name: "financial-services",
+      desc: "Anthropic’s own finance plugins: core analysis plus equity research, banking, PE and wealth workflows.",
+      official: true,
+      trades: "read",
+      stars: "—",
+    },
+    {
+      name: "Alpaca agentic marketplace",
+      desc: "Alpaca’s plugin marketplace with its MCP servers and skills.",
+      official: true,
+      trades: "live",
+      stars: "—",
+    },
+    {
+      name: "eodhd-claude-skills",
+      desc: "EODHD plugin: OAuth MCP with 80 tools for 150k tickers on 70+ exchanges, plus 7 workflow skills.",
+      trades: "read",
+      stars: "—",
+    },
+    {
+      name: "claude-code-hooks",
+      desc: "Guardrail hooks marketplace: block dangerous commands and protect secrets before Claude acts.",
+      trades: "read",
+      stars: "—",
+    },
+  ],
+};
+
+const guides: Guide[] = [
+  { title: "Connect your Zerodha account to AI assistants with Kite MCP", source: "Zerodha" },
+  { title: "How to connect Claude AI and ChatGPT to your IBKR account", source: "IBKR Campus" },
+  { title: "AI agent-first brokerage: MCP and CLI", source: "Alpaca" },
+  { title: "The TradingView MCP now speaks Pine Script", source: "TradingView" },
+  { title: "Claude Code and Pine Script: skills, MCP, workflow", source: "TradersPost" },
+];
+
+const papers: Paper[] = [
+  { title: "TradingAgents: Multi-agents LLM financial trading framework", id: "arXiv 2412.20138" },
+  { title: "Agentic trading: when LLM agents meet financial markets", id: "arXiv 2605.19337" },
+  { title: "Large language model agent in financial trading: a survey", id: "arXiv 2408.06361" },
+  { title: "Execution realism and reproducibility in LLM-based trading systems", id: "arXiv 2606.08285" },
+];
+
+const asciiOne = ` █████╗ ██╗    ████████╗██████╗  █████╗ ██████╗ ███████╗██████╗     ██╗     ██╗██████╗ ██████╗  █████╗ ██████╗ ██╗   ██╗
+██╔══██╗██║    ╚══██╔══╝██╔══██╗██╔══██╗██╔══██╗██╔════╝██╔══██╗    ██║     ██║██╔══██╗██╔══██╗██╔══██╗██╔══██╗╚██╗ ██╔╝
+███████║██║       ██║   ██████╔╝███████║██║  ██║█████╗  ██████╔╝    ██║     ██║██████╔╝██████╔╝███████║██████╔╝ ╚████╔╝
+██╔══██║██║       ██║   ██╔══██╗██╔══██║██║  ██║██╔══╝  ██╔══██╗    ██║     ██║██╔══██╗██╔══██╗██╔══██║██╔══██╗  ╚██╔╝
+██║  ██║██║       ██║   ██║  ██║██║  ██║██████╔╝███████╗██║  ██║    ███████╗██║██████╔╝██║  ██║██║  ██║██║  ██║   ██║
+╚═╝  ╚═╝╚═╝       ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚══════╝╚═╝  ╚═╝    ╚══════╝╚═╝╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝`;
+
+const asciiTwo = ` █████╗ ██╗    ████████╗██████╗  █████╗ ██████╗ ███████╗██████╗
+██╔══██╗██║    ╚══██╔══╝██╔══██╗██╔══██╗██╔══██╗██╔════╝██╔══██╗
+███████║██║       ██║   ██████╔╝███████║██║  ██║█████╗  ██████╔╝
+██╔══██║██║       ██║   ██╔══██╗██╔══██║██║  ██║██╔══╝  ██╔══██╗
+██║  ██║██║       ██║   ██║  ██║██║  ██║██████╔╝███████╗██║  ██║
+╚═╝  ╚═╝╚═╝       ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚══════╝╚═╝  ╚═╝
+██╗     ██╗██████╗ ██████╗  █████╗ ██████╗ ██╗   ██╗
+██║     ██║██╔══██╗██╔══██╗██╔══██╗██╔══██╗╚██╗ ██╔╝
+██║     ██║██████╔╝██████╔╝███████║██████╔╝ ╚████╔╝
+██║     ██║██╔══██╗██╔══██╗██╔══██║██╔══██╗  ╚██╔╝
+███████╗██║██████╔╝██║  ██║██║  ██║██║  ██║   ██║
+╚══════╝╚═╝╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝`;
+
+const visibleCards = computed(() => startCards[activeTab.value] || startCards["MCP servers"]);
+
+const allLinkLabel = computed(() => {
+  const map: Record<string, string> = {
+    "MCP servers": "All 102 mcp servers →",
+    Skills: "All 59 skills →",
+    Agents: "All 55 agents →",
+    Commands: "All 8 commands →",
+    Hooks: "All 6 hooks →",
+    Settings: "All 4 settings →",
+    Plugins: "All 7 plugins →",
+  };
+  return map[activeTab.value] || "All →";
+});
+
 function fmt(n: number | null | undefined): string {
   if (n === null || n === undefined || Number.isNaN(n)) return "—";
   return Number.isInteger(n) ? String(n) : n.toFixed(2);
+}
+
+function tradesLabel(t: ResourceCard["trades"]): string {
+  if (t === "live") return "Can trade live";
+  if (t === "paper") return "Paper first";
+  return "Read-only";
+}
+
+function tradesClass(t: ResourceCard["trades"]): string {
+  if (t === "live") return "pill-live";
+  if (t === "paper") return "pill-read";
+  return "pill-read";
 }
 
 function clearReconnect() {
@@ -133,23 +452,12 @@ onMounted(async () => {
     const body = (await res.json()) as Health;
     health.value = body;
     if (res.ok && body.ok) {
-      status.value = "ok";
-      detail.value = `${body.service ?? "api"} · ${body.impl ?? "?"} · ${body.version ?? "?"}`;
-      if (body.md?.corn_main) {
-        cornInst.value = body.md.corn_main;
-      }
-      if (body.md?.mode) {
-        mdMode.value = body.md.mode;
-      }
-    } else {
-      status.value = "error";
-      detail.value = body.error ?? `HTTP ${res.status}`;
+      if (body.md?.corn_main) cornInst.value = body.md.corn_main;
+      if (body.md?.mode) mdMode.value = body.md.mode;
     }
-  } catch (err) {
-    status.value = "error";
-    detail.value = err instanceof Error ? err.message : String(err);
+  } catch {
+    /* health optional for layout clone */
   }
-
   connectWs(cornInst.value);
 });
 
@@ -164,80 +472,318 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <main class="shell">
-    <h1 class="brand">mystabx</h1>
-    <p class="lede">本地开发栈：Vue 3 UI ↔ server_api（health + CTP 行情 WebSocket）</p>
+  <div class="app-shell">
+    <aside class="side" aria-label="Browse">
+      <div class="side-top">
+        <a class="brand" href="#" aria-label="mystabx home">
+          <img class="brand-mark" src="/brand-mark.svg" alt="" width="26" height="26" />
+          <span>mystab<span class="brand-dot">x</span></span>
+        </a>
+      </div>
 
-    <section class="panel" aria-live="polite">
-      <div class="row">
-        <span class="label">API</span>
-        <span class="value" :class="status === 'ok' ? 'ok' : status === 'error' ? 'bad' : ''">
-          {{ status === "loading" ? "检查中…" : status === "ok" ? "健康" : "不可用" }}
-        </span>
-      </div>
-      <div class="row" v-if="health?.env">
-        <span class="label">环境</span>
-        <span>{{ health.env }}</span>
-      </div>
-      <div class="row" v-if="detail">
-        <span class="label">详情</span>
-        <span>{{ detail }}</span>
-      </div>
-    </section>
-
-    <section class="panel md-card" aria-live="polite">
-      <header class="md-head">
-        <h2 class="md-title">CTP 行情推送</h2>
-        <span
-          class="badge"
-          :class="{
-            live: wsState === 'live',
-            mock: sourceLabel === '模拟',
-            bad: wsState === 'error',
-          }"
+      <nav class="side-nav">
+        <a
+          v-for="item in browseNav.slice(0, 1)"
+          :key="item.label"
+          class="side-a"
+          href="#"
+          :aria-current="item.current ? 'page' : undefined"
         >
-          {{ wsState === "live" ? sourceLabel : wsState === "connecting" ? "连接中" : "中断" }}
-        </span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="m3 11 9-8 9 8M5 9.5V21h14V9.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          {{ item.label }}
+        </a>
+
+        <div class="side-h">Browse</div>
+        <a v-for="item in browseNav.slice(1)" :key="item.label" class="side-a" href="#">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect v-if="item.icon === 'server'" x="3" y="4" width="18" height="6" rx="1" />
+            <rect v-if="item.icon === 'server'" x="3" y="14" width="18" height="6" rx="1" />
+            <path v-if="item.icon === 'spark'" d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8" stroke-linecap="round" />
+            <circle v-if="item.icon === 'bot'" cx="12" cy="10" r="3" />
+            <path v-if="item.icon === 'bot'" d="M5 20c1.5-3 4-4.5 7-4.5S17.5 17 19 20" stroke-linecap="round" />
+            <path v-if="item.icon === 'slash'" d="M8 18 16 6" stroke-linecap="round" />
+            <path v-if="item.icon === 'hook'" d="M10 4v8a4 4 0 1 0 4 4" stroke-linecap="round" />
+            <circle v-if="item.icon === 'gear'" cx="12" cy="12" r="3" />
+            <path v-if="item.icon === 'gear'" d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke-linecap="round" />
+            <path v-if="item.icon === 'plug'" d="M9 7v5M15 7v5M7 12h10v2a5 5 0 0 1-10 0v-2Z" stroke-linecap="round" stroke-linejoin="round" />
+            <path v-if="item.icon === 'lib'" d="M4 5h5v14H4zM10 5h5v14h-5zM16 5h4v14h-4z" />
+            <path v-if="item.icon === 'broker'" d="M4 19h16M6 19V9l6-4 6 4v10" stroke-linecap="round" stroke-linejoin="round" />
+            <path v-if="item.icon === 'stack'" d="M4 8l8-4 8 4-8 4-8-4Zm0 5 8 4 8-4M4 17l8 4 8-4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          {{ item.label }}
+          <span v-if="item.count != null" class="side-n">{{ item.count }}</span>
+        </a>
+
+        <div class="side-h">Resources</div>
+        <a v-for="item in resourceNav" :key="item.label" class="side-a" href="#">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path v-if="item.icon === 'learn'" d="M4 6a8 5 0 0 1 8 0 8 5 0 0 1 8 0v12a8 5 0 0 0-8 0 8 5 0 0 0-8 0V6Z" stroke-linejoin="round" />
+            <path v-if="item.icon === 'users'" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.1a4 4 0 0 1 0 7.8M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke-linecap="round" />
+            <path v-if="item.icon === 'book'" d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3V4Z" stroke-linejoin="round" />
+          </svg>
+          {{ item.label }}
+          <span v-if="item.badge" class="side-new">{{ item.badge }}</span>
+        </a>
+
+        <a class="side-book" href="#">
+          <b>The Claude Quant Playbook</b>
+          <span>118 pages, a tested Python project, 150 prompts and 3 Claude Skills.</span>
+          <em>
+            Get the ebook
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </em>
+        </a>
+      </nav>
+
+      <div class="side-foot">
+        <a class="btn btn-ink btn-sm follow-btn" href="#">
+          <span class="av" aria-hidden="true" style="background: linear-gradient(135deg, #243447, #0e1311)"></span>
+          Follow @mystabx
+        </a>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="head">
+        <button class="search-btn" type="button" aria-label="Search">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+          </svg>
+          <span class="lbl"><span class="lbl-long">Search MCPs, skills, brokers…</span></span>
+          <kbd>⌘K</kbd>
+        </button>
+
+        <div class="head-end">
+          <div
+            class="quote-chip"
+            :title="wsDetail"
+            aria-live="polite"
+          >
+            <span class="q-inst">{{ cornInst }}</span>
+            <span class="q-last">{{ fmt(tick?.last) }}</span>
+            <span
+              class="q-badge"
+              :class="{
+                live: wsState === 'live' && sourceLabel !== '模拟',
+                mock: sourceLabel === '模拟',
+                bad: wsState === 'error',
+              }"
+            >
+              {{ wsState === "live" ? sourceLabel : wsState === "connecting" ? "连接中" : "中断" }}
+            </span>
+            <span class="q-detail" style="color: var(--faint); font-size: 11px">WS</span>
+          </div>
+
+          <a class="btn btn-sm book-btn" href="#">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3V4Z" stroke-linejoin="round" />
+            </svg>
+            Ebook
+          </a>
+          <button class="icon-btn" type="button" aria-label="Theme">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5Z" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <a class="btn btn-ink btn-sm follow-btn head-follow" href="#">
+            <span class="av" aria-hidden="true" style="background: linear-gradient(135deg, #243447, #0e1311)"></span>
+            @mystabx
+          </a>
+        </div>
       </header>
-      <p class="md-sub">
-        玉米主力 <code>{{ cornInst }}</code>
-        <span class="muted">（可改：deploy/config/md.toml）</span>
-      </p>
 
-      <div class="quotes">
-        <div class="q">
-          <span class="q-label">最新</span>
-          <span class="q-val">{{ fmt(tick?.last) }}</span>
-        </div>
-        <div class="q">
-          <span class="q-label">买一</span>
-          <span class="q-val bid">{{ fmt(tick?.bid1) }}</span>
-        </div>
-        <div class="q">
-          <span class="q-label">卖一</span>
-          <span class="q-val ask">{{ fmt(tick?.ask1) }}</span>
-        </div>
-        <div class="q">
-          <span class="q-label">成交量</span>
-          <span class="q-val">{{ fmt(tick?.vol) }}</span>
-        </div>
-      </div>
+      <div class="page">
+        <main class="content">
+          <section class="hero" aria-labelledby="hero-h">
+            <div class="wm">
+              <div class="wm-row">
+                <pre class="wm-art wm-one" aria-hidden="true">{{ asciiOne }}</pre>
+                <pre class="wm-art wm-two" aria-hidden="true">{{ asciiTwo }}</pre>
+                <img class="wm-bull" src="/wm-bull.svg" alt="" width="84" height="71" />
+              </div>
+            </div>
 
-      <div class="row">
-        <span class="label">时间</span>
-        <span class="mono">{{ tick?.ts || "—" }}</span>
-      </div>
-      <div class="row">
-        <span class="label">WS</span>
-        <span>{{ wsDetail }}</span>
-      </div>
-    </section>
+            <h1 id="hero-h">The best Claude Code components for traders, ready to install</h1>
+            <p class="hero-lede">
+              MCP servers, skills, agents, hooks, commands and settings for trading with Claude Code.
+              Connect your broker, your data and TradingView, then add the guardrails that keep it on
+              paper until you say otherwise. Each resource links to its source and is tagged by whether
+              it can trade with real money.
+            </p>
 
-    <p class="meta">
-      开发代理：<code>/api</code> · <code>/ws</code> →
-      <a href="http://127.0.0.1:8080/api/health">127.0.0.1:8080</a>
-      · WS
-      <code>/ws/md?inst={{ cornInst }}</code>
-    </p>
-  </main>
+            <div class="stats" aria-label="Library stats">
+              <a class="stat" href="#">
+                <span class="stat-n">263</span>
+                <span class="stat-l">Resources</span>
+              </a>
+              <a class="stat" href="#">
+                <span class="stat-n">24</span>
+                <span class="stat-l">Brokers &amp; platforms</span>
+              </a>
+              <a class="stat" href="#">
+                <span class="stat-n">34</span>
+                <span class="stat-l">Official</span>
+              </a>
+              <a class="stat" href="#">
+                <span class="stat-n">914,154</span>
+                <span class="stat-l">GitHub stars</span>
+              </a>
+            </div>
+          </section>
+
+          <section class="sec" aria-labelledby="h-brokers">
+            <div class="sec-h">
+              <div>
+                <h2 id="h-brokers">Brokers &amp; platforms</h2>
+                <p>Official servers and everything the community built for each one</p>
+              </div>
+              <a class="sec-more" href="#">
+                All brokers
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </a>
+            </div>
+
+            <div class="grid-4">
+              <a v-for="b in brokers" :key="b.name" class="broker-card" href="#">
+                <span
+                  class="logo-tile"
+                  :class="{ light: b.light || b.color === '#97fce4' || b.color === '#f2c94c' }"
+                  :style="{ '--brand': b.color, background: b.color, color: b.light || b.color === '#97fce4' || b.color === '#f2c94c' ? '#15201b' : '#fff' }"
+                >
+                  {{ b.letter }}
+                </span>
+                <div>
+                  <b>{{ b.name }}</b>
+                  <span>{{ b.meta }}</span>
+                </div>
+              </a>
+            </div>
+          </section>
+
+          <section class="sec" aria-labelledby="h-start">
+            <div class="sec-h">
+              <div>
+                <h2 id="h-start">Start here</h2>
+                <p>Our own components and official servers first, then the most-starred community picks</p>
+              </div>
+            </div>
+
+            <div class="tabs" role="tablist" aria-label="Start here categories">
+              <button
+                v-for="tab in tabs"
+                :key="tab"
+                class="tab"
+                type="button"
+                role="tab"
+                :aria-selected="activeTab === tab"
+                @click="activeTab = tab"
+              >
+                {{ tab }}
+              </button>
+            </div>
+
+            <div class="grid-4">
+              <article v-for="card in visibleCards" :key="card.name" class="card">
+                <div class="card-name">{{ card.name }}</div>
+                <p class="card-desc">{{ card.desc }}</p>
+                <div class="card-foot">
+                  <span v-if="card.official" class="pill pill-official">Official</span>
+                  <span class="pill" :class="tradesClass(card.trades)">{{ tradesLabel(card.trades) }}</span>
+                  <span class="card-stars">
+                    <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="m12 3.2 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.6 7.2 18.1l.9-5.4L4.2 8.9l5.4-.8L12 3.2Z" />
+                    </svg>
+                    {{ card.stars }}
+                  </span>
+                </div>
+              </article>
+            </div>
+
+            <p style="margin-top: 12px">
+              <a class="sec-more" href="#">{{ allLinkLabel }}</a>
+            </p>
+          </section>
+
+          <section class="promo-band" aria-labelledby="book-h">
+            <img src="/playbook-cover.webp" width="150" height="214" alt="The Claude Quant Playbook cover" />
+            <div>
+              <p class="eyebrow">From the maker of mystabx · ebook + code</p>
+              <h2 id="book-h">The Claude <em>Quant</em> Playbook</h2>
+              <p>
+                Build, test and run your own trading systems with Claude and Claude Code. 118 pages, a
+                tested Python project, 150 prompts, 3 Claude Skills and a trade journal. Beginner to
+                advanced, and every system ends in paper trading.
+              </p>
+              <div class="chips">
+                <span><b>118</b> pages</span>
+                <span><b>Tested</b> Python project</span>
+                <span><b>150</b> prompts</span>
+                <span><b>3</b> Claude Skills</span>
+                <span>Trade journal</span>
+              </div>
+              <div class="cta">
+                <a class="btn btn-primary" href="#">
+                  Download ebook
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </a>
+                <a class="sec-more" href="#">See what’s inside</a>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <aside class="rail" aria-label="More">
+          <div class="rail-in">
+            <a class="rail-card rail-book" href="#">
+              <img src="/playbook-cover.webp" width="64" height="91" alt="" />
+              <div>
+                <b>The Claude Quant Playbook</b>
+                <small>Ebook + code · instant download</small>
+                <small style="color: var(--accent); font-weight: 600; margin-top: 6px; display: inline-flex; align-items: center; gap: 4px">
+                  See inside
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </small>
+              </div>
+            </a>
+
+            <div class="rail-card">
+              <h3>Setup guides <a href="#">all →</a></h3>
+              <div class="rail-list">
+                <a v-for="g in guides" :key="g.title" href="#">
+                  {{ g.title }}
+                  <small>{{ g.source }}</small>
+                </a>
+              </div>
+            </div>
+
+            <div class="rail-card">
+              <h3>Papers <a href="#">all →</a></h3>
+              <div class="rail-list">
+                <a v-for="p in papers" :key="p.id" href="#">
+                  {{ p.title }}
+                  <small>{{ p.id }}</small>
+                </a>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <a class="fc-pill follow-btn" href="#">
+      <span class="av" aria-hidden="true" style="background: linear-gradient(135deg, #243447, #0e1311)"></span>
+      Follow for daily drops
+    </a>
+  </div>
 </template>

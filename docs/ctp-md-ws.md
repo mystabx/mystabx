@@ -2,15 +2,15 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.6 |
+| 版本 | v0.6.9 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 本机可跑：C++ `server_api`（Drogon）优先；否则 Python 桥。有 frameworks + `hongyuan.local.toml` + `mystabx-md-feed` 时 `source=ctp`（首页「实盘」）；否则 mock（「模拟」） |
+| 状态 | 本机可跑：C++ `server_api`（Drogon）优先；否则 Python 桥。有 frameworks + `hongyuan.local.toml` + `mystabx-md-feed` 时 `source=ctp`（顶栏芯片「实盘」）；否则 mock（「模拟」） |
 
 配套：宏源凭证见 [ctp-hongyuan.md](ctp-hongyuan.md)。旧 SSE 路径仍可由 Python 桥提供，首页已切到 WebSocket。
 
 ## 1. 目标
 
-浏览器通过 **WebSocket** 持续接收行情 tick，首页「CTP 行情推送」卡片默认订阅**国内玉米主力**合约。
+浏览器通过 **WebSocket** 持续接收行情 tick。v0.6.9 起首页主视觉为 quant.land 风格库页；玉米主力报价以顶栏**次要芯片**展示（合约 / 最新价 / 模拟·实盘），不打断主布局。
 
 ## 2. 端点
 
@@ -58,7 +58,7 @@ CTP MdApi OnRtnDepthMarketData
   → server_api MdBridge（无 CTP 头文件）
   → TickBus fan-out
   → WS /ws/md
-  → Vue WebSocket 首页卡片
+  → Vue 顶栏次要报价芯片（主页 quant.land 风格布局）
 ```
 
 `server_api` **禁止**链接 `thostmduserapi_se` / 包含 `ThostFtdc*.h`。凭证经环境变量传给 `mystabx-md-feed`（不放 argv）。

@@ -2,7 +2,7 @@
 
 Vue 3 + Vite + TypeScript 浏览器界面。
 
-最小可运行本地栈：首页展示 API 健康状态 + **「CTP 行情推送」**卡片（`WebSocket` → `/ws/md`，默认玉米主力）。
+首页为 **quant.land / quants.md 风格布局克隆**：顶栏、左侧 Browse、主栏（AI TRADER LIBRARY 像素标题、统计、Brokers 网格、Start here 标签+卡片、Playbook 横幅）、右侧 guides/papers、水印底纹。品牌文案为 **mystabx**。CTP 行情 WebSocket 保留为顶栏次要报价芯片（玉米主力，不打断主布局）。
 
 ```bash
 cd ui && npm install && npm run dev

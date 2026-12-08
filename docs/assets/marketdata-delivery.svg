@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860">
+  <title>mystabx CTP 行情数据交付架构（v0.6.8）</title>
+  <desc>宏源 CTP 前置 → mystabx-md-feed（CTP MdApi 回调 → JSONL stdout）→ 匿名管道 → server_api MdBridge → TickBus → MdWsController WebSocket /ws/md → Vite 代理 → 浏览器 Vue 3 首页卡片；mock 线程与 Python 桥为回退</desc>
+  <defs>
+    <style type="text/css"><![CDATA[
+      .title { font: 600 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #111827; }
+      .subtitle { font: 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #6b7280; }
+      .proc { font: 600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #111827; }
+      .box-title { font: 600 12.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #111827; }
+      .box-sub { font: 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #4b5563; }
+      .mono { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #374151; }
+      .thread { font: 600 10.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #6d28d9; }
+      .link { font: 600 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #92400e; }
+      .note-title { font: 600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #111827; }
+      .note { font: 11.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #374151; }
+      .footer { font: 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #6b7280; }
+    ]]></style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#9ca3af"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="860" fill="#f9fafb"/>
+  <text x="32" y="36" class="title">CTP 行情数据交付架构（v0.6.8）</text>
+  <text x="32" y="58" class="subtitle">按当前代码绘制：CTP 前置 → mystabx-md-feed（JSONL）→ 匿名管道 → server_api（MdBridge → TickBus → WS）→ 浏览器 Vue 3　·　实线 = 主路径，虚线 = mock / 回退</text>
+
+  <!-- ============ 宏源 CTP 前置 ============ -->
+  <rect x="24" y="130" width="156" height="170" rx="10" fill="#f3e8ff" stroke="#a855f7" stroke-width="1.5"/>
+  <text x="40" y="158" class="proc">宏源 CTP</text>
+  <text x="40" y="180" class="box-sub">行情前置（Md Front）</text>
+  <text x="40" y="200" class="mono">tcp://…:port</text>
+  <text x="40" y="226" class="box-sub">深度行情推送</text>
+  <text x="40" y="246" class="mono">DepthMarket</text>
+  <text x="40" y="262" class="mono">DataField</text>
+
+  <!-- ============ 进程 mystabx-md-feed ============ -->
+  <rect x="240" y="100" width="260" height="500" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="1.8"/>
+  <text x="256" y="126" class="proc">进程 mystabx-md-feed</text>
+  <text x="256" y="144" class="box-sub">gateway/src/md_feed_main.cpp</text>
+  <text x="256" y="160" class="box-sub">唯一链接 Thost 的可执行文件</text>
+
+  <rect x="256" y="176" width="228" height="76" rx="8" fill="#fff" stroke="#86efac"/>
+  <text x="268" y="198" class="box-title">CTP SDK MdApi</text>
+  <text x="268" y="218" class="box-sub">CThostFtdcMdApi · 连接 / 登录</text>
+  <text x="268" y="236" class="mono">SubscribeMarketData(inst…)</text>
+
+  <line x1="370" y1="252" x2="370" y2="278" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="256" y="280" width="228" height="128" rx="8" fill="#fff" stroke="#86efac"/>
+  <text x="268" y="302" class="box-title">MdFeedSpi 回调</text>
+  <rect x="356" y="288" width="118" height="18" rx="9" fill="#ede9fe" stroke="#8b5cf6"/>
+  <text x="363" y="301" class="thread">线程：CTP Md 回调</text>
+  <text x="268" y="326" class="mono">OnRtnDepthMarketData</text>
+  <text x="268" y="346" class="box-sub">裁剪合约代码 · 无效价 → null</text>
+  <text x="268" y="364" class="box-sub">序列化为 JSONL 一行</text>
+  <text x="268" y="382" class="box-sub">out_mu_ 加锁写 stdout + flush</text>
+
+  <line x1="370" y1="408" x2="370" y2="434" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="256" y="436" width="228" height="70" rx="8" fill="#fff" stroke="#86efac"/>
+  <text x="268" y="458" class="box-title">stdout（管道写端）</text>
+  <text x="268" y="478" class="mono">{"inst":"c2705","last":…,</text>
+  <text x="268" y="494" class="mono"> "bid1":…,"source":"ctp"}</text>
+
+  <text x="256" y="532" class="box-sub">凭证：环境变量 MYSTABX_CTP_USER /</text>
+  <text x="256" y="548" class="box-sub">MYSTABX_CTP_PASSWORD（父进程注入）</text>
+  <text x="256" y="574" class="box-sub">日志走 stderr，不混入 JSONL</text>
+
+  <!-- ============ 进程 server_api ============ -->
+  <rect x="580" y="100" width="380" height="500" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.8"/>
+  <text x="596" y="126" class="proc">进程 server_api（C++ · Drogon）</text>
+  <text x="596" y="144" class="box-sub">api/src/ · 127.0.0.1:8080 · 不链接 Thost / 不含 CTP 头文件</text>
+
+  <rect x="596" y="170" width="176" height="124" rx="8" fill="#fff" stroke="#fcd34d"/>
+  <text x="608" y="192" class="box-title">MdBridge</text>
+  <rect x="608" y="200" width="150" height="18" rx="9" fill="#ede9fe" stroke="#8b5cf6"/>
+  <text x="615" y="213" class="thread">线程：MdBridge worker</text>
+  <text x="608" y="240" class="mono">ctp_reader_loop()</text>
+  <text x="608" y="258" class="box-sub">read(pipe) · 按 \n 切行</text>
+  <text x="608" y="276" class="box-sub">jsoncpp 解析 · 补 source / ts</text>
+
+  <rect x="784" y="170" width="160" height="124" rx="8" fill="#fff" stroke="#9ca3af" stroke-dasharray="5 4"/>
+  <text x="796" y="192" class="box-title">MdBridge mock（回退）</text>
+  <text x="796" y="214" class="mono">mock_loop()</text>
+  <text x="796" y="232" class="box-sub">随机游走 · 约 600ms 一 tick</text>
+  <text x="796" y="250" class="box-sub">source=mock</text>
+  <text x="796" y="276" class="box-sub">缺 CTP 资产时启用</text>
+
+  <line x1="684" y1="294" x2="684" y2="318" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="864" y1="294" x2="864" y2="318" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-gray)"/>
+
+  <rect x="596" y="320" width="348" height="96" rx="8" fill="#fff" stroke="#fcd34d"/>
+  <text x="608" y="342" class="box-title">TickBus（进程内 fan-out，非队列）</text>
+  <text x="608" y="364" class="mono">publish(tick)</text>
+  <text x="706" y="364" class="box-sub">seq += 1 · latest_[inst] 最新快照</text>
+  <text x="608" y="382" class="box-sub">复制订阅者列表 → 锁外同步逐个回调</text>
+  <text x="608" y="400" class="box-sub">mutex 保护；无有界队列、无丢弃策略</text>
+
+  <line x1="770" y1="416" x2="770" y2="440" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="596" y="442" width="348" height="140" rx="8" fill="#fff" stroke="#fcd34d"/>
+  <text x="608" y="464" class="box-title">MdWsController（Drogon WebSocketController）</text>
+  <text x="608" y="486" class="mono">WS /ws/md?inst=c2705[,…]　　/ws 别名</text>
+  <text x="608" y="506" class="box-sub">新连接：hello → latest 快照 → bus.subscribe</text>
+  <text x="608" y="524" class="box-sub">按连接 instruments 过滤</text>
+  <text x="608" y="542" class="box-sub">Envelope(type / env / seq / data) → JSON 文本帧</text>
+  <text x="608" y="560" class="box-sub">conn-&gt;send · 客户端 ping → pong</text>
+  <text x="608" y="578" class="box-sub">连接关闭 → bus.unsubscribe(sub_id)</text>
+
+  <!-- ============ 浏览器 ============ -->
+  <rect x="1030" y="100" width="226" height="500" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.8"/>
+  <text x="1046" y="126" class="proc">浏览器 · Vue 3</text>
+  <text x="1046" y="144" class="box-sub">ui/src/App.vue</text>
+
+  <rect x="1046" y="170" width="194" height="76" rx="8" fill="#fff" stroke="#93c5fd" stroke-dasharray="5 4"/>
+  <text x="1058" y="192" class="box-title">Vite dev server :5173</text>
+  <text x="1058" y="212" class="box-sub">代理 /ws、/api → :8080</text>
+  <text x="1058" y="230" class="box-sub">（开发期；生产由后端托管）</text>
+
+  <line x1="1143" y1="246" x2="1143" y2="272" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="1046" y="274" width="194" height="110" rx="8" fill="#fff" stroke="#93c5fd"/>
+  <text x="1058" y="296" class="box-title">WebSocket 客户端</text>
+  <text x="1058" y="318" class="mono">new WebSocket(</text>
+  <text x="1058" y="334" class="mono">  "/ws/md?inst=…")</text>
+  <text x="1058" y="354" class="box-sub">onmessage → JSON.parse</text>
+  <text x="1058" y="372" class="box-sub">onclose → 1.5s 后重连</text>
+
+  <line x1="1143" y1="384" x2="1143" y2="410" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="1046" y="412" width="194" height="70" rx="8" fill="#fff" stroke="#93c5fd"/>
+  <text x="1058" y="434" class="box-title">响应式状态</text>
+  <text x="1058" y="454" class="mono">tick = ref&lt;Tick&gt;</text>
+  <text x="1058" y="472" class="mono">wsState · mdMode</text>
+
+  <line x1="1143" y1="482" x2="1143" y2="508" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="1046" y="510" width="194" height="72" rx="8" fill="#fff" stroke="#93c5fd"/>
+  <text x="1058" y="532" class="box-title">顶栏次要报价芯片</text>
+  <text x="1058" y="552" class="box-sub">最新 / 买一 / 卖一 / 成交量</text>
+  <text x="1058" y="570" class="box-sub">实盘 / 模拟 徽标</text>
+
+  <!-- ============ inter-process arrows ============ -->
+  <!-- CTP → md-feed -->
+  <line x1="180" y1="214" x2="238" y2="214" stroke="#f59e0b" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <text x="184" y="206" class="link">CTP Md</text>
+
+  <!-- stdout → pipe → MdBridge -->
+  <polyline points="484,471 520,471 520,232 578,232" fill="none" stroke="#f59e0b" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <rect x="503" y="330" width="58" height="42" rx="8" fill="#fff7ed" stroke="#f59e0b"/>
+  <text x="511" y="347" class="link">匿名管道</text>
+  <text x="516" y="363" class="link">JSONL</text>
+
+  <!-- spawn -->
+  <path d="M 580 116 C 560 84, 530 84, 500 108" fill="none" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-gray)"/>
+  <rect x="596" y="80" width="214" height="18" rx="9" fill="#f3f4f6" stroke="#d1d5db"/>
+  <text x="604" y="93" class="footer">server_api fork + execl 拉起 md-feed 子进程</text>
+
+  <!-- WS → Vite -->
+  <polyline points="944,512 995,512 995,208 1028,208" fill="none" stroke="#f59e0b" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <rect x="966" y="340" width="62" height="42" rx="8" fill="#fff7ed" stroke="#f59e0b"/>
+  <text x="972" y="357" class="link">WebSocket</text>
+  <text x="973" y="373" class="link">JSON 信封</text>
+
+  <!-- ============ bottom notes ============ -->
+  <rect x="24" y="624" width="1232" height="212" rx="10" fill="#fff" stroke="#e5e7eb"/>
+  <text x="40" y="650" class="note-title">要点（与代码一致）</text>
+  <text x="40" y="674" class="note">1. 进程边界：CTP SDK 只在 mystabx-md-feed；server_api 通过匿名管道读取其 stdout JSONL，二者之间没有共享内存或进程内调用。</text>
+  <text x="40" y="696" class="note">2. 线程：md-feed 内 CTP 回调线程直接序列化并写 stdout；server_api 内 MdBridge worker 线程读管道并 publish；TickBus 在该 worker 线程上同步调用 WS 订阅回调 conn-&gt;send（Drogon 发送异步排队）。</text>
+  <text x="40" y="718" class="note">3. 队列：C++ 主路径没有环形缓冲 / 有界队列；TickBus 只保留每合约最新一条（latest_）与订阅者回调表。Python 回退桥 api/md/bus.py 为每个订阅者维护 queue.Queue(maxsize=256)，满则丢最旧。</text>
+  <text x="40" y="740" class="note">4. 回退：未构建 server_api / 无 Drogon 时 start.sh 使用 api/dev_server.py（stdlib Python），同样提供 /ws/md；缺 CTP frameworks、hongyuan.local.toml 或 md-feed 时行情源为 mock。</text>
+  <text x="40" y="762" class="note">5. 设计原则 §1.4「推送经有界队列交给 WS 发送」尚未在 C++ 路径落地；本图描述已实现路径，差距见架构文档 §4.1。</text>
+  <line x1="40" y1="780" x2="1240" y2="780" stroke="#e5e7eb"/>
+  <text x="40" y="806" class="footer">信封：{"type":"tick","env":"sim","seq":N,"data":{"inst","last","bid1","ask1","vol","ts","source"}}　　消息类型：hello / tick / ping / pong</text>
+</svg>
