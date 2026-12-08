@@ -1,22 +1,22 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { fetchHealth } from "../../api/health";
-import DepthPanel from "../../components/markets/DepthPanel.vue";
-import MdConnectionBar from "../../components/markets/MdConnectionBar.vue";
-import QuoteBoard from "../../components/markets/QuoteBoard.vue";
-import TickTape from "../../components/markets/TickTape.vue";
-import WatchlistPanel from "../../components/markets/WatchlistPanel.vue";
+import { fetchHealth } from "../../../api/health";
+import DepthPanel from "../../../components/markets/DepthPanel.vue";
+import MdConnectionBar from "../../../components/markets/MdConnectionBar.vue";
+import QuoteBoard from "../../../components/markets/QuoteBoard.vue";
+import TickTape from "../../../components/markets/TickTape.vue";
+import WatchlistPanel from "../../../components/markets/WatchlistPanel.vue";
 import {
   isMainInstrument,
   mainInstrumentStubs,
   normalizeInstCode,
-} from "../../data/instruments.stub";
+} from "../../../data/instruments.stub";
 import {
   FALLBACK_CORN_MAIN,
   useWatchlist,
-} from "../../composables/useWatchlist";
-import { useMdSocket } from "../../composables/useMdSocket";
+} from "../../../composables/useWatchlist";
+import { useMdSocket } from "../../../composables/useMdSocket";
 
 const HISTORY_CAP = 48;
 

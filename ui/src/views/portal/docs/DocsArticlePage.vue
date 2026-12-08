@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
-import { fetchDocsArticle } from "../api/docs";
-import { iaLabels } from "../components/nav/navConfig";
-import { renderMarkdown } from "../lib/renderMarkdown";
+import { fetchDocsArticle } from "../../../api/docs";
+import { iaLabels } from "../../../components/nav/navConfig";
+import { renderMarkdown } from "../../../lib/renderMarkdown";
 
 const route = useRoute();
 const slug = computed(() => String(route.params.slug || ""));

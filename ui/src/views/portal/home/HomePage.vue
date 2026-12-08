@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
-import PaidContentCard from "../components/home/PaidContentCard.vue";
+import PaidContentCard from "../../../components/home/PaidContentCard.vue";
 import {
   envLabel,
   envPillClass,
@@ -10,9 +10,9 @@ import {
   startCards,
   startTabs,
   type StartTabId,
-} from "../data/home-discover";
-import { useMembership } from "../composables/useMembership";
-import { useTheme } from "../composables/useTheme";
+} from "../../../data/home-discover";
+import { useMembership } from "../../../composables/useMembership";
+import { useTheme } from "../../../composables/useTheme";
 
 const { theme } = useTheme();
 const { openUpgrade } = useMembership();

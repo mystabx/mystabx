@@ -18,7 +18,9 @@ src/
     membership/           # MembershipModal
     auth/                 # AuthModal
     home/                 #（预留）
-  pages/                  # HomePage + Docs* + BackendHome/Markets/Stub
+  views/
+    portal/               # 门户：home + docs（目录/文章）
+    backend/              # 后台：home/watchlist/markets/data + StubPage
   assets/brand/           # 预留；运行时字标仍用 public/
 ```
 

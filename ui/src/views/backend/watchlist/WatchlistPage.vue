@@ -4,30 +4,30 @@
  */
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { fetchHealth } from "../../api/health";
-import type { Tick } from "../../api/types";
-import IntradayAreaChart from "../../components/markets/IntradayAreaChart.vue";
-import MdConnectionBar from "../../components/markets/MdConnectionBar.vue";
-import PriceChart from "../../components/markets/PriceChart.vue";
-import { TIMEFRAMES, type TimeframeId } from "../../components/markets/chartBars";
+import { fetchHealth } from "../../../api/health";
+import type { Tick } from "../../../api/types";
+import IntradayAreaChart from "../../../components/markets/IntradayAreaChart.vue";
+import MdConnectionBar from "../../../components/markets/MdConnectionBar.vue";
+import PriceChart from "../../../components/markets/PriceChart.vue";
+import { TIMEFRAMES, type TimeframeId } from "../../../components/markets/chartBars";
 import {
   formatPct,
   formatPrice,
   formatSigned,
   formatVol,
   sessionChange,
-} from "../../components/markets/format";
+} from "../../../components/markets/format";
 import {
   FALLBACK_CORN_MAIN,
   useWatchlist,
-} from "../../composables/useWatchlist";
-import { useMdSocket } from "../../composables/useMdSocket";
-import { useRecentBrowse } from "../../composables/useRecentBrowse";
+} from "../../../composables/useWatchlist";
+import { useMdSocket } from "../../../composables/useMdSocket";
+import { useRecentBrowse } from "../../../composables/useRecentBrowse";
 import {
   instrumentName,
   isMainInstrument,
   normalizeInstCode,
-} from "../../data/instruments.stub";
+} from "../../../data/instruments.stub";
 
 const HISTORY_CAP = 64;
 const ROUTE_NAME = "backend-watchlist";

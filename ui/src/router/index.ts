@@ -7,14 +7,14 @@ import {
   iaLabels,
 } from "../components/nav/navConfig";
 import { useAuth } from "../composables/useAuth";
-import BackendHomePage from "../pages/BackendHomePage.vue";
-import DataPage from "../pages/backend/DataPage.vue";
-import MarketsPage from "../pages/backend/MarketsPage.vue";
-import WatchlistPage from "../pages/backend/WatchlistPage.vue";
-import BackendStubPage from "../pages/BackendStubPage.vue";
-import DocsArticlePage from "../pages/DocsArticlePage.vue";
-import DocsCatalogPage from "../pages/DocsCatalogPage.vue";
-import HomePage from "../pages/HomePage.vue";
+import BackendHomePage from "../views/backend/home/BackendHomePage.vue";
+import DataPage from "../views/backend/data/DataPage.vue";
+import MarketsPage from "../views/backend/markets/MarketsPage.vue";
+import WatchlistPage from "../views/backend/watchlist/WatchlistPage.vue";
+import BackendStubPage from "../views/backend/BackendStubPage.vue";
+import DocsArticlePage from "../views/portal/docs/DocsArticlePage.vue";
+import DocsCatalogPage from "../views/portal/docs/DocsCatalogPage.vue";
+import HomePage from "../views/portal/home/HomePage.vue";
 
 const portalDocRoutes = docsSlugs.map((slug) => ({
   path: `/${slug}`,

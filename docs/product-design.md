@@ -1016,7 +1016,7 @@ v1 静态数据放在 `ui/src/data/home-discover.ts`（或暂留 `App.vue`）；
 
 | 组件 / 模块 | 职责 | 备注 |
 | --- | --- | --- |
-| `ui/src/pages/backend/MarketsPage.vue` | 页面容器：三区布局、初始化（health + localStorage）、路由 query 同步 | 路由 `backend-markets` 由 `BackendStubPage` 换为此组件 |
+| `ui/src/views/backend/markets/MarketsPage.vue` | 页面容器：三区布局、初始化（health + localStorage）、路由 query 同步 | 路由 `backend-markets` 由 `BackendStubPage` 换为此组件 |
 | `components/markets/MdConnectionBar.vue` | 顶条：连接 / 来源 / 环境 / 订阅数 / 最近 tick 时间 / 重连 | 徽章可复用 `EnvStatusChip` 样式 |
 | `components/markets/WatchlistPanel.vue` | 搜索、分组、自选行、增删 / 排序、空态 | |
 | `components/markets/QuoteBoard.vue` | 主报价卡 + 图表占位 + 「去交易台」 | 可被交易台复用 |

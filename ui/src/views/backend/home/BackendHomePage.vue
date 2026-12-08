@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
-import { useAuth } from "../composables/useAuth";
-import { loadStoredTier, tierById } from "../api/membership";
+import { useAuth } from "../../../composables/useAuth";
+import { loadStoredTier, tierById } from "../../../api/membership";
 
 const { user, isSignedIn } = useAuth();
 const tierName = computed(() => tierById(loadStoredTier()).name);

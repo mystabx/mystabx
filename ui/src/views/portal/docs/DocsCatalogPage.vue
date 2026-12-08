@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
-import { fetchDocsList, type DocsFileMeta } from "../api/docs";
-import { iaLabels } from "../components/nav/navConfig";
-import { DOCS_ARTICLES } from "../data/docs-catalog.generated";
+import { fetchDocsList, type DocsFileMeta } from "../../../api/docs";
+import { iaLabels } from "../../../components/nav/navConfig";
+import { DOCS_ARTICLES } from "../../../data/docs-catalog.generated";
 import {
   docsCategoryGroup,
   docsCategorySummary,
   excerptFromMarkdown,
   formatFavorites,
   stubFavorites,
-} from "../data/docs-catalog-meta";
+} from "../../../data/docs-catalog-meta";
 
 type CatalogCard = DocsFileMeta & { desc: string; favorites: number };
 
