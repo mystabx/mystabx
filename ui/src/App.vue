@@ -47,6 +47,8 @@ type ResourceCard = {
 type Guide = { title: string; source: string };
 type Paper = { title: string; id: string };
 
+const THEME_KEY = "mystabx-theme";
+
 const health = ref<Health | null>(null);
 const cornInst = ref("c2705");
 const tick = ref<Tick | null>(null);
@@ -54,17 +56,61 @@ const wsState = ref<"connecting" | "live" | "error">("connecting");
 const wsDetail = ref("连接中…");
 const mdMode = ref("");
 const activeTab = ref("MCP servers");
+const theme = ref<"light" | "dark">("light");
 
 let ws: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let intentionalClose = false;
 
-const sourceLabel = computed(() => {
-  const s = tick.value?.source || mdMode.value;
-  if (s === "mock") return "模拟";
-  if (s === "ctp") return "实盘";
-  return s || "—";
+const envLabel = computed(() => {
+  const e = (health.value?.env || "").toLowerCase();
+  if (e === "sim" || e === "simulation" || e === "paper") return "sim";
+  if (e === "live" || e === "prod" || e === "production" || e === "real") return "live";
+  return e || "—";
 });
+
+const envBadgeClass = computed(() => {
+  if (envLabel.value === "live") return "live";
+  if (envLabel.value === "sim") return "mock";
+  if (wsState.value === "error") return "bad";
+  return "";
+});
+
+const mdSourceLabel = computed(() => {
+  const s = tick.value?.source || mdMode.value;
+  if (s === "mock") return "mock";
+  if (s === "ctp") return "ctp";
+  return s || "";
+});
+
+function applyTheme(next: "light" | "dark") {
+  theme.value = next;
+  document.documentElement.setAttribute("data-theme", next);
+  try {
+    localStorage.setItem(THEME_KEY, next);
+  } catch {
+    /* ignore */
+  }
+}
+
+function toggleTheme() {
+  applyTheme(theme.value === "dark" ? "light" : "dark");
+}
+
+function initTheme() {
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(THEME_KEY);
+  } catch {
+    stored = null;
+  }
+  if (stored === "light" || stored === "dark") {
+    applyTheme(stored);
+    return;
+  }
+  const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)")?.matches;
+  applyTheme(prefersDark ? "dark" : "light");
+}
 
 const browseNav: NavItem[] = [
   { label: "Home", current: true, icon: "home" },
@@ -333,19 +379,19 @@ const papers: Paper[] = [
   { title: "Execution realism and reproducibility in LLM-based trading systems", id: "arXiv 2606.08285" },
 ];
 
-const asciiOne = ` █████╗ ██╗    ████████╗██████╗  █████╗ ██████╗ ███████╗██████╗     ██╗     ██╗██████╗ ██████╗  █████╗ ██████╗ ██╗   ██╗
-██╔══██╗██║    ╚══██╔══╝██╔══██╗██╔══██╗██╔══██╗██╔════╝██╔══██╗    ██║     ██║██╔══██╗██╔══██╗██╔══██╗██╔══██╗╚██╗ ██╔╝
-███████║██║       ██║   ██████╔╝███████║██║  ██║█████╗  ██████╔╝    ██║     ██║██████╔╝██████╔╝███████║██████╔╝ ╚████╔╝
-██╔══██║██║       ██║   ██╔══██╗██╔══██║██║  ██║██╔══╝  ██╔══██╗    ██║     ██║██╔══██╗██╔══██╗██╔══██║██╔══██╗  ╚██╔╝
-██║  ██║██║       ██║   ██║  ██║██║  ██║██████╔╝███████╗██║  ██║    ███████╗██║██████╔╝██║  ██║██║  ██║██║  ██║   ██║
-╚═╝  ╚═╝╚═╝       ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚══════╝╚═╝  ╚═╝    ╚══════╝╚═╝╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝`;
+const asciiOne = `███╗   ███╗██╗   ██╗███████╗████████╗ █████╗ ██████╗ ██╗  ██╗    ██╗     ██╗██████╗ ██████╗  █████╗ ██████╗ ██╗   ██╗
+████╗ ████║╚██╗ ██╔╝██╔════╝╚══██╔══╝██╔══██╗██╔══██╗╚██╗██╔╝    ██║     ██║██╔══██╗██╔══██╗██╔══██╗██╔══██╗╚██╗ ██╔╝
+██╔████╔██║ ╚████╔╝ ███████╗   ██║   ███████║██████╔╝ ╚███╔╝     ██║     ██║██████╔╝██████╔╝███████║██████╔╝ ╚████╔╝
+██║╚██╔╝██║  ╚██╔╝  ╚════██║   ██║   ██╔══██║██╔══██╗ ██╔██╗     ██║     ██║██╔══██╗██╔══██╗██╔══██║██╔══██╗  ╚██╔╝
+██║ ╚═╝ ██║   ██║   ███████║   ██║   ██║  ██║██████╔╝██╔╝ ██╗    ███████╗██║██████╔╝██║  ██║██║  ██║██║  ██║   ██║
+╚═╝     ╚═╝   ╚═╝   ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚═════╝ ╚═╝  ╚═╝    ╚══════╝╚═╝╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝`;
 
-const asciiTwo = ` █████╗ ██╗    ████████╗██████╗  █████╗ ██████╗ ███████╗██████╗
-██╔══██╗██║    ╚══██╔══╝██╔══██╗██╔══██╗██╔══██╗██╔════╝██╔══██╗
-███████║██║       ██║   ██████╔╝███████║██║  ██║█████╗  ██████╔╝
-██╔══██║██║       ██║   ██╔══██╗██╔══██║██║  ██║██╔══╝  ██╔══██╗
-██║  ██║██║       ██║   ██║  ██║██║  ██║██████╔╝███████╗██║  ██║
-╚═╝  ╚═╝╚═╝       ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚══════╝╚═╝  ╚═╝
+const asciiTwo = `███╗   ███╗██╗   ██╗███████╗████████╗ █████╗ ██████╗ ██╗  ██╗
+████╗ ████║╚██╗ ██╔╝██╔════╝╚══██╔══╝██╔══██╗██╔══██╗╚██╗██╔╝
+██╔████╔██║ ╚████╔╝ ███████╗   ██║   ███████║██████╔╝ ╚███╔╝
+██║╚██╔╝██║  ╚██╔╝  ╚════██║   ██║   ██╔══██║██╔══██╗ ██╔██╗
+██║ ╚═╝ ██║   ██║   ███████║   ██║   ██║  ██║██████╔╝██╔╝ ██╗
+╚═╝     ╚═╝   ╚═╝   ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚═════╝ ╚═╝  ╚═╝
 ██╗     ██╗██████╗ ██████╗  █████╗ ██████╗ ██╗   ██╗
 ██║     ██║██╔══██╗██╔══██╗██╔══██╗██╔══██╗╚██╗ ██╔╝
 ██║     ██║██████╔╝██████╔╝███████║██████╔╝ ╚████╔╝
@@ -447,6 +493,7 @@ function connectWs(inst: string) {
 }
 
 onMounted(async () => {
+  initTheme();
   try {
     const res = await fetch("/api/health");
     const body = (await res.json()) as Health;
@@ -476,8 +523,12 @@ onUnmounted(() => {
     <aside class="side" aria-label="Browse">
       <div class="side-top">
         <a class="brand" href="#" aria-label="mystabx home">
-          <img class="brand-mark" src="/brand-mark.svg" alt="" width="26" height="26" />
-          <span>mystab<span class="brand-dot">x</span></span>
+          <img
+            class="brand-wordmark"
+            :src="theme === 'dark' ? '/brand-wordmark-light.png' : '/brand-wordmark-dark.png'"
+            alt="mystabx"
+            height="28"
+          />
         </a>
       </div>
 
@@ -560,38 +611,40 @@ onUnmounted(() => {
 
         <div class="head-end">
           <div
-            class="quote-chip"
-            :title="wsDetail"
+            class="quote-chip env-chip"
+            :title="wsDetail + (mdSourceLabel ? ` · md ${mdSourceLabel}` : '')"
             aria-live="polite"
+            aria-label="当前运行环境"
           >
-            <span class="q-inst">{{ cornInst }}</span>
-            <span class="q-last">{{ fmt(tick?.last) }}</span>
-            <span
-              class="q-badge"
-              :class="{
-                live: wsState === 'live' && sourceLabel !== '模拟',
-                mock: sourceLabel === '模拟',
-                bad: wsState === 'error',
-              }"
-            >
-              {{ wsState === "live" ? sourceLabel : wsState === "connecting" ? "连接中" : "中断" }}
+            <span class="q-label">环境</span>
+            <span class="q-last">{{ envLabel }}</span>
+            <span class="q-badge" :class="envBadgeClass">
+              {{ wsState === "connecting" ? "连接中" : wsState === "error" ? "中断" : envLabel === "live" ? "live" : "sim" }}
             </span>
-            <span class="q-detail" style="color: var(--faint); font-size: 11px">WS</span>
+            <span v-if="mdSourceLabel" class="q-detail">md·{{ mdSourceLabel }}</span>
           </div>
 
-          <a class="btn btn-sm book-btn" href="#">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3V4Z" stroke-linejoin="round" />
+          <button
+            class="icon-btn theme-btn"
+            type="button"
+            :aria-label="theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'"
+            @click="toggleTheme"
+          >
+            <svg v-if="theme === 'dark'" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke-linecap="round" />
             </svg>
-            Ebook
-          </a>
-          <button class="icon-btn" type="button" aria-label="Theme">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <svg v-else class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5Z" stroke-linejoin="round" />
             </svg>
           </button>
-          <a class="btn btn-ink btn-sm follow-btn head-follow" href="#">
-            <span class="av" aria-hidden="true" style="background: linear-gradient(135deg, #243447, #0e1311)"></span>
+          <a
+            class="btn btn-sm gh-pill head-follow"
+            href="https://github.com/mystabx/mystabx"
+            target="_blank"
+            rel="noopener"
+          >
+            <img class="av" src="/brand-icon.png" alt="" width="24" height="24" />
             @mystabx
           </a>
         </div>
@@ -604,7 +657,7 @@ onUnmounted(() => {
               <div class="wm-row">
                 <pre class="wm-art wm-one" aria-hidden="true">{{ asciiOne }}</pre>
                 <pre class="wm-art wm-two" aria-hidden="true">{{ asciiTwo }}</pre>
-                <img class="wm-bull" src="/wm-bull.svg" alt="" width="84" height="71" />
+                <img class="wm-bull brand-hero-icon" src="/brand-icon-fullbleed.png" alt="mystabx" width="84" height="84" />
               </div>
             </div>
 
