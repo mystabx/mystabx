@@ -730,12 +730,18 @@ onUnmounted(() => {
             <div class="hero-tile">
               <div class="hero-copy">
                 <p class="hero-kicker">期货量化 · 开源参考实现</p>
-                <h1 id="hero-h">面向所有人的期货量化系统搭建知识平台</h1>
-                <p class="hero-lede">
-                  mystabx 帮你浏览、学习并动手搭建中国期货（CTP）量化交易系统。参考栈覆盖 CTP 行情网关
-                  <code>mystabx-md-feed</code>、C++ <code>server_api</code>（REST / WebSocket）与 Vue
-                  研究界面：本地可切模拟 / 仿真行情，按架构扩展策略、风控与回测。
-                </p>
+                <h1 id="hero-h">面向开发者与学习者的期货量化系统搭建知识库</h1>
+                <div class="hero-lede">
+                  <p>
+                    mystabx 帮助你了解并动手搭建中国期货（CTP）量化交易系统的技术架构。
+                    参考实现包含 CTP 行情网关 <code>mystabx-md-feed</code>、C++
+                    <code>server_api</code>（REST / WebSocket）与 Vue
+                    研究界面；本地可切换模拟 / 仿真行情，按架构自行扩展策略、风控与回测。
+                  </p>
+                  <p class="hero-disclaimer">
+                    本站内容仅用于技术学习与研究，不构成任何投资建议，不提供代客理财、交易信号或收益承诺。期货交易具有风险，入市需谨慎。
+                  </p>
+                </div>
                 <div class="stats" aria-label="参考技术栈">
                   <div class="stat">
                     <span class="stat-n">CTP</span>
