@@ -21,7 +21,7 @@ const props = withDefaults(
     sessionHigh: number | null;
     sessionLow: number | null;
     cornMain: string;
-    /** When true, show 主力 badge even if inst ≠ cornMain (multi-product mains). */
+    /** When true, show 主连 badge even if inst ≠ cornMain (multi-product mains). */
     markAsMain?: boolean;
     stale: boolean;
     loading: boolean;
@@ -33,6 +33,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   "add-to-watchlist": [];
+  "remove-from-watchlist": [];
 }>();
 
 const timeframe = ref<TimeframeId>("1m");
@@ -114,16 +115,26 @@ watch(
         <div class="qb-row1">
           <h2 class="qb-title">
             <span class="qb-name">{{ name }}</span>
-            <span v-if="isMain" class="qb-main">主力</span>
+            <span v-if="isMain" class="qb-main">主连</span>
             <button
-              v-if="!inWatchlist && inst"
+              v-if="inst && !inWatchlist"
               type="button"
-              class="qb-add"
+              class="qb-wl-btn qb-wl-add"
               aria-label="加入自选"
               title="加入自选"
               @click="emit('add-to-watchlist')"
             >
-              +
+              <span class="qb-wl-glyph" aria-hidden="true">+</span>
+            </button>
+            <button
+              v-else-if="inst && inWatchlist"
+              type="button"
+              class="qb-wl-btn qb-wl-remove"
+              aria-label="移出自选"
+              title="移出自选"
+              @click="emit('remove-from-watchlist')"
+            >
+              <span class="qb-wl-glyph" aria-hidden="true">−</span>
             </button>
             <span
               class="qb-last"
@@ -266,30 +277,65 @@ watch(
   animation: price-flash 0.45s ease;
 }
 
-.qb-add {
+.qb-wl-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   align-self: center;
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
   padding: 0;
-  margin: 0;
+  margin: 0 0 0 2px;
   border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--rule));
-  background: transparent;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 65%, var(--rule));
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
   color: var(--accent);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
   cursor: pointer;
   font-family: var(--font-ui);
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
+    transform 0.12s ease,
+    box-shadow 0.14s ease;
 }
 
-.qb-add:hover {
+.qb-wl-glyph {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  transform: translateY(-0.5px);
+}
+
+.qb-wl-btn:hover {
   background: var(--accent-soft);
   border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.qb-wl-btn:active {
+  transform: scale(0.94);
+  background: color-mix(in srgb, var(--accent) 22%, var(--accent-soft));
+}
+
+.qb-wl-remove {
+  border-color: color-mix(in srgb, var(--muted) 55%, var(--rule));
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  color: var(--muted);
+}
+
+.qb-wl-remove:hover {
+  border-color: color-mix(in srgb, var(--down) 55%, var(--rule));
+  background: color-mix(in srgb, var(--down) 12%, var(--surface));
+  color: var(--down);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--down) 14%, transparent);
+}
+
+.qb-wl-remove:active {
+  background: color-mix(in srgb, var(--down) 20%, var(--surface));
 }
 
 .qb-tf {

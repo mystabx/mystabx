@@ -17,7 +17,7 @@ import {
   tickDir,
 } from "./format";
 
-/** watch = 自选; all = 主力合约 catalog（原「数据」列表） */
+/** watch = 自选; all = 主连合约 catalog（原「数据」列表） */
 const mode = defineModel<"watch" | "all">("mode", { default: "watch" });
 
 const props = defineProps<{
@@ -61,7 +61,7 @@ const filteredWatchlist = computed(() => {
   });
 });
 
-/** 主力-only catalog; corn code follows live cornMain. */
+/** 主连-only catalog; corn code follows live cornMain. */
 const mainCodes = computed(() => {
   const q = query.value.trim().toLowerCase();
   const stubs = mainInstrumentStubs({ cornMain: props.cornMain });
@@ -190,7 +190,7 @@ function runRemove(code: string) {
         :aria-selected="isAllMode"
         @click="mode = 'all'"
       >
-        主力
+        主连
       </button>
     </div>
 
@@ -198,8 +198,8 @@ function runRemove(code: string) {
       <input
         v-model="query"
         type="search"
-        :placeholder="isAllMode ? '搜索主力合约' : '代码 / 名称'"
-        :aria-label="isAllMode ? '搜索主力合约' : '搜索自选合约'"
+        :placeholder="isAllMode ? '搜索主连合约' : '代码 / 名称'"
+        :aria-label="isAllMode ? '搜索主连合约' : '搜索自选合约'"
         autocomplete="off"
       />
     </div>
@@ -219,7 +219,7 @@ function runRemove(code: string) {
       <p>暂无自选</p>
       <button type="button" class="wl-link" @click="addOpen = true">+ 添加自选</button>
       <button type="button" class="wl-link" @click="emit('restore-default')">
-        恢复默认主力
+        恢复默认主连
       </button>
     </div>
 

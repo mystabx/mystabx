@@ -255,7 +255,7 @@ const layout = computed(() => {
         <span class="ma10">MA10</span>
         <span class="ma20">MA20</span>
         <span class="pc-src">
-          {{ layout.fromTicks ? "tick 聚合" : "示意 · 历史 bar 待接入" }}
+          {{ layout.fromTicks ? "tick 聚合" : "示意 · 主连连续数据待接入" }}
         </span>
       </div>
     </div>

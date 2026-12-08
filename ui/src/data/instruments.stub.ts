@@ -14,8 +14,8 @@ export type InstrumentStub = {
   name: string;
   exchange: ExchangeId;
   /**
-   * Curated 主力 (dominant/main) contract for this variety.
-   * 「数据」页只列 `main: true`；玉米可被 health `corn_main` 运行时覆盖。
+   * Curated 主连 (continuous main) contract for this variety.
+   * 「主连」tab 只列 `main: true`；玉米可被 health `corn_main` 运行时覆盖。
    * Non-main rows (extra expiries) stay for name lookup / watchlist paste only.
    */
   main?: boolean;
@@ -43,7 +43,7 @@ export const EXCHANGE_ORDER: ExchangeId[] = [
 ];
 
 const STUBS: InstrumentStub[] = [
-  // DCE — one 主力 per variety; extra months kept for lookup only
+  // DCE — one 主连 per variety; extra months kept for lookup only
   { code: "c2705", name: "玉米2705", exchange: "DCE", main: true },
   { code: "c2709", name: "玉米2709", exchange: "DCE" },
   { code: "m2705", name: "豆粕2705", exchange: "DCE", main: true },
@@ -131,9 +131,9 @@ function isCornCode(code: string): boolean {
 }
 
 /**
- * 主力合约列表 for行情「主力」tab.
+ * 主连合约列表 for行情「主连」tab.
  * One primary per variety (`main: true`). Optional `cornMain` from `/api/health`
- * replaces the stub corn row so live 玉米主力 stays authoritative.
+ * replaces the stub corn row so live 玉米主连 stays authoritative.
  */
 export function mainInstrumentStubs(opts?: {
   cornMain?: string;
@@ -171,7 +171,7 @@ export function mainInstrumentStubs(opts?: {
   return out;
 }
 
-/** True if code is a curated 主力 (corn uses live `cornMain` when provided). */
+/** True if code is a curated 主连 (corn uses live `cornMain` when provided). */
 export function isMainInstrument(code: string, cornMain?: string): boolean {
   const key = normalizeInstCode(code).toLowerCase();
   if (!key) return false;

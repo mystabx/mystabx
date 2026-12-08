@@ -220,7 +220,7 @@ const layout = computed(() => {
       <div class="ia-legend">
         <span class="ia-ma-lbl">MA</span>
         <span class="ia-src">{{
-          layout.fromTicks ? "分时" : "示意 · 历史待接入"
+          layout.fromTicks ? "分时" : "示意 · 主连连续数据待接入"
         }}</span>
       </div>
     </div>

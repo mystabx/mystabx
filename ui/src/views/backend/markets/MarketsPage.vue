@@ -20,7 +20,7 @@ import { useMdSocket } from "../../../composables/useMdSocket";
 
 const HISTORY_CAP = 48;
 
-/** Left-list tab: 自选 watchlist vs 主力 catalog (former「数据」). */
+/** Left-list tab: 自选 watchlist vs 主连 catalog (former「数据」). */
 const listMode = ref<"watch" | "all">("watch");
 
 const route = useRoute();
@@ -52,7 +52,7 @@ const sessionLow = reactive<Record<string, number>>({});
 
 /**
  * WS subscribe = watchlist + selected (+ corn_main).
- * 主力 tab browses all mains without opening WS for every stub —
+ * 主连 tab browses all mains without opening WS for every stub —
  * list shows prices when the inst is already subscribed.
  */
 const subscribeInstruments = computed(() => {
@@ -229,6 +229,13 @@ function onAddSelectedToWatchlist() {
   onAdd(selectedInst.value);
 }
 
+function onRemoveSelectedFromWatchlist() {
+  if (!selectedInst.value) return;
+  const code = normalizeInstCode(selectedInst.value);
+  onRemove(code);
+  showToast(`已移出 ${code}`);
+}
+
 function ingestQuote(instKey: string, last: number) {
   if (!instKey || !Number.isFinite(last)) return;
   if (sessionBase[instKey] == null) sessionBase[instKey] = last;
@@ -380,6 +387,7 @@ onMounted(async () => {
             !selectedInst
           "
           @add-to-watchlist="onAddSelectedToWatchlist"
+          @remove-from-watchlist="onRemoveSelectedFromWatchlist"
         />
 
         <div class="col-right">

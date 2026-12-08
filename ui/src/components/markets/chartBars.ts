@@ -1,4 +1,4 @@
-/** Tick → OHLC bar aggregation + polished seed series for terminal chart. */
+/** Tick → OHLC bar aggregation + polished seed series (主连 continuous stub). */
 
 export type OhlcBar = {
   t: number;

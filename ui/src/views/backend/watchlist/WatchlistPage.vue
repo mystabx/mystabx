@@ -574,7 +574,7 @@ onMounted(async () => {
             <header class="pane-head">
               <div class="pane-title">
                 <span class="pane-name">{{ selectedName }}</span>
-                <span v-if="selectedIsMain" class="badge-main">主力</span>
+                <span v-if="selectedIsMain" class="badge-main">主连</span>
                 <span class="pane-last" :class="selectedChg.dir">{{
                   formatPrice(selectedQuote?.last)
                 }}</span>
