@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.31（本文结构修订主线止于 v0.6.8；产品当前见 [changelog.md](changelog.md)） |
+| 版本 | v0.6.32（本文结构修订主线止于 v0.6.8；产品当前见 [changelog.md](changelog.md)） |
 | 日期 | 2026-12-08（Asia/Shanghai） |
 | 状态 | 重建基线；C++ Drogon **`server_api`**（REST + WS，无 CTP 链接）+ Vue quant.land 风格首页（顶栏次要 WS 报价芯片）；CTP 仅在 `mystabx-md-feed`；无 Drogon/二进制时回退 Python 桥（同提供 `/ws/md`）；无 CTP 资产时 mock；`start.sh` 对已占用本栈端口先 stop 再重启；版本规则见 [versioning.md](versioning.md) |
 | 默认形态 | **Vue 3 浏览器界面 + 本机 C++ 后端进程，通过 REST + WebSocket 通信** |
