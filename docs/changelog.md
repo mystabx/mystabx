@@ -2,9 +2,14 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.43**（2026-12-08，Asia/Shanghai）
+当前版本：**v0.6.44**（2026-12-08，Asia/Shanghai）
 
 ---
+
+## v0.6.44 — 2026-12-08
+
+- 侧栏用户 pill / UserMenu 用户名旁增加会员档位徽章（Lite / Pro / Ultra）；`useMembership` 暴露 `currentTierId` / `currentTierName` 并在升级弹层关闭与菜单打开时刷新。
+- 确认头像规则已落地：英文取首词首字母；中文取末两字 Han（`userAvatarLabel`）。
 
 ## v0.6.43 — 2026-12-08
 

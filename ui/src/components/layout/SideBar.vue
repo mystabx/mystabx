@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { userAvatarLabel } from "../../api/userDisplay";
 import PaidContentCard from "../home/PaidContentCard.vue";
@@ -21,9 +21,10 @@ import { useUserMenu } from "../../composables/useUserMenu";
 const route = useRoute();
 const { chromeGlass } = useChromeGlass();
 const { theme } = useTheme();
-const { openUpgrade, pointsBalance } = useMembership();
+const { openUpgrade, pointsBalance, currentTierId, currentTierName, refreshTier } =
+  useMembership();
 const { isGuest, isSignedIn, user, openAuth } = useAuth();
-const { toggleUserMenu } = useUserMenu();
+const { toggleUserMenu, menuOpen } = useUserMenu();
 useDocsCounts();
 
 const isBackend = computed(
@@ -40,6 +41,10 @@ const wordmark = computed(() =>
 
 const avatarLabel = computed(() => userAvatarLabel(user.value?.displayName));
 const avatarWide = computed(() => avatarLabel.value.length > 1);
+
+watch(menuOpen, (v) => {
+  if (v) refreshTier();
+});
 
 const brandAria = computed(() =>
   isBackend.value ? "mystabx 量化平台演示" : "mystabx 知识平台",
@@ -142,6 +147,7 @@ const brandTo = computed(() =>
             aria-hidden="true"
           >{{ avatarLabel }}</span>
           <span class="user-name">{{ user?.displayName }}</span>
+          <span class="user-tier-badge" :data-tier="currentTierId">{{ currentTierName }}</span>
         </button>
       </div>
     </div>

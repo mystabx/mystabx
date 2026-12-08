@@ -4,8 +4,6 @@ import {
   checkInToday,
   ensureRegisteredStub,
   hasCheckedInToday,
-  loadStoredTier,
-  tierById,
 } from "../../api/membership";
 import { userAvatarLabel } from "../../api/userDisplay";
 import { useAuth } from "../../composables/useAuth";
@@ -16,14 +14,20 @@ import { useUserMenu } from "../../composables/useUserMenu";
 const open = defineModel<boolean>("open", { default: false });
 
 const { user, signOut } = useAuth();
-const { pointsBalance, openUpgrade, refreshPoints } = useMembership();
+const {
+  pointsBalance,
+  openUpgrade,
+  refreshPoints,
+  currentTierId,
+  currentTierName,
+  refreshTier,
+} = useMembership();
 const { themePreference, setThemePreference } = useTheme();
 const { anchor, preferUp, closeUserMenu } = useUserMenu();
 
 const checkinFlash = ref("");
 const checkedIn = ref(false);
 const stubNote = ref("");
-const storedTierId = ref(loadStoredTier());
 const themeOpen = ref(false);
 
 const themeOptions: { id: ThemePreference; label: string }[] = [
@@ -34,7 +38,6 @@ const themeOptions: { id: ThemePreference; label: string }[] = [
 
 const avatarLabel = computed(() => userAvatarLabel(user.value?.displayName));
 const avatarWide = computed(() => avatarLabel.value.length > 1);
-const tierName = computed(() => tierById(storedTierId.value).name);
 
 const themeTrailing = computed(() => {
   const hit = themeOptions.find((o) => o.id === themePreference.value);
@@ -138,7 +141,7 @@ function onKey(e: KeyboardEvent) {
 
 watch(open, (v) => {
   if (v) {
-    storedTierId.value = loadStoredTier();
+    refreshTier();
     refreshPoints();
     refreshCheckin();
     checkinFlash.value = "";
@@ -182,10 +185,11 @@ onUnmounted(() => {
           }}</span>
         </div>
         <div class="um-meta">
-          <div class="um-name">{{ user?.displayName || "用户" }}</div>
+          <div class="um-name-row">
+            <div class="um-name">{{ user?.displayName || "用户" }}</div>
+            <span class="user-tier-badge" :data-tier="currentTierId">{{ currentTierName }}</span>
+          </div>
           <div class="um-sub">
-            <span class="um-tier">{{ tierName }}</span>
-            <span class="um-dot" aria-hidden="true">·</span>
             <span class="um-pts">积分 {{ pointsBalance }}</span>
             <span v-if="checkinFlash" class="um-flash">{{ checkinFlash }}</span>
           </div>

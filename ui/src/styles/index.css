@@ -686,6 +686,52 @@ p {
   white-space: nowrap;
 }
 
+.user-tier-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  border: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
+  background: color-mix(in srgb, var(--surface-2) 85%, var(--surface));
+  color: var(--ink-2);
+}
+
+.user-tier-badge[data-tier="lite"] {
+  color: var(--muted);
+}
+
+.user-tier-badge[data-tier="pro"] {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--rule));
+  background: var(--accent-soft);
+}
+
+.user-tier-badge[data-tier="ultra"] {
+  color: var(--up);
+  border-color: color-mix(in srgb, var(--up) 35%, var(--rule));
+  background: var(--up-soft);
+}
+
+.um-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.um-name-row .um-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .auth-actions,
 .side-auth-actions {
   display: inline-flex;

@@ -1,21 +1,36 @@
-import { ref, watch } from "vue";
-import { ensureRegisteredStub, loadPointsBalance } from "../api/membership";
+import { computed, ref, watch } from "vue";
+import {
+  ensureRegisteredStub,
+  loadPointsBalance,
+  loadStoredTier,
+  tierById,
+  type TierId,
+} from "../api/membership";
 
 const upgradeOpen = ref(false);
 const pointsBalance = ref(0);
+const currentTierId = ref<TierId>(loadStoredTier());
 
 ensureRegisteredStub();
 pointsBalance.value = loadPointsBalance();
+currentTierId.value = loadStoredTier();
+
+const currentTierName = computed(() => tierById(currentTierId.value).name);
+
+function refreshMembership() {
+  pointsBalance.value = loadPointsBalance();
+  currentTierId.value = loadStoredTier();
+}
 
 watch(upgradeOpen, (v) => {
-  if (!v) pointsBalance.value = loadPointsBalance();
+  if (!v) refreshMembership();
 });
 
 export function useMembership() {
   function openUpgrade(e?: Event) {
     e?.preventDefault();
     ensureRegisteredStub();
-    pointsBalance.value = loadPointsBalance();
+    refreshMembership();
     upgradeOpen.value = true;
   }
 
@@ -23,5 +38,18 @@ export function useMembership() {
     pointsBalance.value = loadPointsBalance();
   }
 
-  return { upgradeOpen, pointsBalance, openUpgrade, refreshPoints };
+  function refreshTier() {
+    currentTierId.value = loadStoredTier();
+  }
+
+  return {
+    upgradeOpen,
+    pointsBalance,
+    currentTierId,
+    currentTierName,
+    openUpgrade,
+    refreshPoints,
+    refreshTier,
+    refreshMembership,
+  };
 }
