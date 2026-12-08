@@ -18,6 +18,10 @@ set(MYSTABX_CTP_ROOT "${CMAKE_SOURCE_DIR}/third_party/ctp" CACHE PATH "CTP SDK r
 
 enable_testing()
 
+# C++ HTTP/WS binary: server_api (was historically mystabx-server).
+# Requires Drogon (brew install drogon). start.sh prefers build/api/server_api.
+add_subdirectory(api)
+
 if(MYSTABX_BUILD_GATEWAY)
   add_subdirectory(gateway)
 endif()

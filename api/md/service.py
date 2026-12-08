@@ -27,6 +27,9 @@ class MdService:
         with self._lock:
             if self._started:
                 return
+            # Re-read deploy/config at start so a late hongyuan.local.toml
+            # (written after process import) is not stuck on mock forever.
+            self.settings = load_md_settings()
             instruments = parse_inst_query(None, self.settings.default_inst)
             instruments.add(self.settings.corn_main)
 

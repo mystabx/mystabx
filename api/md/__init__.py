@@ -1,4 +1,4 @@
-"""Market-data SSE helpers for the Python API bridge."""
+"""Market-data helpers for the Python API bridge (WS + optional SSE)."""
 
 from .config import MdSettings, load_md_settings
 from .service import MdService

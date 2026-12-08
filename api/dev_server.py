@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Dev-only thin HTTP API until C++ mystabx-server lands.
+"""Dev-only thin HTTP/WS API until / alongside C++ server_api.
 
 Serves:
   GET /api/health
-  GET /api/md/sse?inst=c2705[,…]   text/event-stream ticks
-  GET /md/sse?inst=…               alias
+  GET /api/md
+  WS  /ws/md?inst=c2705[,…]   JSON envelopes {type,env,seq,data}
+  GET /api/md/sse?inst=…      legacy SSE (optional)
 
 Stdlib only — no pip install required for local start.sh.
 """
@@ -15,6 +16,7 @@ import argparse
 import json
 import os
 import queue
+import select
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -29,8 +31,16 @@ if str(_API_DIR) not in sys.path:
 
 from md.bus import parse_inst_query  # noqa: E402
 from md.service import MdService  # noqa: E402
+from md.ws_util import (  # noqa: E402
+    accept_key,
+    encode_close,
+    encode_text,
+    envelope,
+    is_websocket_upgrade,
+    try_read_text,
+)
 
-VERSION = "0.6.5-dev"
+VERSION = "0.6.6-dev"
 ENV = "sim"
 
 MD = MdService()
@@ -44,7 +54,7 @@ def health_payload() -> dict:
         "impl": "python-dev",
         "version": VERSION,
         "env": ENV,
-        "note": "Thin bridge until C++ mystabx-server (Drogon) replaces this process",
+        "note": "Thin bridge; prefer C++ server_api when built",
         "md": md,
     }
 
@@ -67,7 +77,7 @@ class Handler(BaseHTTPRequestHandler):
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Content-Length", str(data.__len__()))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Connection", "close")
         origin = _cors_origin(self)
@@ -83,7 +93,7 @@ class Handler(BaseHTTPRequestHandler):
         if origin:
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type, Last-Event-ID")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
             self.send_header("Vary", "Origin")
         self.end_headers()
 
@@ -91,6 +101,10 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/") or "/"
         qs = parse_qs(parsed.query)
+
+        if is_websocket_upgrade(self.headers) and path in ("/ws/md", "/ws"):
+            self._handle_ws(qs)
+            return
 
         if path in ("/api/health", "/health"):
             self._send_json(200, health_payload())
@@ -105,13 +119,14 @@ class Handler(BaseHTTPRequestHandler):
                 200,
                 {
                     "service": "mystabx-md",
+                    "ws": "/ws/md?inst=" + MD.settings.corn_main,
                     "sse": "/api/md/sse?inst=" + MD.settings.corn_main,
                     "corn_main": MD.settings.corn_main,
                     "status": MD.status(),
                     "contract": {
-                        "event": "tick",
-                        "fields": ["inst", "last", "bid1", "ask1", "vol", "ts", "source"],
-                        "heartbeat": "event: ping every ~15s",
+                        "envelope": "type/env/seq/data",
+                        "types": "hello|tick|pong",
+                        "legacy_sse": "event: tick (optional)",
                     },
                 },
             )
@@ -124,12 +139,109 @@ class Handler(BaseHTTPRequestHandler):
                     "service": "mystabx-api",
                     "impl": "python-dev",
                     "health": "/api/health",
-                    "md_sse": "/api/md/sse?inst=" + MD.settings.corn_main,
+                    "md_ws": "/ws/md?inst=" + MD.settings.corn_main,
                 },
             )
             return
 
         self._send_json(404, {"ok": False, "error": "not_found", "path": path})
+
+    def _handle_ws(self, qs: dict) -> None:
+        key = self.headers.get("Sec-WebSocket-Key")
+        if not key:
+            self.send_error(400, "Missing Sec-WebSocket-Key")
+            return
+        raw_inst = (qs.get("inst") or [None])[0]
+        instruments = parse_inst_query(raw_inst, MD.settings.default_inst)
+        MD.ensure_instruments(instruments)
+
+        self.send_response(101, "Switching Protocols")
+        self.send_header("Upgrade", "websocket")
+        self.send_header("Connection", "Upgrade")
+        self.send_header("Sec-WebSocket-Accept", accept_key(key))
+        self.end_headers()
+
+        sock = self.connection
+        sock.setblocking(False)
+
+        hello = {
+            "ok": True,
+            "mode": MD.status().get("mode"),
+            "inst": sorted(instruments),
+            "corn_main": MD.settings.corn_main,
+            "note": MD.status().get("note"),
+        }
+        try:
+            sock.sendall(encode_text(envelope("hello", hello)))
+            for tick in MD.bus.latest(instruments):
+                sock.sendall(
+                    encode_text(
+                        envelope("tick", tick, seq=int(tick.get("seq") or 0))
+                    )
+                )
+
+            q = MD.bus.subscribe()
+            last_ping = time.monotonic()
+            buf = bytearray()
+            try:
+                while True:
+                    r, _, _ = select.select([sock], [], [], 1.0)
+                    if r:
+                        chunk = sock.recv(4096)
+                        if not chunk:
+                            break
+                        buf.extend(chunk)
+                        while True:
+                            text, close = try_read_text(buf)
+                            if close == "close":
+                                raise ConnectionResetError("client close")
+                            if text is None:
+                                break
+                            try:
+                                msg = json.loads(text)
+                            except json.JSONDecodeError:
+                                continue
+                            if isinstance(msg, dict) and msg.get("type") == "ping":
+                                sock.sendall(
+                                    encode_text(
+                                        envelope("pong", {"t": int(time.time())})
+                                    )
+                                )
+                    try:
+                        tick = q.get_nowait()
+                    except queue.Empty:
+                        tick = None
+                    if tick is not None:
+                        inst = str(tick.get("inst") or "")
+                        if inst in instruments:
+                            sock.sendall(
+                                encode_text(
+                                    envelope(
+                                        "tick", tick, seq=int(tick.get("seq") or 0)
+                                    )
+                                )
+                            )
+                    now = time.monotonic()
+                    if now - last_ping >= 15.0:
+                        sock.sendall(
+                            encode_text(envelope("ping", {"t": int(now)}))
+                        )
+                        last_ping = now
+            finally:
+                MD.bus.unsubscribe(q)
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+        finally:
+            try:
+                sock.sendall(encode_close())
+            except OSError:
+                pass
+            try:
+                sock.close()
+            except OSError:
+                pass
+            # Prevent BaseHTTPRequestHandler from touching the closed socket.
+            self.close_connection = True
 
     def _stream_sse(self, qs: dict) -> None:
         raw_inst = (qs.get("inst") or [None])[0]
@@ -147,7 +259,6 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Vary", "Origin")
         self.end_headers()
 
-        # Hello + snapshot
         hello = {
             "ok": True,
             "mode": MD.status().get("mode"),
@@ -211,11 +322,10 @@ def main(argv: list | None = None) -> int:
     args = parse_args(argv)
     MD.start()
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
-    # Allow faster restart after Ctrl+C on macOS.
     httpd.allow_reuse_address = True
     print(
         f"[mystabx-api] listening http://{args.host}:{args.port}/  "
-        f"health=/api/health  md_sse=/api/md/sse?inst={MD.settings.corn_main}  "
+        f"health=/api/health  md_ws=/ws/md?inst={MD.settings.corn_main}  "
         f"md_mode={MD.status().get('mode')}",
         flush=True,
     )

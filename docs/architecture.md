@@ -2,10 +2,10 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.5 |
+| 版本 | v0.6.6 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 重建基线；目录骨架 + 宏源 CTP SDK/对接占位；`start.sh` 可拉起本机最小栈（Python `api/dev_server.py`：`/api/health` + `/api/md/sse` 行情推送 + Vue 首页玉米主力卡片）；无 CTP 资产时 mock tick；C++ `mystabx-server` 仍为后续替换目标 |
-| 默认形态 | **Vue 3 浏览器界面 + 本机 C++ 后端进程，通过 REST + WebSocket / SSE 通信** |
+| 状态 | 重建基线；C++ Drogon **`server_api`**（REST + WS，无 CTP 链接）+ Vue 首页玉米主力 WebSocket 卡片；CTP 仅在 `mystabx-md-feed`；无 Drogon/二进制时回退 Python 桥（同提供 `/ws/md`）；无 CTP 资产时 mock |
+| 默认形态 | **Vue 3 浏览器界面 + 本机 C++ 后端进程，通过 REST + WebSocket 通信** |
 
 配套示意：[assets/architecture-overview.svg](assets/architecture-overview.svg)
 
@@ -66,7 +66,8 @@
 | 类型 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/health` | 后端存活、版本、环境（仿真 / 实盘）；现含 `md` 行情源状态 |
-| GET | `/api/md/sse?inst=` | **SSE** 行情推送（`event: tick`）；详见 [ctp-md-sse.md](ctp-md-sse.md) |
+| WS | `/ws/md?inst=` | **WebSocket** 行情推送（信封 `type/env/seq/data`）；详见 [ctp-md-ws.md](ctp-md-ws.md) |
+| GET | `/api/md` | 行情合同摘要与默认玉米主力 |
 | GET | `/api/instruments` | 合约目录 |
 | GET | `/api/account` | 资金快照 |
 | GET | `/api/positions` | 持仓快照 |
@@ -106,21 +107,24 @@ WS 消息使用统一信封，例如 `{ "type": "tick" | "order" | "trade" | "se
 ```
 浏览器（Vue 3）
     ⇅  HTTP / WebSocket（本机回环，默认）
-mystabx-server（C++ 单进程）
-├── HTTP/WS IO 线程（框架事件循环）
-├── 领域工作线程（订单状态机、事件分发）
-├── engine 回测工作线程（可选线程池）
+server_api（C++ 单进程，无 Thost）
+├── HTTP/WS IO 线程（Drogon 事件循环）
+├── MdBridge：读 mystabx-md-feed JSONL 管道或 mock
+└── （远期）领域 / engine 工作线程
+
+mystabx-md-feed（独立进程，gateway 构建）
 ├── CTP Md 回调线程（厂商）
-└── CTP Td 回调线程（厂商）
+└── JSONL → stdout（供 server_api 管道消费）
 ```
 
 规则：
 
-1. **禁止**在 CTP 回调里做网络发送、磁盘 IO 或长时间持锁；只拷贝入队。  
-2. **禁止**在 HTTP/WS IO 线程里同步等待 CTP 或跑回测；回测提交到 `engine` 工作线程，进度经 WS 推送。  
-3. 报单路径：浏览器 → REST → `api` → `runtime` → `risk` → `gateway`；同步返回「已送出 / 风控拒绝」，成交回报异步经 WS。  
-4. 行情路径：CTP → `gateway` 入队 → `marketdata` 归一化 → 推送队列 → `api` WS 按连接合帧（例如 30–60 fps 或按标的合并最新值）→ 浏览器。  
-5. 每个 WS 连接有独立有界发送队列；浏览器消费慢时丢弃可合并的中间行情，回报类消息不丢。
+1. **`server_api` 不链接 CTP / 不含 Thost 头文件**；CTP 只在 `gateway` / `mystabx-md-feed`。  
+2. **禁止**在 CTP 回调里做网络发送、磁盘 IO 或长时间持锁；只拷贝入队（md-feed 内写 stdout）。  
+3. **禁止**在 HTTP/WS IO 线程里同步等待 CTP 或跑回测；回测提交到 `engine` 工作线程，进度经 WS 推送。  
+4. 报单路径（远期）：浏览器 → REST → `api` → `runtime` → `risk` → `gateway`；同步返回「已送出 / 风控拒绝」，成交回报异步经 WS。  
+5. 行情路径：CTP → `mystabx-md-feed` JSONL → `server_api` MdBridge → TickBus → WS → 浏览器。  
+6. 每个 WS 连接有独立订阅过滤；浏览器消费慢时可丢弃可合并的中间行情，回报类消息不丢。
 
 ### 3.2 网络绑定与 CORS
 
@@ -144,15 +148,15 @@ mystabx-server（C++ 单进程）
 ### 4.1 行情
 
 ```
-CTP Md 回调线程
-    → gateway::OnRtnDepthMarketData（仅拷贝/入队，尽快返回）
-    → marketdata::normalize + publish
-    → 订阅者：runtime 策略 / api 推送层
-    → api：按 WS 连接合帧、序列化为 JSON
-    → WebSocket → Vue 行情表 / 图表数据源
+CTP Md 回调线程（mystabx-md-feed）
+    → OnRtnDepthMarketData（拷贝 → JSONL stdout，尽快返回）
+    → process pipe → server_api::MdBridge
+    → TickBus fan-out
+    → WS /ws/md JSON 信封
+    → WebSocket → Vue 行情卡片 / 表
 ```
 
-要点：回调线程不做磁盘 IO、不做网络发送；丢包策略显式（界面允许合帧丢中间值，策略侧另议）。
+要点：CTP 不进 `server_api`；回调线程不做浏览器网络发送；丢包策略显式（界面允许合帧丢中间值，策略侧另议）。
 
 ### 4.2 报单
 
@@ -234,15 +238,15 @@ mystabx/
 └── tests/                       # C++ 单测 / API 冒烟 / 前端测试（实现阶段）
 ```
 
-说明：v0.6.1 起按上表落盘**目录骨架与约定占位**；v0.6.2 起补充 `third_party/ctp` 头文件与宏源对接文档/模板、`brand/appicon` 与 `brand/accent`；v0.6.3 起根目录 `start.sh` 串联本机栈；v0.6.4 起 `start.sh` 可在缺少 C++ 二进制时用 `api/dev_server.py` 启动，并在缺少 `ui/node_modules` 时自动 `npm install`；v0.6.5 起 Python 桥提供 `/api/md/sse`，Vue 首页展示玉米主力行情卡片，可选 `mystabx-md-feed` 接真实 MdApi。旧 Swift / Xcode / 进程内桥路径已从工作区移除，不再作为目标布局。
+说明：v0.6.1 起按上表落盘**目录骨架与约定占位**；v0.6.2 起补充 `third_party/ctp` 头文件与宏源对接文档/模板、`brand/appicon` 与 `brand/accent`；v0.6.3 起根目录 `start.sh` 串联本机栈；v0.6.4 起 `start.sh` 可在缺少 C++ 二进制时用 `api/dev_server.py` 启动，并在缺少 `ui/node_modules` 时自动 `npm install`；v0.6.5 起 Python 桥提供行情推送与玉米主力卡片；v0.6.6 起 C++ `server_api`（Drogon）提供 REST + `/ws/md`，CTP 仅经 `mystabx-md-feed` 管道，Vue 首页改 WebSocket。旧 Swift / Xcode / 进程内桥路径已从工作区移除，不再作为目标布局。
 
 ### 5.1 本机启动（`start.sh`）
 
 开发期推荐顺序与默认端口（与 §3.2 / `ui/vite.config.ts` 代理一致）：
 
-1. **api** — 优先 `mystabx-server`（C++）；否则 `python3 api/dev_server.py`，默认 `http://127.0.0.1:8080/`，健康检查 `GET /api/health`，行情 `GET /api/md/sse`  
+1. **api** — 优先 `server_api`（C++ Drogon）；否则 `python3 api/dev_server.py`，默认 `http://127.0.0.1:8080/`，健康检查 `GET /api/health`，行情 `WS /ws/md`  
 2. **ui** — Vite，默认 `http://127.0.0.1:5173/`（代理 `/api`、`/ws` → 8080）；缺依赖时自动 `npm install`  
-3. **gateway** — `mystabx-gateway` INTERFACE；`MYSTABX_WITH_CTP=ON` 且有 SDK 时可构建 `mystabx-md-feed`（供 Python SSE 桥接）。`--with-gateway` 仍要求独立 gateway 可执行文件（若尚未落地则报错）  
+3. **gateway** — `mystabx-gateway` INTERFACE；`MYSTABX_WITH_CTP=ON` 且有 SDK 时可构建 `mystabx-md-feed`（供 `server_api` / Python 管道消费）。`--with-gateway` 仍要求独立 gateway 可执行文件（若尚未落地则报错）  
 
 ```bash
 ./start.sh check    # 只检查依赖 / API 桥接 / UI 就绪（不拉起进程）
@@ -250,7 +254,7 @@ mystabx/
 ./start.sh stop     # 结束 .run/pids 记录的子进程
 ```
 
-日志按 Asia/Shanghai 日期写入 `.run/logs/YYYY-MM-DD/`（目录已 gitignore）。Python 桥接仅为本地开发占位，**不是** v1 引擎语言；实现顺序仍以 C++ `mystabx-server` 替换为准（见 §10）。
+日志按 Asia/Shanghai 日期写入 `.run/logs/YYYY-MM-DD/`（目录已 gitignore）。Python 桥接为无 Drogon/`server_api` 时的回退，**不是** v1 引擎语言；C++ `server_api` 为默认优先路径（见 §10）。
 
 ## 6. 技术选型
 
@@ -311,8 +315,9 @@ v1 建议规则类别（实现可裁剪）：
 ## 10. 实现顺序建议
 
 1. ~~骨架：本机 `/api/health` + Vue 3 页面连通（开发代理）~~（v0.6.4）
-1b. ~~行情 SSE：`/api/md/sse` + 首页玉米主力卡片（mock / CTP Md 桥）~~（v0.6.5；下一步换 C++ Drogon `mystabx-server`）  
-2. `gateway` + 仿真登录 / 订阅一个合约 → WS 推送到 Vue 报价  
+1b. ~~行情 SSE 桥 + 首页玉米主力卡片~~（v0.6.5）  
+1c. ~~C++ `server_api`（Drogon）+ `/ws/md` + 首页切 WebSocket；CTP 仅 md-feed 管道~~（v0.6.6）  
+2. `gateway` Td 仿真登录 / 报撤单 → WS 回报到 Vue  
 3. REST 报撤单 + `risk` 盘前检查 + WS 回报 → 交易闭环  
 4. `catalog` + SQLite 配置  
 5. `engine` 回测最小闭环 + Vue 结果页  

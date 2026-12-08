@@ -66,7 +66,7 @@ else()
   message(STATUS "mystabx-gateway: building without CTP SDK (MYSTABX_WITH_CTP=OFF)")
 endif()
 
-# JSONL Md feed for Python SSE bridge (api/md/ctp_feed.py). Requires linked CTP.
+# JSONL Md feed for server_api / Python MD bridge (process pipe). Requires linked CTP.
 if(MYSTABX_WITH_CTP AND _mystabx_ctp_linked)
   add_executable(mystabx-md-feed
     "${CMAKE_CURRENT_SOURCE_DIR}/src/md_feed_main.cpp"

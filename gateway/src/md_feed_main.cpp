@@ -1,4 +1,4 @@
-// mystabx-md-feed — CTP MdApi → JSONL stdout for the Python SSE bridge.
+// mystabx-md-feed — CTP MdApi → JSONL stdout for server_api / Python MD bridge.
 // Built only when MYSTABX_WITH_CTP=ON and SDK libs are present.
 //
 // One JSON object per line (no secrets):
@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <iomanip>
 #include <iostream>
@@ -84,8 +85,10 @@ struct Args {
 void PrintUsage(const char* argv0) {
   std::cerr
       << "Usage: " << argv0
-      << " --front tcp://host:port --broker 3070 --user U --password P "
-         "--inst c2705[,c2701] [--flow DIR]\n";
+      << " --front tcp://host:port --broker 3070 --inst c2705[,c2701] "
+         "[--flow DIR]\n"
+         "Credentials: prefer env MYSTABX_CTP_USER / MYSTABX_CTP_PASSWORD "
+         "(avoid --user/--password so secrets stay off argv/ps).\n";
 }
 
 bool ParseArgs(int argc, char** argv, Args& out) {
@@ -143,6 +146,17 @@ bool ParseArgs(int argc, char** argv, Args& out) {
     } else {
       std::cerr << "unknown arg: " << a << "\n";
       return false;
+    }
+  }
+  // Prefer env so credentials are not visible in `ps` argv.
+  if (const char* u = std::getenv("MYSTABX_CTP_USER")) {
+    if (u[0] != '\0') {
+      out.user = u;
+    }
+  }
+  if (const char* p = std::getenv("MYSTABX_CTP_PASSWORD")) {
+    if (p[0] != '\0') {
+      out.password = p;
     }
   }
   return !out.front.empty() && !out.broker.empty() && !out.user.empty() &&

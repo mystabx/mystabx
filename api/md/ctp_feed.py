@@ -84,6 +84,9 @@ class CtpFeed:
         self._settings.flow_dir.mkdir(parents=True, exist_ok=True)
         inst_arg = ",".join(sorted(self._instruments))
         env = os.environ.copy()
+        # Pass credentials via env so they do not appear in `ps` argv.
+        env["MYSTABX_CTP_USER"] = self._settings.user_id
+        env["MYSTABX_CTP_PASSWORD"] = self._settings.password
         fw_dir = ROOT / "third_party" / "ctp" / "macos-universal" / "lib"
         if fw_dir.is_dir():
             # macOS framework lookup for thostmduserapi_se
@@ -97,10 +100,6 @@ class CtpFeed:
             self._settings.md_front,
             "--broker",
             self._settings.broker_id,
-            "--user",
-            self._settings.user_id,
-            "--password",
-            self._settings.password,
             "--flow",
             str(self._settings.flow_dir),
             "--inst",

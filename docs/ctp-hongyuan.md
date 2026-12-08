@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.5 |
+| 版本 | v0.6.6 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 对接信息与配置占位；行情 SSE 可经 `mystabx-md-feed` 使用本配置（见 [ctp-md-sse.md](ctp-md-sse.md)） |
+| 状态 | 对接信息与配置占位；行情经 `mystabx-md-feed` → `server_api` WS（见 [ctp-md-ws.md](ctp-md-ws.md)） |
 | 渠道 | **宏源期货 CTP**（本阶段优先仿真；不含 SimNow） |
 
 配套：SDK 布局见 [../third_party/ctp/README.md](../third_party/ctp/README.md)；可入库模板见 [../deploy/config/hongyuan.toml.example](../deploy/config/hongyuan.toml.example)。
@@ -59,7 +59,7 @@ cp deploy/config/hongyuan.toml.example deploy/config/hongyuan.local.toml
 - 头文件与合规 PDF：`third_party/ctp/`（可入库）
 - macOS frameworks（`macos-universal/lib/`）/ Linux `.so`（`linux-x86_64/lib/`）：本地放置，gitignore
 - 构建：`cmake -DMYSTABX_WITH_CTP=ON` 时 `gateway` 发现 SDK，并可生成 `mystabx-md-feed`；默认 `OFF` 仍可编 mock
-- 行情 SSE：浏览器 `/api/md/sse`；玉米主力默认见 `deploy/config/md.toml.example`（可改）
+- 行情 WS：浏览器 `/ws/md`（经 `server_api`，无 Thost）；玉米主力默认见 `deploy/config/md.toml.example`（可改）
 
 ## 5. 安全约定
 

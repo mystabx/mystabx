@@ -19,7 +19,7 @@
   </defs>
 
   <rect width="920" height="640" fill="#f9fafb"/>
-  <text x="32" y="36" class="title">mystabx 分层架构（v0.6.0）</text>
+  <text x="32" y="36" class="title">mystabx 分层架构（v0.6.6）</text>
   <text x="32" y="58" class="subtitle">默认：浏览器 Vue 3 界面 + 本机 C++ 后端进程 · REST + WebSocket 通信 · 单操作者</text>
 
   <!-- Presentation -->
@@ -47,7 +47,7 @@
 
   <!-- Backend container -->
   <rect x="20" y="220" width="880" height="310" rx="12" fill="none" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="700" y="238" class="box-sub">C++ 后端进程 mystabx-server（默认 127.0.0.1）</text>
+  <text x="700" y="238" class="box-sub">C++ 后端进程 server_api（默认 127.0.0.1）</text>
 
   <!-- API -->
   <rect x="32" y="246" width="856" height="64" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # mystabx local stack launcher (docs/architecture.md §3 — Vue + API)
-# Default: api (mystabx-server or python bridge) then ui (Vite). Gateway optional.
+# Default: api (server_api or python bridge) then ui (Vite). Gateway optional.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,16 +19,16 @@ UI_PORT="5173"
 
 # Preferred locations once api/CMake targets land; fall back to common build layouts.
 SERVER_BIN_CANDIDATES=(
-  "${ROOT}/build/api/mystabx-server"
-  "${ROOT}/build/mystabx-server"
-  "${ROOT}/build/bin/mystabx-server"
+  "${ROOT}/build/api/server_api"
+  "${ROOT}/build/server_api"
+  "${ROOT}/build/bin/server_api"
 )
 GATEWAY_BIN_CANDIDATES=(
   "${ROOT}/build/gateway/mystabx-gateway"
   "${ROOT}/build/mystabx-gateway"
   "${ROOT}/build/bin/mystabx-gateway"
 )
-# Thin Python bridge until C++ mystabx-server is built.
+# Thin Python bridge until C++ server_api is built.
 API_PY_SCRIPT="${ROOT}/api/dev_server.py"
 
 WITH_GATEWAY=0
@@ -70,15 +70,15 @@ Options (start):
   --ui-port N      Vite port (default 5173)
 
 Stack (architecture v0.6.x):
-  1. api/  → mystabx-server (C++) or api/dev_server.py   http://127.0.0.1:8080/
-           includes GET /api/md/sse (CTP ticks or mock)
+  1. api/  → server_api (C++ Drogon) or api/dev_server.py   http://127.0.0.1:8080/
+           includes WS /ws/md (CTP ticks via md-feed pipe, or mock)
   2. ui/   → Vite dev server                             http://127.0.0.1:5173/
   3. gateway/ → mystabx-gateway / mystabx-md-feed        optional (--with-gateway;
-           md-feed used by Python SSE when CTP assets ready)
+           md-feed JSONL consumed by server_api / Python when CTP ready)
 
 Bootstrap:
   - Missing ui/node_modules → npm install (when package.json present)
-  - Missing C++ mystabx-server → use Python api/dev_server.py if available
+  - Missing C++ server_api → use Python api/dev_server.py if available
 
 Stop:
   Ctrl+C in the start terminal, or: ./start.sh stop
@@ -208,6 +208,40 @@ cleanup() {
   exit "$ec"
 }
 
+# Kill listeners on host:port when they look like our api/ui (orphans after
+# a detached start or stale pid file). Never kill unrelated processes.
+stop_port_listeners() {
+  local host="$1" port="$2" kind="$3"
+  command -v lsof >/dev/null 2>&1 || return 0
+  local pids
+  pids="$(lsof -nP -iTCP:"${port}" -sTCP:LISTEN -t 2>/dev/null || true)"
+  [[ -n "${pids:-}" ]] || return 0
+  local pid cmd
+  for pid in $pids; do
+    cmd="$(ps -p "$pid" -o command= 2>/dev/null || true)"
+    case "$kind" in
+      api)
+        if [[ "$cmd" != *"api/dev_server.py"* && "$cmd" != *"server_api"* ]]; then
+          warn "port ${port} held by unrelated pid ${pid}; leave it alone"
+          continue
+        fi
+        ;;
+      ui)
+        if [[ "$cmd" != *"vite"* && "$cmd" != *"${ROOT}/ui"* && "$cmd" != *"npm run dev"* ]]; then
+          warn "port ${port} held by unrelated pid ${pid}; leave it alone"
+          continue
+        fi
+        ;;
+    esac
+    log "stop orphan ${kind} on :${port} (pid ${pid})"
+    kill "$pid" >/dev/null 2>&1 || true
+    sleep 0.2
+    if pid_alive "$pid"; then
+      kill -9 "$pid" >/dev/null 2>&1 || true
+    fi
+  done
+}
+
 cmd_stop() {
   ensure_dirs
   local stopped=0
@@ -231,6 +265,26 @@ cmd_stop() {
     rm -f "$file"
   done
   shopt -u nullglob
+  # Also free api/ui ports if orphans still listen (common after agent shells exit).
+  if port_in_use "$API_HOST" "$API_PORT"; then
+    stop_port_listeners "$API_HOST" "$API_PORT" api
+    stopped=1
+  fi
+  if port_in_use "$UI_HOST" "$UI_PORT"; then
+    stop_port_listeners "$UI_HOST" "$UI_PORT" ui
+    stopped=1
+  fi
+  # md-feed is a child of the python bridge; if left behind, reap by name.
+  local feed_pids
+  feed_pids="$(pgrep -f "${ROOT}/build/.*/mystabx-md-feed|${ROOT}/build/gateway/mystabx-md-feed" 2>/dev/null || true)"
+  if [[ -n "${feed_pids:-}" ]]; then
+    local fp
+    for fp in $feed_pids; do
+      log "stop mystabx-md-feed (pid ${fp})"
+      kill "$fp" >/dev/null 2>&1 || true
+      stopped=1
+    done
+  fi
   if [[ "$stopped" -eq 0 ]]; then
     log "nothing to stop (no live pids under ${PID_DIR})"
   else
@@ -255,7 +309,7 @@ cmd_status() {
   log "binaries / api:"
   local server
   if server="$(find_bin "${SERVER_BIN_CANDIDATES[@]}")"; then
-    printf '  mystabx-server   %s\n' "$server"
+    printf '  server_api   %s\n' "$server"
   elif [[ -f "$API_PY_SCRIPT" ]]; then
     printf '  api (python)     %s\n' "$API_PY_SCRIPT"
   else
@@ -360,11 +414,11 @@ check_deps() {
 
   local server
   if server="$(find_bin "${SERVER_BIN_CANDIDATES[@]}")"; then
-    ok "mystabx-server: ${server}"
+    ok "server_api: ${server}"
   elif [[ -f "$API_PY_SCRIPT" ]] && resolve_python >/dev/null; then
-    ok "api bridge: ${API_PY_SCRIPT} (python; C++ mystabx-server not built yet)"
+    ok "api bridge: ${API_PY_SCRIPT} (python; C++ server_api not built yet)"
   else
-    warn "no API: need mystabx-server under build/ or ${API_PY_SCRIPT} + python3"
+    warn "no API: need server_api under build/ or ${API_PY_SCRIPT} + python3"
     ok_all=0
   fi
 
@@ -380,7 +434,7 @@ check_deps() {
 
   if [[ "$mode" == "hard" && "$ok_all" -ne 1 ]]; then
     echo
-    die "stack not ready — install node/npm, ensure api/dev_server.py or mystabx-server, then re-run. Use: ./start.sh check"
+    die "stack not ready — install node/npm, ensure api/dev_server.py or server_api, then re-run. Use: ./start.sh check"
   fi
 
   return 0
@@ -405,12 +459,54 @@ print_urls() {
     [[ -n "${parsed:-}" ]] && corn_main="$parsed"
   fi
   printf '  md sse '
-  blue_link "http://${API_HOST}:${API_PORT}/api/md/sse?inst=${corn_main}"
+  blue_link "ws://${API_HOST}:${API_PORT}/ws/md?inst=${corn_main}"
+}
+
+# Non-secret CTP readiness for check/status/start banners (no credentials printed).
+print_md_readiness() {
+  local hy="${ROOT}/deploy/config/hongyuan.local.toml"
+  local fw_mac="${ROOT}/third_party/ctp/macos-universal/lib/thostmduserapi_se.framework"
+  local fw_lin="${ROOT}/third_party/ctp/linux-x86_64/lib/libthostmduserapi_se.so"
+  local feed=""
+  if feed="$(find_bin \
+      "${ROOT}/build/gateway/mystabx-md-feed" \
+      "${ROOT}/build/mystabx-md-feed" \
+      "${ROOT}/build/bin/mystabx-md-feed")"; then
+    :
+  else
+    feed=""
+  fi
+  local fw=0 hy_ok=0
+  [[ -d "$fw_mac" || -f "$fw_lin" ]] && fw=1
+  [[ -f "$hy" ]] && hy_ok=1
+  log "md readiness (WS mock vs CTP):"
+  if [[ "$fw" -eq 1 ]]; then
+    printf '  ctp frameworks     present\n'
+  else
+    printf '  ctp frameworks     missing\n'
+  fi
+  if [[ "$hy_ok" -eq 1 ]]; then
+    printf '  hongyuan.local     present (gitignored)\n'
+  else
+    printf '  hongyuan.local     missing → WS stays mock until copied/filled\n'
+  fi
+  if [[ -n "$feed" ]]; then
+    printf '  mystabx-md-feed    %s\n' "$feed"
+  else
+    printf '  mystabx-md-feed    missing (cmake -DMYSTABX_WITH_CTP=ON)\n'
+  fi
+  if [[ "$fw" -eq 1 && "$hy_ok" -eq 1 && -n "$feed" ]]; then
+    printf '  expected mode      ctp (restart api after editing hongyuan.local.toml)\n'
+  else
+    printf '  expected mode      mock\n'
+  fi
 }
 
 cmd_check() {
   log "dependency / readiness check (no processes started)"
   check_deps soft
+  echo
+  print_md_readiness
   echo
   log "URLs (when running):"
   print_urls
@@ -441,9 +537,16 @@ wait_for_port() {
 }
 
 start_api() {
-  local resolved
-  if ! resolved="$(resolve_api)"; then
-    die "no API available — build mystabx-server or keep api/dev_server.py + python3"
+  # resolve_api must NOT run only inside $(...) — API_IMPL is set in-process.
+  local resolved=""
+  if server_path="$(find_bin "${SERVER_BIN_CANDIDATES[@]}")"; then
+    API_IMPL="cpp"
+    resolved="$server_path"
+  elif [[ -f "$API_PY_SCRIPT" ]] && py_path="$(resolve_python)"; then
+    API_IMPL="python"
+    resolved="${py_path} ${API_PY_SCRIPT}"
+  else
+    die "no API available — build server_api or keep api/dev_server.py + python3"
   fi
 
   if port_in_use "$API_HOST" "$API_PORT"; then
@@ -455,7 +558,7 @@ start_api() {
   export MYSTABX_API_PORT="$API_PORT"
 
   if [[ "$API_IMPL" == "cpp" ]]; then
-    log "starting api (mystabx-server ${API_HOST}:${API_PORT}) → ${log_file}"
+    log "starting api (server_api ${API_HOST}:${API_PORT}) → ${log_file}"
     (
       "$resolved" --host "$API_HOST" --port "$API_PORT"
     ) >"$log_file" 2>&1 &
@@ -539,10 +642,20 @@ cmd_start() {
   echo
   log "stack ready"
   print_urls
+  print_md_readiness
   if [[ "$API_IMPL" == "python" ]]; then
-    log "api impl: python bridge (api/dev_server.py) — replace with C++ mystabx-server when ready"
+    log "api impl: python bridge (api/dev_server.py) — replace with C++ server_api when ready"
   else
-    log "api impl: mystabx-server (C++)"
+    log "api impl: server_api (C++)"
+  fi
+  if [[ "$API_IMPL" == "python" ]]; then
+    # Surface actual mode from a live health probe (non-fatal if still warming up).
+    local health_mode=""
+    health_mode="$(curl -fsS --max-time 2 "http://${API_HOST}:${API_PORT}/api/health" 2>/dev/null \
+      | sed -n 's/.*"mode"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1 || true)"
+    if [[ -n "$health_mode" ]]; then
+      log "md live mode: ${health_mode}"
+    fi
   fi
   if [[ "$WITH_GATEWAY" -eq 1 ]]; then
     log "gateway: included"
