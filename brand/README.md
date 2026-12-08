@@ -23,4 +23,4 @@
 | `appicon/` | 原 macOS `AppIcon.appiconset` 各尺寸 RGBA PNG + `Contents.json`（16–512 及 @2x） |
 | `accent/Contents.json` | 品牌强调色（原 `AccentColor.colorset`） |
 
-Vue / 浏览器侧：侧栏与 hero 使用字标 PNG（`ui/public/brand-wordmark-*.png`）；hero / favicon / 页脚小标使用自字标裁切的 `mystabx-lettermark*.png`（**不要**用蓝底白 M 的 `appicon/` 当站点主视觉）。`appicon/` 仍保留给桌面壳等系统图标。远期若做桌面壳，可从 `appicon/` 与字标 PNG 派生，无需 Swift 资源树。
+Vue / 浏览器侧：侧栏与 hero 右侧只用字标 PNG（`ui/public/brand-wordmark-*.png`，hero 不叠字母标）；favicon / 页脚小标可用自字标裁切的 `mystabx-lettermark*.png`（**不要**用蓝底白 M 的 `appicon/` 当站点主视觉）。`appicon/` 仍保留给桌面壳等系统图标。远期若做桌面壳，可从 `appicon/` 与字标 PNG 派生，无需 Swift 资源树。

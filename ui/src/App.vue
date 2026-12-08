@@ -755,14 +755,7 @@ onUnmounted(() => {
                   </div>
                 </div>
               </div>
-              <div class="hero-visual" aria-hidden="true">
-                <img
-                  class="brand-hero-letter"
-                  src="/mystabx-lettermark.png"
-                  width="120"
-                  height="120"
-                  alt=""
-                />
+              <div class="hero-visual">
                 <img
                   class="brand-hero-wordmark"
                   :src="theme === 'dark' ? '/brand-wordmark-light.png' : '/brand-wordmark-dark.png'"
