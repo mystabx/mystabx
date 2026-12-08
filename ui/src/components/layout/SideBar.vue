@@ -56,40 +56,44 @@ const userInitial = computed(() => {
     </nav>
 
     <div class="side-foot">
-      <PaidContentCard
-        variant="compact"
-        eyebrow="Upgrade & guide"
-        title="Mystabx"
-        title-em="权益"
-        :description="sidePaidDesc"
-        primary-label="升级"
-        secondary-label="手册 →"
-        @primary="openUpgrade"
-      />
+      <!-- Guest only: Upgrade promo + login/register. Hidden after sign-in. -->
+      <template v-if="isGuest">
+        <PaidContentCard
+          variant="compact"
+          eyebrow="Upgrade & guide"
+          title="Mystabx"
+          title-em="权益"
+          :description="sidePaidDesc"
+          primary-label="升级"
+          secondary-label="手册 →"
+          @primary="openUpgrade"
+        />
 
-      <div v-if="isGuest" class="side-auth">
-        <p class="side-auth-copy">登录后可签到领积分、保存会员档位。</p>
-        <div class="side-auth-actions">
-          <button type="button" class="btn btn-sm auth-login" draggable="false" @click="openAuth('login')">
-            登录
-          </button>
-          <button
-            type="button"
-            class="btn btn-sm btn-primary auth-register"
-            draggable="false"
-            @click="openAuth('register')"
-          >
-            注册
-          </button>
+        <div class="side-auth">
+          <p class="side-auth-copy">登录后可签到领积分、保存会员档位。</p>
+          <div class="side-auth-actions">
+            <button type="button" class="btn btn-sm auth-login" draggable="false" @click="openAuth('login')">
+              登录
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm btn-primary auth-register"
+              draggable="false"
+              @click="openAuth('register')"
+            >
+              注册
+            </button>
+          </div>
         </div>
-      </div>
+      </template>
       <div v-else-if="isSignedIn" class="side-user-row">
         <button
           type="button"
           class="user-pill"
           draggable="false"
-          :aria-label="`当前用户 ${user?.displayName}`"
-          :title="user?.email || user?.provider || '已登录'"
+          :aria-label="`当前用户 ${user?.displayName}，打开升级与签到`"
+          :title="user?.email || user?.provider || '已登录 · 点击打开升级与签到'"
+          @click="openUpgrade"
         >
           <img
             v-if="user?.avatarUrl"

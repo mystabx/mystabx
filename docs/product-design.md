@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.34 |
+| 版本 | v0.6.35 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | **v0.6.34**：弹层遮罩仅在 pointerdown+up 均落在 backdrop 时关闭。**v0.6.33**：柜台接入图标改古典三角楣+三柱。明细见 [changelog.md](changelog.md) |
+| 状态 | **v0.6.35**：侧栏 Upgrade/登录区仅游客可见；登录后点用户区开升级签到；DEV 可预填本地测试账号。明细见 [changelog.md](changelog.md) |
 
 ## 1. 一句话定位
 
@@ -400,14 +400,14 @@ v0.6.24 起，行情 / 交易 / 风控 / 回测等**既是侧栏一级目录**�
 
 - Vue 首页（v0.6.9 克隆，经 v0.6.10–v0.6.25 迭代）：**侧栏已按 §10.1 显示**首页 / 浏览（柜台接入…专题）/ 学习（系统学习、社区规划中、搭建手册 Ebook）；图标 key 对齐新 slug（`SideNavIcon.vue`）。  
 - 首页发现区两块（柜台接入卡 + Start here）的开发规格见 §11；**主栏 Tab / Brokers 样例数据仍待**按 §11 替换为新 slug 内容（另任务）。  
-- 侧栏用户 pill 上方 **Upgrade & guide** 打开会员升级弹层（§10.9）；搭建手册仍在学习分组 `#/playbook`。
+- 游客侧栏底部 **Upgrade & guide** 打开会员升级弹层（§10.9）；已登录改为点用户区打开。搭建手册仍在学习分组 `#/playbook`。
 
 ### 10.7 侧栏底部与推广位
 
 | 位置 | 状态 | 说明 |
 | --- | --- | --- |
-| 侧栏用户区上方推广位（`PaidContentCard` compact / 旧 `.side-promo`） | v0.6.25：点击打开升级权益弹层；展示积分余额。**v0.6.30**：标题「Mystabx 权益」等用 `--font-sans`（Inter + Hanken），不用 Instrument Serif | 固定在侧栏底部、用户 pill 之上；不再仅跳转 `#/playbook` |
-| 侧栏底部用户信息 | v0.6.27：游客显示登录/注册；已登录显示用户 pill + 退出 | 鉴权为前端 stub（`useAuth`）；真实 OAuth / 会话后期；签到需 signedIn |
+| 侧栏用户区上方推广位（`PaidContentCard` compact / 旧 `.side-promo`） | v0.6.25：点击打开升级权益弹层；展示积分余额。**v0.6.30**：标题用 `--font-sans`。**v0.6.35**：仅游客展示；登录后隐藏 | 游客固定在侧栏底部；不再仅跳转 `#/playbook` |
+| 侧栏底部用户信息 | v0.6.27：游客显示登录/注册；已登录显示用户 pill + 退出。**v0.6.35**：已登录点用户 pill 打开升级/签到弹层 | 鉴权为前端 stub（`useAuth`）；真实 OAuth / 会话后期；签到需 signedIn |
 
 ### 10.9 会员升级与积分（UI stub，v0.6.25）
 
@@ -415,7 +415,7 @@ v0.6.24 起，行情 / 交易 / 风控 / 回测等**既是侧栏一级目录**�
 
 | 项 | 说明 |
 | --- | --- |
-| 入口 | 侧栏 `.side-promo`「Upgrade & guide」→ `MembershipModal` |
+| 入口 | **游客**：侧栏「Upgrade & guide」→ `MembershipModal`。**已登录（v0.6.35）**：侧栏用户 pill / 顶栏用户芯片 → 同弹层 |
 | 档位 | **Lite**（免费）/ **Pro** / **Ultra**（无 Pro+）；权益与标价见 `ui/src/api/membership.ts` |
 | 周期 | 包月 / 年费 Tab（年费约省 20%） |
 | 签到积分 | 注册 stub（首次访问写入）后每日签到 +10；余额 localStorage；推广位展示余额 |
@@ -428,9 +428,10 @@ v0.6.24 起，行情 / 交易 / 风控 / 回测等**既是侧栏一级目录**�
 
 | 项 | 说明 |
 | --- | --- |
-| 顶栏右侧 | **v0.6.31**：游客不再显示登录/注册；已登录：用户芯片 + 退出（保留 GitHub 胶囊） |
-| 侧栏底部 | 游客：登录引导文案 + 登录/注册（**游客鉴权主入口**）；已登录：用户 pill + 退出；Upgrade 卡保留 |
+| 顶栏右侧 | **v0.6.31**：游客不再显示登录/注册；已登录：用户芯片 + 退出（保留 GitHub 胶囊）。**v0.6.35**：点用户芯片打开升级/签到 |
+| 侧栏底部 | 游客：Upgrade 卡 + 登录引导 + 登录/注册（**游客鉴权主入口**）。**v0.6.35**：登录后隐藏 Upgrade 卡与登录区；仅用户 pill + 退出，点 pill 开升级/签到 |
 | 弹层 | 登录 / 注册 Tab；注册与忘记密码：邮箱 + 验证码 + 密码（`api/authMail.ts` stub）；第三方：微信、飞书、GitHub（官方 SVG，固定 20×20 方框 + `object-fit: contain`）；底部为柔和免责说明（无刺眼 monospace 路径） |
+| 本地测试账号 | **v0.6.35**：仅 `npm run dev`；从 `.env.development.local` 读 `VITE_LOCAL_TEST_EMAIL` / `VITE_LOCAL_TEST_PASSWORD` 预填登录框；`import.meta.env.DEV` 守卫，生产构建不嵌入。模板见 `ui/.env.development.example` |
 | 遮罩关闭 | **v0.6.34**：`useBackdropDismiss`；选中弹层内文字后拖出松开不关闭；点遮罩按下并松开才关 |
 | 状态 | `composables/useAuth`：`guest \| signedIn`，localStorage 持久化 |
 | 防误拖 | 侧栏/顶栏 `user-select` / `-webkit-user-drag: none` + `dragstart` preventDefault |
@@ -721,4 +722,5 @@ v1 静态数据放在 `ui/src/data/home-discover.ts`（或暂留 `App.vue`）；
 - **v0.6.31**：顶栏移除游客登录/注册（侧栏底保留）；Auth 微信/飞书换官方方标 SVG 并锁定 20×20；底部 stub 说明改为免责式排版。  
 - **v0.6.32**：`SideNavIcon`「柜台接入」短暂改为插头→网关。  
 - **v0.6.33**：`SideNavIcon`「柜台接入」对齐 Brokers 参考——古典三角楣 + 三柱 + 基座（同套 stroke 1.75）。  
-- **v0.6.34**：Auth / Membership 遮罩关闭改为 pointerdown+up 均在 backdrop（`useBackdropDismiss`），避免选中拖出误关。
+- **v0.6.34**：Auth / Membership 遮罩关闭改为 pointerdown+up 均在 backdrop（`useBackdropDismiss`），避免选中拖出误关。  
+- **v0.6.35**：侧栏 Upgrade + 登录/注册仅游客可见；登录后点用户区打开升级/签到；DEV 本地测试账号预填（`.env.development.local`）。

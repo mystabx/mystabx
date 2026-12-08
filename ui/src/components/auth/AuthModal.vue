@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { getLocalDevAuthPrefill } from "../../api/localDevAuth";
 import { useAuth, type AuthMode } from "../../composables/useAuth";
 import { useBackdropDismiss } from "../../composables/useBackdropDismiss";
 import { useTheme } from "../../composables/useTheme";
@@ -81,8 +82,19 @@ function resetFields() {
   clearCooldown();
 }
 
+/** Prefill login fields from `.env.development.local` only when `import.meta.env.DEV`. */
+function applyLocalDevPrefill() {
+  if (authMode.value !== "login") return;
+  const prefill = getLocalDevAuthPrefill();
+  if (!prefill) return;
+  email.value = prefill.email;
+  password.value = prefill.password;
+}
+
 watch(open, (v) => {
-  if (v) resetFields();
+  if (!v) return;
+  resetFields();
+  applyLocalDevPrefill();
 });
 
 watch(authMode, () => {

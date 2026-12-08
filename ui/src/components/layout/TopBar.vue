@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { useAuth } from "../../composables/useAuth";
 import { useChromeGlass } from "../../composables/useChromeGlass";
+import { useMembership } from "../../composables/useMembership";
 import { useTheme } from "../../composables/useTheme";
 
 const { chromeGlass } = useChromeGlass();
 const { theme, toggleTheme } = useTheme();
 const { isSignedIn, user, signOut } = useAuth();
+const { openUpgrade } = useMembership();
 </script>
 
 <template>
@@ -60,8 +62,9 @@ const { isSignedIn, user, signOut } = useAuth();
           type="button"
           class="user-chip"
           draggable="false"
-          :aria-label="`当前用户 ${user?.displayName}`"
-          :title="user?.email || user?.provider || ''"
+          :aria-label="`当前用户 ${user?.displayName}，打开升级与签到`"
+          :title="user?.email || user?.provider || '已登录 · 点击打开升级与签到'"
+          @click="openUpgrade"
         >
           <span class="av user-av-fallback" aria-hidden="true">
             {{ (user?.displayName || "?").charAt(0).toUpperCase() }}

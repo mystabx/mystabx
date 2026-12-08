@@ -1,5 +1,6 @@
 import { computed, ref } from "vue";
 import { clearCode, sendVerificationCode, verifyCode, type MailPurpose } from "../api/authMail";
+import { acceptsLocalDevSignIn } from "../api/localDevAuth";
 
 export type AuthStatus = "guest" | "signedIn";
 export type AuthMode = "login" | "register" | "forgot";
@@ -69,10 +70,16 @@ export function useAuth() {
     authOpen.value = false;
   }
 
-  function signInLocal(email: string, _password: string) {
+  function signInLocal(email: string, password: string) {
     const trimmed = email.trim().toLowerCase();
     if (!trimmed || !trimmed.includes("@")) {
       authFlash.value = "请输入有效邮箱";
+      return false;
+    }
+    // DEV-only: when local test account is configured, enforce its password.
+    const localCheck = acceptsLocalDevSignIn(trimmed, password);
+    if (localCheck === false) {
+      authFlash.value = "本地测试账号密码不正确";
       return false;
     }
     const name = trimmed.split("@")[0] || "user";
@@ -84,7 +91,7 @@ export function useAuth() {
       provider: "email",
     });
     markRegistered();
-    authFlash.value = "登录成功（本地 stub）";
+    authFlash.value = localCheck === true ? "登录成功（本地测试账号）" : "登录成功（本地 stub）";
     authOpen.value = false;
     return true;
   }

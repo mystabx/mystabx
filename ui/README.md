@@ -22,10 +22,12 @@ src/
   assets/brand/           # 预留；运行时字标仍用 public/
 ```
 
-首页为 **quant.land / quants.md 风格布局克隆**。左侧 **§10.1 IA**（首页 / 浏览 / 学习）带 hover/active 与防误拖；游客 **登录 / 注册** 在侧栏底部（顶栏不放）；已登录显示用户 stub + 退出。Upgrade & guide 打开会员弹层（**Lite / Pro / Ultra**）。PaidContentCard / Upgrade 英文标题用 **Inter**（`--font-sans`），中文 UI 用 **Hanken**（`--font-ui`）。CTP `/ws/md` 仍订阅玉米主力。
+首页为 **quant.land / quants.md 风格布局克隆**。左侧 **§10.1 IA**（首页 / 浏览 / 学习）带 hover/active 与防误拖；游客侧栏底 **Upgrade & guide + 登录/注册**；登录后隐藏推广位，点用户 pill / 顶栏芯片打开会员弹层（**Lite / Pro / Ultra** + 签到）。PaidContentCard / Upgrade 英文标题用 **Inter**（`--font-sans`），中文 UI 用 **Hanken**（`--font-ui`）。CTP `/ws/md` 仍订阅玉米主力。
 
 ```bash
 cd ui && npm install && npm run dev
 ```
+
+可选：复制 `.env.development.example` → `.env.development.local`，填入 `VITE_LOCAL_TEST_EMAIL` / `VITE_LOCAL_TEST_PASSWORD`，开发态 Auth 登录框会预填（仅 `import.meta.env.DEV`；生产构建不读该文件）。
 
 开发期由 Vite 代理 `/api` 与 `/ws` 到 `http://127.0.0.1:8080`。行情合同见 [../docs/ctp-md-ws.md](../docs/ctp-md-ws.md)。

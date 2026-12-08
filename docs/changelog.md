@@ -2,9 +2,15 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.34**（2026-12-08，Asia/Shanghai）
+当前版本：**v0.6.35**（2026-12-08，Asia/Shanghai）
 
 ---
+
+## v0.6.35 — 2026-12-08
+
+- 侧栏 Upgrade & guide + 登录/注册推广区仅对**游客**展示；登录后隐藏。
+- 已登录：点击侧栏用户 pill / 顶栏用户芯片打开升级与签到弹层（`MembershipModal`）。
+- 本地开发：Auth 弹层可从 `.env.development.local`（`VITE_LOCAL_TEST_*`）预填测试邮箱/密码；仅 `import.meta.env.DEV` 生效，不进生产构建。
 
 ## v0.6.34 — 2026-12-08
 
