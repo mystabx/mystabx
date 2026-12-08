@@ -10,24 +10,36 @@ import {
 import { userAvatarLabel } from "../../api/userDisplay";
 import { useAuth } from "../../composables/useAuth";
 import { useMembership } from "../../composables/useMembership";
-import { useTheme } from "../../composables/useTheme";
+import { useTheme, type ThemePreference } from "../../composables/useTheme";
 import { useUserMenu } from "../../composables/useUserMenu";
 
 const open = defineModel<boolean>("open", { default: false });
 
 const { user, signOut } = useAuth();
 const { pointsBalance, openUpgrade, refreshPoints } = useMembership();
-const { theme, toggleTheme } = useTheme();
+const { themePreference, setThemePreference } = useTheme();
 const { anchor, preferUp, closeUserMenu } = useUserMenu();
 
 const checkinFlash = ref("");
 const checkedIn = ref(false);
 const stubNote = ref("");
 const storedTierId = ref(loadStoredTier());
+const themeOpen = ref(false);
+
+const themeOptions: { id: ThemePreference; label: string }[] = [
+  { id: "dark", label: "暗色" },
+  { id: "light", label: "亮色" },
+  { id: "system", label: "跟随系统" },
+];
 
 const avatarLabel = computed(() => userAvatarLabel(user.value?.displayName));
 const avatarWide = computed(() => avatarLabel.value.length > 1);
 const tierName = computed(() => tierById(storedTierId.value).name);
+
+const themeTrailing = computed(() => {
+  const hit = themeOptions.find((o) => o.id === themePreference.value);
+  return hit?.label || "跟随系统";
+});
 
 const panelStyle = computed(() => {
   const a = anchor.value;
@@ -62,6 +74,7 @@ function dismiss() {
   closeUserMenu();
   open.value = false;
   stubNote.value = "";
+  themeOpen.value = false;
 }
 
 function onUpgrade() {
@@ -91,9 +104,14 @@ function onStub(label: string) {
   stubNote.value = `${label} · 即将接入（stub）`;
 }
 
-function onTheme() {
-  toggleTheme();
-  stubNote.value = theme.value === "dark" ? "已切换到深色主题" : "已切换到浅色主题";
+function toggleThemeSubmenu() {
+  themeOpen.value = !themeOpen.value;
+  stubNote.value = "";
+}
+
+function onPickTheme(pref: ThemePreference) {
+  setThemePreference(pref);
+  stubNote.value = "";
 }
 
 function onSignOut() {
@@ -120,6 +138,7 @@ watch(open, (v) => {
     refreshCheckin();
     checkinFlash.value = "";
     stubNote.value = "";
+    themeOpen.value = false;
   }
 });
 
@@ -207,11 +226,33 @@ onUnmounted(() => {
             <span class="um-trailing">简体中文</span>
           </button>
         </li>
-        <li>
-          <button type="button" role="menuitem" @click="onTheme">
+        <li class="um-theme-item">
+          <button
+            type="button"
+            role="menuitem"
+            :aria-expanded="themeOpen"
+            @click="toggleThemeSubmenu"
+          >
             主题
-            <span class="um-trailing">{{ theme === "dark" ? "深色" : "浅色" }}</span>
+            <span class="um-trailing">
+              {{ themeTrailing }}
+              <span class="um-chev" :class="{ open: themeOpen }" aria-hidden="true">›</span>
+            </span>
           </button>
+          <ul v-if="themeOpen" class="um-submenu" role="menu" aria-label="主题">
+            <li v-for="opt in themeOptions" :key="opt.id">
+              <button
+                type="button"
+                role="menuitemradio"
+                :aria-checked="themePreference === opt.id"
+                :class="{ on: themePreference === opt.id }"
+                @click="onPickTheme(opt.id)"
+              >
+                <span>{{ opt.label }}</span>
+                <span v-if="themePreference === opt.id" class="um-check" aria-hidden="true">✓</span>
+              </button>
+            </li>
+          </ul>
         </li>
         <li>
           <button type="button" role="menuitem" @click="onStub('设置')">设置</button>

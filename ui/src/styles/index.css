@@ -1012,6 +1012,67 @@ p {
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.um-chev {
+  display: inline-block;
+  transition: transform 0.15s var(--ease);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.um-chev.open {
+  transform: rotate(90deg);
+}
+
+.um-theme-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.um-submenu {
+  list-style: none;
+  margin: 2px 0 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--sunken) 70%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+}
+
+.um-submenu button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+
+.um-submenu button:hover {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+.um-submenu button.on {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.um-check {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .um-note {
