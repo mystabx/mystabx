@@ -2,9 +2,14 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.53**（2026-12-08，Asia/Shanghai）
+当前版本：**v0.6.54**（2026-12-08，Asia/Shanghai）
 
 ---
+
+## v0.6.54 — 2026-12-08
+
+- 后台「行情」落地：`#/backend/markets` 换 `BackendMarketsPage`（全宽铺满）——多面板演示报价（股指 / 外汇 / 商品 / 涨跌）、NAME·LAST·CHG·CHG%·HIGH·LOW、搜索与筛选真过滤、选中行看图区（sparkline + K 线占位）、自选星标（localStorage）。
+- `product-design.md` 新增 **§12.6**（目标 / 布局 / 操作流程 / 非目标 / 验收）；§12.3 行情标为已落地。
 
 ## v0.6.53 — 2026-12-08
 

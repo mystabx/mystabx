@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.53 |
+| 版本 | v0.6.54 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | **v0.6.53**：门户↔后台标签复用（focus 已开 / 命名窗口）；明细见 [changelog.md](changelog.md) |
+| 状态 | **v0.6.54**：后台「行情」多市场报价 / 自选 / 看图（§12.6）；明细见 [changelog.md](changelog.md) |
 | 许可证 | **GNU AGPL-3.0**（根目录 [LICENSE](../LICENSE)）；第三方 CTP 等仍随厂商要求 |
 
 ## 1. 一句话定位
@@ -750,7 +750,8 @@ v1 静态数据放在 `ui/src/data/home-discover.ts`（或暂留 `App.vue`）；
 - **v0.6.50**：MembershipModal 续费提示行固定高度防抖动。  
 - **v0.6.51**：会员标价重排（连续包月 < 包月；年费折算更优）；`continuousMonthly` + 动态年费节省角标。  
 - **v0.6.52**：docs 表首列 CJK 横排；「量化平台演示」登录成功开后台新标签；后台主内容区全宽铺满；头像兜底单行。  
-- **v0.6.53**：门户↔后台切换复用标签（BroadcastChannel + 命名窗口 focus）。
+- **v0.6.53**：门户↔后台切换复用标签（BroadcastChannel + 命名窗口 focus）。  
+- **v0.6.54**：后台「行情」从 stub 换为可操作演示板（§12.6：多面板报价 / 自选 / 看图占位）。
 
 ## 12. 后台侧栏信息架构（量化平台演示）
 
@@ -765,7 +766,7 @@ v1 静态数据放在 `ui/src/data/home-discover.ts`（或暂留 `App.vue`）；
 | 路由前缀 | `#/home`、`#/{slug}`、`#/{slug}/{name}` | `#/backend/home`、`#/backend/{module}` |
 | 鉴权 | 公开可读；会员 stub 可选 | `requiresAuth`；游客点顶栏「量化平台演示」→ Auth |
 | 入口 | 默认站 | 门户顶栏「量化平台演示」→ 打开或**聚焦**已开后台标签；后台「返回门户」→ 打开或聚焦已开门户（v0.6.53） |
-| 页面形态 | docs 列表 / markdown 渲染 | 工作台 + 模块 stub（后续接真实行情/交易面板）。**v0.6.52**：主内容区铺满侧栏+顶栏之间（无门户 1480/720 窄栏）；后台隐藏门户页脚 |
+| 页面形态 | docs 列表 / markdown 渲染 | 工作台 + 模块页（行情已接演示板 §12.6；其余 stub）。**v0.6.52**：主内容区铺满侧栏+顶栏之间（无门户 1480/720 窄栏）；后台隐藏门户页脚 |
 
 ### 12.2 侧栏菜单树（固定）
 
@@ -789,7 +790,7 @@ v1 静态数据放在 `ui/src/data/home-discover.ts`（或暂留 `App.vue`）；
 ```
 
 - 实现：`ui/src/components/nav/navConfig.ts`（`backendNavGroups`）+ `SideBar.vue`（`shell === backend` 时渲染）。  
-- 路由：`ui/src/router/index.ts` 按 `backendNav` 注册；模块页组件 `BackendStubPage.vue`（占位，可换真页）。  
+- 路由：`ui/src/router/index.ts` 按 `backendNav` 注册；**行情** → `BackendMarketsPage.vue`（§12.6）；其余模块页 `BackendStubPage.vue`（占位，可换真页）。  
 - 图标复用门户 `SideNavIcon` key；侧栏 **不**传 `show-count`（无 docs 计数）。
 
 ### 12.3 逐项说明（壳阶段）
@@ -797,7 +798,7 @@ v1 静态数据放在 `ui/src/data/home-discover.ts`（或暂留 `App.vue`）；
 | 分组 | 显示名 | route name | 一句话 | v1 |
 | --- | --- | --- | --- | --- |
 | — | 工作台 | `backend-home` | 登录后演示首页；会话 / 档位摘要 | 必做壳（已有 `BackendHomePage`） |
-| 交易 | 行情 | `backend-markets` | 多市场报价 / 自选 / 看图占位 | 可先做壳 |
+| 交易 | 行情 | `backend-markets` | 多市场报价 / 自选 / 看图占位 | **v0.6.54 已落地**（§12.6） |
 | 交易 | 交易台 | `backend-trading` | 下单板、盘口、委托 / 持仓 blotter | 可先做壳 |
 | 交易 | 组合 | `backend-portfolio` | 净值、持仓配置、成交摘要 | 可先做壳 |
 | 研究 | 资讯 | `backend-news` | 快讯列表 + 详情 | 可先做壳 |
@@ -820,4 +821,56 @@ v1 静态数据放在 `ui/src/data/home-discover.ts`（或暂留 `App.vue`）；
 - [ ] 后台侧栏无 docs 文件计数；切换门户后 Browse 计数仍来自 `/api/docs`。  
 - [ ] 顶栏在后台显示「返回门户」，在门户显示「量化平台演示」。  
 - [ ] 后台 `#/backend/*` 主内容区铺满侧栏与顶栏之间（无居中窄栏）；门户 docs 布局不受影响。  
-- [ ] 「量化平台演示」/「返回门户」在目标壳已开时 focus 该标签，不额外 `window.open` 堆叠。
+- [ ] 「量化平台演示」/「返回门户」在目标壳已开时 focus 该标签，不额外 `window.open` 堆叠。  
+- [ ] 行情模块验收见 §12.6.5（非 stub）。
+
+### 12.6 行情模块（`backend-markets`，v0.6.54）
+
+> 把侧栏「行情」从 `BackendStubPage` 换成可操作的演示行情板；布局铺满后台主区（沿用 v0.6.52 full-bleed）。对标 Fincept MARKETS：多面板报价 + 选中看图；数据先演示，真盘仍走 `/ws/md`。
+
+#### 12.6.1 目标与边界
+
+| 项 | 说明 |
+| --- | --- |
+| 路由 | `#/backend/markets`，`name: backend-markets`，`requiresAuth`，`shell: backend` |
+| 实现 | `ui/src/pages/BackendMarketsPage.vue` + `data/backend-markets-demo.ts` + `composables/useMarketsWatchlist.ts` |
+| 数据 | **演示报价**（股指 / 外汇 / 商品 / 涨跌）；标注 DEMO。玉米主力等真 tick 仍由顶栏芯片 / `/ws/md` 路径负责，**本页不冒充实盘** |
+| 与门户 | 门户 Browse「行情」(`#/marketdata`) 仍是 docs 知识目录；后台「行情」是工作台报价板，**不得合并路由** |
+
+#### 12.6.2 布局（full-bleed）
+
+```
+┌─ 工具栏：标题 · 搜索 · 面板筛选（全部/股指/外汇/商品/涨跌/自选）· DEMO 徽章 ─┐
+│ 报价区（可滚动多面板表）          │ 看图区（宽屏右侧 / 窄屏下方）              │
+│  NAME LAST CHG CHG% HIGH LOW    │  合约摘要 · sparkline · K线占位 · 自选钮   │
+└─────────────────────────────────┴──────────────────────────────────────────┘
+```
+
+- 列固定：**NAME · LAST · CHG · CHG% · HIGH · LOW**（另加星标列）。  
+- 筛选为**真过滤**（不匹配行不渲染，非仅改透明度）。  
+- 宽屏：`报价 | 看图` 两列；≤1100px 上下堆叠。  
+- 选中行：左侧强调条 + 背景；键盘 Enter 可选中。
+
+#### 12.6.3 UI 操作流程
+
+1. 登录后进入后台 → 侧栏「交易 → 行情」→ `#/backend/markets`。  
+2. 默认「全部」展示股指 / 外汇 / 商品 / 涨跌多面板；点击筛选芯片只保留该面板（或「自选」）。  
+3. 搜索框按代码 / 名称 / 交易所过滤当前可见行。  
+4. 点击行（或 Enter）→ 右侧（窄屏下方）看图区更新：最新价、涨跌、demo sparkline、HIGH/LOW、K 线占位。  
+5. 点星标加入 / 移出自选；`localStorage` 键 `mystabx.backend.markets.watchlist.v1` 持久化；「自选」筛选只显示已收藏。  
+6. 「← 返回工作台」回 `#/backend/home`。
+
+#### 12.6.4 非目标（本版推迟）
+
+- 多合约 CTP / mock 实时看板订阅与断线重连（本页仍 DEMO）。  
+- 真实 K 线库（TradingView / 自研 canvas）、盘口深度、分时成交。  
+- 从行情一键跳转交易台下单 / 带合约参数。  
+- 涨跌榜服务端聚合、板块热力、全球时段条。
+
+#### 12.6.5 验收
+
+- [ ] `#/backend/markets` 渲染 `BackendMarketsPage`（非 stub 文案）。  
+- [ ] 主区铺满侧栏+顶栏之间；筛选 / 搜索真过滤；选中行驱动看图区。  
+- [ ] 自选星标可切换且刷新后仍在；「自选」空态有提示。  
+- [ ] 页面有 DEMO 标识；不声称数据来自实盘 CTP。  
+- [ ] 窄屏堆叠可用；`prefers-reduced-motion` 下关闭入场动画。

@@ -53,7 +53,7 @@ export const backendHomeNav: NavItemDef = {
 
 /**
  * 后台固定侧栏（product-design §12）。
- * Fincept 终端模块风格：交易 / 研究 / 系统；路由 stub 可后续换真页。
+ * Fincept 终端模块风格：交易 / 研究 / 系统；行情已换真页（§12.6），其余 stub 可后续换。
  */
 export const backendNavGroups: NavGroupDef[] = [
   {

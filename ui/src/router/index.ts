@@ -8,6 +8,7 @@ import {
 } from "../components/nav/navConfig";
 import { useAuth } from "../composables/useAuth";
 import BackendHomePage from "../pages/BackendHomePage.vue";
+import BackendMarketsPage from "../pages/BackendMarketsPage.vue";
 import BackendStubPage from "../pages/BackendStubPage.vue";
 import DocsArticlePage from "../pages/DocsArticlePage.vue";
 import DocsCatalogPage from "../pages/DocsCatalogPage.vue";
@@ -20,17 +21,21 @@ const portalDocRoutes = docsSlugs.map((slug) => ({
   meta: { title: iaLabels[slug] || slug, shell: "portal" },
 }));
 
+const MARKETS_ROUTE = "backend-markets";
+
 /** Fixed backend menus (§12) — paths from navConfig, never docs/<slug>. */
-const backendStubRoutes = backendNav.map((item) => ({
-  path: item.path || `/backend/${item.slug.replace(/^backend-/, "")}`,
-  name: item.routeName || item.slug,
-  component: BackendStubPage,
-  meta: {
-    title: item.label,
-    shell: "backend",
-    requiresAuth: true,
-  },
-}));
+const backendStubRoutes = backendNav
+  .filter((item) => (item.routeName || item.slug) !== MARKETS_ROUTE)
+  .map((item) => ({
+    path: item.path || `/backend/${item.slug.replace(/^backend-/, "")}`,
+    name: item.routeName || item.slug,
+    component: BackendStubPage,
+    meta: {
+      title: item.label,
+      shell: "backend",
+      requiresAuth: true,
+    },
+  }));
 
 export const router = createRouter({
   history: createWebHashHistory(),
@@ -47,6 +52,12 @@ export const router = createRouter({
       name: backendHomeNav.routeName || "backend-home",
       component: BackendHomePage,
       meta: { title: "量化平台演示", shell: "backend", requiresAuth: true },
+    },
+    {
+      path: "/backend/markets",
+      name: MARKETS_ROUTE,
+      component: BackendMarketsPage,
+      meta: { title: "行情", shell: "backend", requiresAuth: true },
     },
     ...backendStubRoutes,
     ...portalDocRoutes,

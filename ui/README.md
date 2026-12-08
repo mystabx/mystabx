@@ -18,11 +18,11 @@ src/
     membership/           # MembershipModal
     auth/                 # AuthModal
     home/                 #（预留）
-  pages/                  # HomePage + Docs* + BackendHome/Stub
+  pages/                  # HomePage + Docs* + BackendHome/Markets/Stub
   assets/brand/           # 预留；运行时字标仍用 public/
 ```
 
-首页为 **quant.land / quants.md 风格布局克隆**。左侧 **§10.1 IA**（首页 / 浏览 / 学习）带 hover/active 与防误拖；游客侧栏底 **Upgrade & guide + 登录/注册**；登录后隐藏推广位，点侧栏用户卡打开 **UserMenu**（升级权益 → 会员弹层；主题子菜单；签到 / 退出；右上角关闭）。顶栏无用户芯片；**量化平台演示**：游客开登录，已登录进 `#/backend/home` stub。头像：英文首词首字母或中文末两字。PaidContentCard / Upgrade 英文标题用 **Inter**（`--font-sans`），中文 UI 用 **Hanken**（`--font-ui`）。CTP `/ws/md` 仍订阅玉米主力。
+首页为 **quant.land / quants.md 风格布局克隆**。左侧 **§10.1 IA**（首页 / 浏览 / 学习）带 hover/active 与防误拖；游客侧栏底 **Upgrade & guide + 登录/注册**；登录后隐藏推广位，点侧栏用户卡打开 **UserMenu**（升级权益 → 会员弹层；主题子菜单；签到 / 退出；右上角关闭）。顶栏无用户芯片；**量化平台演示**：游客开登录，已登录进 `#/backend/home`；后台「行情」`#/backend/markets` 为多面板演示板（§12.6）。头像：英文首词首字母或中文末两字。PaidContentCard / Upgrade 英文标题用 **Inter**（`--font-sans`），中文 UI 用 **Hanken**（`--font-ui`）。CTP `/ws/md` 仍订阅玉米主力。
 
 ```bash
 cd ui && npm install && npm run dev
