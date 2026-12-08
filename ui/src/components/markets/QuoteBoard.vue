@@ -115,6 +115,16 @@ watch(
           <h2 class="qb-title">
             <span class="qb-name">{{ name }}</span>
             <span v-if="isMain" class="qb-main">主力</span>
+            <button
+              v-if="!inWatchlist && inst"
+              type="button"
+              class="qb-add"
+              aria-label="加入自选"
+              title="加入自选"
+              @click="emit('add-to-watchlist')"
+            >
+              +
+            </button>
             <span
               class="qb-last"
               :class="[lastCls, { flash }]"
@@ -129,12 +139,6 @@ watch(
               {{ formatPct(chg.pct) }}
             </span>
           </h2>
-          <p v-if="!inWatchlist && inst" class="qb-temp">
-            未在自选 ·
-            <button type="button" class="qb-link" @click="emit('add-to-watchlist')">
-              加入自选
-            </button>
-          </p>
         </div>
 
         <div class="qb-tf" role="tablist" aria-label="周期">
@@ -262,19 +266,30 @@ watch(
   animation: price-flash 0.45s ease;
 }
 
-.qb-temp {
-  margin: 2px 0 0;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.qb-link {
-  border: none;
+.qb-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--rule));
   background: transparent;
   color: var(--accent);
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
   cursor: pointer;
-  padding: 0;
+  font-family: var(--font-ui);
+}
+
+.qb-add:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
 }
 
 .qb-tf {
