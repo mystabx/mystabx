@@ -57,7 +57,7 @@ cp deploy/config/hongyuan.toml.example deploy/config/hongyuan.local.toml
 ## 4. 与 SDK / 构建的关系
 
 - 头文件与合规 PDF：`third_party/ctp/`（可入库）
-- macOS framework / Linux `.so`：本地放置，gitignore
+- macOS frameworks（`macos-universal/lib/`）/ Linux `.so`（`linux-x86_64/lib/`）：本地放置，gitignore
 - 构建：`cmake -DMYSTABX_WITH_CTP=ON` 时 `gateway` 发现 SDK；默认 `OFF` 仍可编 mock
 
 ## 5. 安全约定

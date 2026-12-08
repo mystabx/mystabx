@@ -13,6 +13,9 @@ if(NOT DEFINED MYSTABX_CTP_ROOT)
   set(MYSTABX_CTP_ROOT "${CMAKE_SOURCE_DIR}/third_party/ctp")
 endif()
 
+# macOS frameworks live under macos-universal/ (fat x86_64+arm64), sibling of linux-x86_64/
+set(MYSTABX_CTP_MACOS_DIR "${MYSTABX_CTP_ROOT}/macos-universal/lib")
+
 if(MYSTABX_WITH_CTP)
   if(NOT EXISTS "${MYSTABX_CTP_ROOT}/include/ThostFtdcMdApi.h")
     message(FATAL_ERROR
@@ -24,21 +27,21 @@ if(MYSTABX_WITH_CTP)
   target_include_directories(mystabx-gateway INTERFACE "${MYSTABX_CTP_ROOT}/include")
 
   if(APPLE)
-    set(_ctp_md_fw "${MYSTABX_CTP_ROOT}/lib/thostmduserapi_se.framework")
-    set(_ctp_td_fw "${MYSTABX_CTP_ROOT}/lib/thosttraderapi_se.framework")
+    set(_ctp_md_fw "${MYSTABX_CTP_MACOS_DIR}/thostmduserapi_se.framework")
+    set(_ctp_td_fw "${MYSTABX_CTP_MACOS_DIR}/thosttraderapi_se.framework")
     if(EXISTS "${_ctp_md_fw}" AND EXISTS "${_ctp_td_fw}")
       target_link_libraries(mystabx-gateway INTERFACE
-        "-F${MYSTABX_CTP_ROOT}/lib"
+        "-F${MYSTABX_CTP_MACOS_DIR}"
         "-framework thostmduserapi_se"
         "-framework thosttraderapi_se"
       )
-      message(STATUS "mystabx-gateway: MYSTABX_WITH_CTP linked macOS frameworks")
+      message(STATUS "mystabx-gateway: MYSTABX_WITH_CTP linked macos-universal frameworks")
     else()
       message(WARNING
-        "mystabx-gateway: CTP headers present but lib/*.framework missing.\n"
+        "mystabx-gateway: CTP headers present but macos-universal/lib/*.framework missing.\n"
         "Copy thostmduserapi_se.framework and thosttraderapi_se.framework into:\n"
-        "  ${MYSTABX_CTP_ROOT}/lib/\n"
-        "See third_party/ctp/README.md")
+        "  ${MYSTABX_CTP_MACOS_DIR}/\n"
+        "See third_party/ctp/macos-universal/README.md")
     endif()
   else()
     set(_ctp_md_so "${MYSTABX_CTP_ROOT}/linux-x86_64/lib/libthostmduserapi_se.so")

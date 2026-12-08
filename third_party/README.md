@@ -9,7 +9,7 @@
 | 内容 | 入库？ |
 | --- | --- |
 | `include/` 头文件、`README*`、`PrivacyNotice/` | 是 |
-| `lib/*.framework`、`*.dylib`、`*.so`、`*.dll` | **否**（本地放置，见根 `.gitignore`） |
+| `macos-universal/lib/*.framework`、`linux-x86_64/lib/*.so`、`*.dylib`、`*.dll` | **否**（本地放置，见根 `.gitignore`） |
 
 `gateway/`（目标名 `mystabx-gateway`）是理想状态下唯一直接 `#include` CTP 头的模块。  
 对接宏源见 [docs/ctp-hongyuan.md](../docs/ctp-hongyuan.md)；安装说明见 [ctp/README.md](ctp/README.md)。

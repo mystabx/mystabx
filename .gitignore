@@ -41,8 +41,8 @@ data/ctp/**
 !data/ctp/README.md
 
 # CTP SDK binaries (headers/docs may be committed; copy frameworks/.so locally)
-third_party/ctp/lib/**
-!third_party/ctp/lib/README.md
+third_party/ctp/macos-universal/lib/**
+!third_party/ctp/macos-universal/lib/README.md
 third_party/ctp/linux-x86_64/lib/**
 !third_party/ctp/linux-x86_64/lib/.gitkeep
 third_party/ctp/**/*.framework/

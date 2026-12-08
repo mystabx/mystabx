@@ -224,7 +224,7 @@ mystabx/
 ├── engine/
 ├── catalog/
 ├── schemas/
-├── third_party/                 # CTP SDK（ctp/include 可入库；framework/.so 本地）
+├── third_party/                 # CTP SDK（ctp/include 可入库；macos-universal / linux-x86_64 本地）
 ├── deploy/                      # 宏源等配置模板（*.example；*.local.toml gitignore）
 ├── brand/                       # 图标、字标、AppIcon 尺寸包、AccentColor
 ├── cmake/                       # C++ 构建辅助（实现阶段选定）
@@ -278,7 +278,7 @@ mystabx/
 ## 7. CTP 与环境
 
 - **异步模型**：所有 Td/Md 回调按厂商线程模型入队；`gateway` 是唯一直接依赖 CTP 头文件的模块（理想状态）。  
-- **SDK 布局**：官方头文件与合规文件在 `third_party/ctp/`；macOS framework / Linux `.so` 本地放置（gitignore）。构建选项 `MYSTABX_WITH_CTP`（默认 OFF）。详见 [../third_party/ctp/README.md](../third_party/ctp/README.md)。  
+- **SDK 布局**：官方头文件与合规文件在 `third_party/ctp/`；macOS frameworks 放 `macos-universal/lib/`（官方包为 `x86_64`+`arm64` universal，故不用 `macos-arm64`）；Linux `.so` 放 `linux-x86_64/lib/`（均 gitignore）。构建选项 `MYSTABX_WITH_CTP`（默认 OFF）。详见 [../third_party/ctp/README.md](../third_party/ctp/README.md)。  
 - **宏源对接**：公开前置与凭证键见 [ctp-hongyuan.md](ctp-hongyuan.md)；可入库模板 `deploy/config/hongyuan.toml.example`；本机 `*.local.toml` 不入库。本阶段优先宏源仿真，不含 SimNow。  
 - **SimNow / 宏源仿真 / 实盘**：分配置 profile；所有 REST 响应与 WS 消息携带环境标识；界面常驻环境徽章；行情源类型写入审计。  
 - **结算与登录状态机**：由 `runtime` 统一，Vue 只渲染状态。  
