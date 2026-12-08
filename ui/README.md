@@ -18,7 +18,7 @@ src/
     membership/           # MembershipModal
     auth/                 # AuthModal
     home/                 #（预留）
-  pages/                  # HomePage + PlaceholderPage
+  pages/                  # HomePage + Docs* + BackendHome/Stub
   assets/brand/           # 预留；运行时字标仍用 public/
 ```
 

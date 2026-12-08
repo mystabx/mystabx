@@ -14,9 +14,13 @@ const tierName = computed(() => tierById(loadStoredTier()).name);
       <p class="hero-kicker">量化平台演示 · 后台</p>
       <h1>工作台</h1>
       <p class="lede">
-        这里是<strong>量化平台演示</strong>（后台）首页占位（
+        这里是<strong>量化平台演示</strong>（后台）工作台（
         <code>#/backend/home</code>
-        ）。与<strong>知识平台</strong>（门户）共用顶栏 / 侧栏壳层，仅侧栏菜单不同；顶栏「量化平台演示」在门户以<strong>新标签</strong>打开本页。真实交易台后续接入。
+        ）。与<strong>知识平台</strong>（门户）共用
+        <code>AppShell</code>
+        ，侧栏为<strong>固定菜单</strong>（§12：交易 / 研究 / 系统），不读
+        <code>docs/</code>
+        。顶栏「量化平台演示」在门户以<strong>新标签</strong>打开本页。
       </p>
 
       <section class="bh-card" aria-label="当前会话">

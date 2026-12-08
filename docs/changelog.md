@@ -2,9 +2,15 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.46**（2026-12-08，Asia/Shanghai）
+当前版本：**v0.6.47**（2026-12-08，Asia/Shanghai）
 
 ---
+
+## v0.6.47 — 2026-12-08
+
+- **后台固定侧栏 IA**：`product-design.md` 新增 **§12**（工作台 + 交易 / 研究 / 系统）；`backendNavGroups` 分组渲染；模块页改用 `BackendStubPage`（标明后台、非 docs 驱动）。
+- 门户仍走 `docs/<slug>/` 浏览；后台路由仅 `#/backend/*`，与 docs 目录解耦。
+- 去掉误用于后台的「知识目录」占位页。
 
 ## v0.6.46 — 2026-12-08
 

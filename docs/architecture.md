@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.46（本文结构修订主线止于 v0.6.8；产品当前见 [changelog.md](changelog.md)） |
+| 版本 | v0.6.47（本文结构修订主线止于 v0.6.8；产品当前见 [changelog.md](changelog.md)） |
 | 日期 | 2026-12-08（Asia/Shanghai） |
 | 状态 | 重建基线；C++ Drogon **`server_api`**（REST + WS，无 CTP 链接）+ Vue quant.land 风格首页（顶栏次要 WS 报价芯片）；CTP 仅在 `mystabx-md-feed`；无 Drogon/二进制时回退 Python 桥（同提供 `/ws/md`）；无 CTP 资产时 mock；`start.sh` 对已占用本栈端口先 stop 再重启；版本规则见 [versioning.md](versioning.md) |
 | 许可证 | 本仓库 **GNU AGPL-3.0**（根目录 `LICENSE`）；`third_party/` CTP 等随厂商要求 |
@@ -48,7 +48,8 @@
 ### 2.1 Presentation（Vue 3，浏览器）
 
 - **技术**：Vue 3 + Vite + TypeScript；建议目录 `ui/`。  
-- **页面**：工作台、行情（自选、盘口、K 线）、交易（下单板、委托、成交、持仓）、风控视图、回测、设置。  
+- **页面**：双壳同 `AppShell`——**门户**（知识目录 / docs 浏览）与 **后台**（量化演示：工作台、行情、交易台、组合、资讯、回测、策略、分析、设置、个人资料；见 product-design §12）。  
+- **后台菜单**：代码内固定（`backendNavGroups`），不映射 `docs/<slug>/`。  
 - **数据**：通过 REST 拉取快照与配置；通过 WebSocket 接收行情与订单回报。  
 - **图表**：浏览器 Canvas/WebGL 图表库渲染；数据来自后端。  
 - **约束**：不在前端实现任何风控或交易判断；前端校验只为体验，后端校验为准。  
@@ -367,7 +368,7 @@ v1 建议规则类别（实现可裁剪）：
 
 ## 11. 相关文档
 
-- [product-design.md](product-design.md) — 产品定位与侧栏信息架构（§10，v0.6.27：游客登录 stub + `ui/src` 分层；会员 Lite/Pro/Ultra；柜台接入 / 行情 / 交易 / 风控 / 回测 / 搭建指南等）；§11 首页发现区（柜台接入 / Start here）  
+- [product-design.md](product-design.md) — 产品定位与门户侧栏（§10）/ 首页发现区（§11）/ **后台固定侧栏（§12）**；命名：门户 vs 后台  
 - [versioning.md](versioning.md) — 产品 x.y.z 版本规则  
 - [changelog.md](changelog.md) — 每次 z 的变更明细  
  

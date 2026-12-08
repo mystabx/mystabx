@@ -6,7 +6,7 @@ import PaidContentCard from "../home/PaidContentCard.vue";
 import NavItem from "../nav/NavItem.vue";
 import {
   backendHomeNav,
-  backendNav,
+  backendNavGroups,
   browseNav,
   homeNav,
   learnNav,
@@ -70,9 +70,14 @@ const brandTo = computed(() =>
     <nav class="side-nav" @dragstart.capture.prevent>
       <template v-if="isBackend">
         <NavItem :item="backendHomeNav" :show-count="false" />
-        <div class="side-section">
-          <div class="side-h">模块 Modules</div>
-          <NavItem v-for="item in backendNav" :key="item.slug" :item="item" :show-count="false" />
+        <div v-for="group in backendNavGroups" :key="group.heading" class="side-section">
+          <div class="side-h">{{ group.heading }}</div>
+          <NavItem
+            v-for="item in group.items"
+            :key="item.slug"
+            :item="item"
+            :show-count="false"
+          />
         </div>
       </template>
       <template v-else>

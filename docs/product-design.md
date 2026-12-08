@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.46 |
+| 版本 | v0.6.47 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | **v0.6.46**：后台顶栏「返回门户」；档位徽章用户名右上角标。明细见 [changelog.md](changelog.md) |
+| 状态 | **v0.6.47**：后台固定侧栏 IA（§12）落地；stub 页与门户 docs 浏览解耦。明细见 [changelog.md](changelog.md) |
 | 许可证 | **GNU AGPL-3.0**（根目录 [LICENSE](../LICENSE)）；第三方 CTP 等仍随厂商要求 |
 
 ## 1. 一句话定位
@@ -404,6 +404,7 @@ v0.6.24 起，行情 / 交易 / 风控 / 回测等**既是侧栏一级目录**�
 - Vue 首页（v0.6.9 克隆，经 v0.6.10–v0.6.42 迭代）：**侧栏已按 §10.1 显示**首页 / 浏览（柜台接入…专题）/ 学习（系统学习、社区规划中、搭建手册 Ebook）；图标 key 对齐新 slug（`SideNavIcon.vue`）。  
 - **v0.6.42**：浏览 / 学习各项映射 `docs/<slug>/`；列表页列出该目录 `.md`，详情页渲染正文；侧栏计数 = 文件数（见 [README.md](README.md)）。  
 - **命名**：知识平台 = **门户**；量化平台演示 = **后台**（同壳层，侧栏菜单不同；顶栏入口新标签打开）。  
+- **后台侧栏**见 §12（固定菜单，非 `docs/` 驱动）。  
 - 首页发现区两块见 §11（`home-discover.ts` 已落地）。  
 - 游客侧栏底部 **Upgrade & guide** 打开会员升级弹层（§10.9）；已登录点用户区打开。搭建手册仍在 `#/playbook`。
 
@@ -433,7 +434,7 @@ v0.6.24 起，行情 / 交易 / 风控 / 回测等**既是侧栏一级目录**�
 
 | 项 | 说明 |
 | --- | --- |
-| 顶栏右侧 | **v0.6.31**：游客不再显示登录/注册（保留 GitHub 胶囊）。**v0.6.38**：主题旁「量化平台演示」。**v0.6.42**：知识平台=门户、量化平台演示=后台；已登录在**新标签**打开后台（同壳层、侧栏菜单不同）；游客 → Auth。**v0.6.40**：去掉顶栏用户芯片，用户入口仅侧栏。**v0.6.46**：后台顶栏按钮文案「返回门户」 |
+| 顶栏右侧 | **v0.6.31**：游客不再显示登录/注册（保留 GitHub 胶囊）。**v0.6.38**：主题旁「量化平台演示」。**v0.6.42**：知识平台=门户、量化平台演示=后台；已登录在**新标签**打开后台（同壳层、侧栏菜单不同）；游客 → Auth。**v0.6.40**：去掉顶栏用户芯片，用户入口仅侧栏。**v0.6.46**：后台顶栏按钮文案「返回门户」。**v0.6.47**：后台侧栏固定 IA 见 §12 |
 | 侧栏底部 | 游客：Upgrade 卡 + 登录引导 + 登录/注册（**游客鉴权主入口**）。**v0.6.35**：登录后隐藏 Upgrade 卡与登录区；仅用户 pill。**v0.6.37**：点 pill 打开 `UserMenu` |
 | 用户菜单 | **v0.6.37**：`UserMenu` 弹出层——头像/姓名/档位/积分；升级权益 CTA；每日签到；邀请 stub；列表（我的账户/消息/语言/主题/设置…）；底部退出登录。**v0.6.39**：右上角关闭（X）。**v0.6.40**：主题子菜单暗色/亮色/跟随系统（勾选）。**v0.6.44/46**：用户名右上角档位角标。**v0.6.45**：签到为抬头右侧文字按钮；徽章 Lite 灰 / Pro 蓝 / Ultra 金；Ultra 隐藏升级权益 |
 | 弹层 | 登录 / 注册 Tab；注册与忘记密码：邮箱 + 验证码 + 密码（`api/authMail.ts` stub）；第三方：微信、飞书、GitHub（官方 SVG，固定 20×20 方框 + `object-fit: contain`）；底部为柔和免责说明（无刺眼 monospace 路径） |
@@ -740,4 +741,73 @@ v1 静态数据放在 `ui/src/data/home-discover.ts`（或暂留 `App.vue`）；
 - **v0.6.43**：跟随系统主题加固（`prefers-color-scheme` + 单一 change 监听）。  
 - **v0.6.44**：侧栏 / UserMenu 用户名旁会员档位徽章（Lite / Pro / Ultra）。  
 - **v0.6.45**：UserMenu 签到改抬头文字按钮；档位徽章分色；Ultra 隐藏升级权益横幅。  
-- **v0.6.46**：后台顶栏「返回门户」；档位徽章改为用户名右上角标样式。
+- **v0.6.46**：后台顶栏「返回门户」；档位徽章改为用户名右上角标样式。  
+- **v0.6.47**：新增 §12 后台固定侧栏 IA；`backendNavGroups` + `BackendStubPage`；与门户 docs 浏览解耦。
+
+## 12. 后台侧栏信息架构（量化平台演示）
+
+> **v0.6.47**：量化平台演示 = **后台**；知识平台 = **门户**。两者共用 `AppShell`（顶栏 / 侧栏壳层），**侧栏菜单不同**。门户 Browse/Learn 映射 `docs/<slug>/`（§10 / [README.md](README.md)）；后台侧栏为 **代码内固定菜单**，**不**读 docs 子目录、**不**显示文件计数。
+
+### 12.1 与门户的边界
+
+| 项 | 门户（知识平台） | 后台（量化平台演示） |
+| --- | --- | --- |
+| 壳层 | `AppShell` | 同左 |
+| 侧栏数据源 | `browseNav` / `learnNav` + `GET /api/docs` 计数 | `backendHomeNav` + `backendNavGroups`（固定） |
+| 路由前缀 | `#/home`、`#/{slug}`、`#/{slug}/{name}` | `#/backend/home`、`#/backend/{module}` |
+| 鉴权 | 公开可读；会员 stub 可选 | `requiresAuth`；游客点顶栏「量化平台演示」→ Auth |
+| 入口 | 默认站 | 门户顶栏「量化平台演示」→ **新标签**打开；后台顶栏「返回门户」回到知识站 |
+| 页面形态 | docs 列表 / markdown 渲染 | 工作台 + 模块 stub（后续接真实行情/交易面板） |
+
+### 12.2 侧栏菜单树（固定）
+
+```
+工作台 (backend-home)     #/backend/home
+
+交易 Trading
+├── 行情 (backend-markets)       #/backend/markets
+├── 交易台 (backend-trading)     #/backend/trading
+└── 组合 (backend-portfolio)     #/backend/portfolio
+
+研究 Research
+├── 资讯 (backend-news)          #/backend/news
+├── 回测 (backend-backtest)      #/backend/backtest
+├── 策略 (backend-algo)          #/backend/algo
+└── 分析 (backend-analytics)     #/backend/analytics
+
+系统 System
+├── 设置 (backend-settings)      #/backend/settings
+└── 个人资料 (backend-profile)   #/backend/profile
+```
+
+- 实现：`ui/src/components/nav/navConfig.ts`（`backendNavGroups`）+ `SideBar.vue`（`shell === backend` 时渲染）。  
+- 路由：`ui/src/router/index.ts` 按 `backendNav` 注册；模块页组件 `BackendStubPage.vue`（占位，可换真页）。  
+- 图标复用门户 `SideNavIcon` key；侧栏 **不**传 `show-count`（无 docs 计数）。
+
+### 12.3 逐项说明（壳阶段）
+
+| 分组 | 显示名 | route name | 一句话 | v1 |
+| --- | --- | --- | --- | --- |
+| — | 工作台 | `backend-home` | 登录后演示首页；会话 / 档位摘要 | 必做壳（已有 `BackendHomePage`） |
+| 交易 | 行情 | `backend-markets` | 多市场报价 / 自选 / 看图占位 | 可先做壳 |
+| 交易 | 交易台 | `backend-trading` | 下单板、盘口、委托 / 持仓 blotter | 可先做壳 |
+| 交易 | 组合 | `backend-portfolio` | 净值、持仓配置、成交摘要 | 可先做壳 |
+| 研究 | 资讯 | `backend-news` | 快讯列表 + 详情 | 可先做壳 |
+| 研究 | 回测 | `backend-backtest` | 回测任务与结果（接 `engine/`） | 可先做壳 |
+| 研究 | 策略 | `backend-algo` | 策略列表 / 实验室入口 | 可先做壳 |
+| 研究 | 分析 | `backend-analytics` | 筛选、关系、估值等分析族 | 可先做壳 |
+| 系统 | 设置 | `backend-settings` | 主题、密度、凭证摘要、关于 | 可先做壳 |
+| 系统 | 个人资料 | `backend-profile` | 账号 / 会话；退出登录入口可复用 UserMenu | 可先做壳 |
+
+### 12.4 非目标（本阶段）
+
+- 后台侧栏项 ↔ `docs/<slug>/` 映射或计数。  
+- RBAC / 多租户菜单裁剪（参考实现仍为单操作者）。  
+- 把门户 Browse「行情 / 交易 / 回测」与后台「行情 / 交易台 / 回测」合并为同一路由（显示名可近，path 必须分前缀）。
+
+### 12.5 验收
+
+- [ ] 登录后新标签打开 `#/backend/home`，侧栏为 §12.2 固定树（交易 / 研究 / 系统分组）。  
+- [ ] 点击各模块进入 `#/backend/...` stub，文案标明「后台」且路径正确。  
+- [ ] 后台侧栏无 docs 文件计数；切换门户后 Browse 计数仍来自 `/api/docs`。  
+- [ ] 顶栏在后台显示「返回门户」，在门户显示「量化平台演示」。

@@ -8,10 +8,10 @@ import {
 } from "../components/nav/navConfig";
 import { useAuth } from "../composables/useAuth";
 import BackendHomePage from "../pages/BackendHomePage.vue";
+import BackendStubPage from "../pages/BackendStubPage.vue";
 import DocsArticlePage from "../pages/DocsArticlePage.vue";
 import DocsCatalogPage from "../pages/DocsCatalogPage.vue";
 import HomePage from "../pages/HomePage.vue";
-import PlaceholderPage from "../pages/PlaceholderPage.vue";
 
 const portalDocRoutes = docsSlugs.map((slug) => ({
   path: `/${slug}`,
@@ -20,10 +20,11 @@ const portalDocRoutes = docsSlugs.map((slug) => ({
   meta: { title: iaLabels[slug] || slug, shell: "portal" },
 }));
 
+/** Fixed backend menus (§12) — paths from navConfig, never docs/<slug>. */
 const backendStubRoutes = backendNav.map((item) => ({
-  path: `/backend/${item.slug.replace(/^backend-/, "")}`,
+  path: item.path || `/backend/${item.slug.replace(/^backend-/, "")}`,
   name: item.routeName || item.slug,
-  component: PlaceholderPage,
+  component: BackendStubPage,
   meta: {
     title: item.label,
     shell: "backend",

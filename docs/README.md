@@ -35,4 +35,4 @@
 - `GET /api/docs/{slug}/{name}` — 正文（markdown）  
 - 前端：`#/{slug}` 列表，`#/{slug}/{name}` 渲染  
 
-量化平台演示（后台）使用同一套壳层，侧栏菜单不同，与本约定无关。
+量化平台演示（后台）使用同一套壳层，侧栏为 **固定菜单**（见 [product-design.md](product-design.md) §12），**不**映射本目录子文件夹，与本约定无关。
