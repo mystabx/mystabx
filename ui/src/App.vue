@@ -738,35 +738,37 @@ onUnmounted(() => {
                     <code>server_api</code>（REST / WebSocket）与 Vue
                     研究界面；本地可切换模拟 / 仿真行情，按架构自行扩展策略、风控与回测。
                   </p>
-                  <p class="hero-disclaimer">
-                    本站内容仅用于技术学习与研究，不构成任何投资建议，不提供代客理财、交易信号或收益承诺。期货交易具有风险，入市需谨慎。
-                  </p>
                 </div>
-                <div class="stats" aria-label="参考技术栈">
-                  <div class="stat">
-                    <span class="stat-n">CTP</span>
-                    <span class="stat-l">行情网关</span>
+                <div class="hero-features" aria-label="参考技术栈">
+                  <div class="hero-feature">
+                    <span class="hero-feature-n">CTP</span>
+                    <span class="hero-feature-l">行情网关</span>
                   </div>
-                  <div class="stat">
-                    <span class="stat-n">C++</span>
-                    <span class="stat-l">server_api</span>
+                  <div class="hero-feature">
+                    <span class="hero-feature-n">C++</span>
+                    <span class="hero-feature-l">server_api</span>
                   </div>
-                  <div class="stat">
-                    <span class="stat-n">Vue</span>
-                    <span class="stat-l">研究界面</span>
+                  <div class="hero-feature">
+                    <span class="hero-feature-n">Vue</span>
+                    <span class="hero-feature-l">研究界面</span>
                   </div>
-                  <div class="stat">
-                    <span class="stat-n">2</span>
-                    <span class="stat-l">模拟 / 仿真</span>
+                  <div class="hero-feature">
+                    <span class="hero-feature-n">2</span>
+                    <span class="hero-feature-l">模拟 / 仿真</span>
                   </div>
                 </div>
+                <p class="hero-disclaimer">
+                  本站内容仅用于技术学习与研究，不构成任何投资建议，不提供代客理财、交易信号或收益承诺。期货交易具有风险，入市需谨慎。
+                </p>
               </div>
               <div class="hero-visual">
-                <img
-                  class="brand-hero-wordmark"
-                  :src="theme === 'dark' ? '/brand-wordmark-light.png' : '/brand-wordmark-dark.png'"
-                  alt="mystabx"
-                />
+                <div class="hero-logo-panel">
+                  <img
+                    class="brand-hero-wordmark"
+                    :src="theme === 'dark' ? '/brand-wordmark-light.png' : '/brand-wordmark-dark.png'"
+                    alt="mystabx"
+                  />
+                </div>
               </div>
             </div>
           </section>
