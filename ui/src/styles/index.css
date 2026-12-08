@@ -219,23 +219,10 @@ p {
 .side-a.is-active,
 .side-a.router-link-active,
 .side-a[aria-current="page"] {
-  background: var(--surface);
+  background: var(--surface-2);
   color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--rule), var(--shadow-1);
-  font-weight: 650;
-}
-
-.side-a.is-active::before,
-.side-a.router-link-active::before,
-.side-a[aria-current="page"]::before {
-  content: "";
-  position: absolute;
-  left: 3px;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 99px;
-  background: var(--accent);
+  box-shadow: none;
+  font-weight: 600;
 }
 
 .side-a.is-active .icon,
@@ -254,7 +241,7 @@ p {
 
 .side-a.is-active .side-n,
 .side-a.router-link-active .side-n {
-  color: var(--muted);
+  color: var(--faint);
 }
 
 .side-new {
@@ -2008,13 +1995,14 @@ html[data-theme="dark"] .auth-overlay {
 }
 
 .auth-dialog {
-  width: min(420px, 100%);
+  width: min(440px, 100%);
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--rule);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-3);
-  padding: 20px 22px 22px;
+  padding: 22px 24px 24px;
+  animation: mem-rise 0.22s var(--ease);
 }
 
 .auth-head {
@@ -2022,7 +2010,24 @@ html[data-theme="dark"] .auth-overlay {
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.auth-lettermark {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: inset 0 0 0 1px var(--rule);
+  background: var(--surface-2);
 }
 
 .auth-kicker {
@@ -2039,6 +2044,7 @@ html[data-theme="dark"] .auth-overlay {
   font-family: var(--font-display);
   font-size: 22px;
   font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .auth-close {
@@ -2053,6 +2059,11 @@ html[data-theme="dark"] .auth-overlay {
   cursor: pointer;
 }
 
+.auth-close:hover {
+  color: var(--ink);
+  border-color: var(--rule-strong);
+}
+
 .auth-close svg {
   width: 16px;
   height: 16px;
@@ -2064,7 +2075,7 @@ html[data-theme="dark"] .auth-overlay {
   border-radius: 10px;
   background: var(--sunken);
   border: 1px solid var(--rule);
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .auth-tabs button {
@@ -2087,73 +2098,73 @@ html[data-theme="dark"] .auth-overlay {
 
 .auth-providers {
   display: grid;
-  gap: 8px;
-  margin-bottom: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
 }
 
 .auth-provider {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  width: 100%;
+  justify-content: center;
+  gap: 8px;
+  min-height: 84px;
   border: 1px solid var(--rule);
   background: var(--paper-3);
   color: var(--ink);
-  border-radius: 10px;
-  padding: 10px 12px;
+  border-radius: var(--r-md);
+  padding: 12px 8px;
   font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 650;
   cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 }
 
 .auth-provider:hover {
   border-color: var(--rule-strong);
   background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 
-.auth-provider .mark {
+.auth-provider .brand-logo {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 700;
-  background: var(--surface);
-  border: 1px solid var(--rule);
+  display: block;
 }
 
-.auth-provider.wechat .mark {
-  color: #07c160;
-}
-
-.auth-provider.feishu .mark {
-  color: #3370ff;
-}
-
-.auth-provider.github .mark {
+.auth-provider.github {
   color: var(--ink);
 }
 
 .auth-divider {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   text-align: center;
   color: var(--faint);
   font-size: 11px;
   position: relative;
 }
 
+.auth-divider::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid var(--rule);
+}
+
 .auth-divider span {
   background: var(--surface);
-  padding: 0 8px;
+  padding: 0 10px;
   position: relative;
   z-index: 1;
 }
 
 .auth-form {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .auth-form label {
