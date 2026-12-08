@@ -2,7 +2,9 @@
 import { computed } from "vue";
 import type { Tick } from "../../api/types";
 import {
+  formatPct,
   formatPrice,
+  formatSigned,
   formatVol,
   sessionChange,
 } from "./format";
@@ -39,10 +41,15 @@ const pressure = computed(() => {
 
 <template>
   <section class="depth" :class="{ 'is-stale': stale }">
-    <header class="depth-head">
-      <h3>盘口</h3>
-      <span class="depth-sub">一档</span>
-    </header>
+    <div class="depth-hero">
+      <div class="hero-last" :class="lastCls">
+        {{ formatPrice(quote?.last) }}
+      </div>
+      <div class="hero-chg" :class="chg.dir">
+        <span>{{ formatSigned(chg.abs) }}</span>
+        <span>{{ formatPct(chg.pct) }}</span>
+      </div>
+    </div>
 
     <dl class="depth-stats">
       <div>
@@ -61,6 +68,14 @@ const pressure = computed(() => {
         <dt>量</dt>
         <dd>{{ formatVol(quote?.vol) }}</dd>
       </div>
+      <div>
+        <dt>买一</dt>
+        <dd class="bid">{{ formatPrice(quote?.bid1) }}</dd>
+      </div>
+      <div>
+        <dt>卖一</dt>
+        <dd class="ask">{{ formatPrice(quote?.ask1) }}</dd>
+      </div>
     </dl>
 
     <div class="depth-bar" aria-hidden="true">
@@ -78,57 +93,73 @@ const pressure = computed(() => {
         <span class="px">{{ formatPrice(quote?.ask1) }}</span>
         <span class="qty">—</span>
       </div>
-      <div class="book-mid" :class="lastCls">
-        <span class="mid-rule" aria-hidden="true" />
-        <span class="mid-label">最新</span>
-        <span class="mid-px">{{ formatPrice(quote?.last) }}</span>
-        <span class="mid-rule" aria-hidden="true" />
-      </div>
       <div class="book-row bid">
         <span class="depth-side">买一</span>
         <span class="px">{{ formatPrice(quote?.bid1) }}</span>
         <span class="qty">—</span>
       </div>
     </div>
-    <p class="depth-note">挂量 / 五档待后端扩展 · 开高低为会话观察值</p>
   </section>
 </template>
 
 <style scoped>
 .depth {
-  border: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
-  border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--surface) 92%, var(--sunken));
+  border: none;
+  border-radius: 0;
+  background: transparent;
   padding: 8px 10px 6px;
   display: grid;
   gap: 5px;
 }
 
-.depth-head {
+.depth-hero {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+  padding-bottom: 2px;
 }
 
-.depth-head h3 {
-  margin: 0;
+.hero-last {
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 2.4vw, 1.95rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.hero-last.chg-up,
+.hero-chg.chg-up {
+  color: var(--down);
+}
+
+.hero-last.chg-down,
+.hero-chg.chg-down {
+  color: var(--up);
+}
+
+.hero-chg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
   font-size: 12px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-code);
   color: var(--ink-2);
-}
-
-.depth-sub {
-  font-size: 10px;
-  color: var(--faint);
-  font-weight: 600;
+  padding-bottom: 2px;
+  line-height: 1.2;
 }
 
 .depth-stats {
   margin: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 2px 10px;
+  gap: 1px 12px;
+  padding: 2px 0 1px;
 }
 
 .depth-stats > div {
@@ -137,6 +168,7 @@ const pressure = computed(() => {
   align-items: baseline;
   gap: 6px;
   font-size: 11px;
+  line-height: 1.45;
 }
 
 .depth-stats dt {
@@ -152,17 +184,19 @@ const pressure = computed(() => {
   color: var(--ink);
 }
 
-.depth-stats dd.up {
+.depth-stats dd.up,
+.depth-stats dd.bid {
   color: var(--down);
 }
 
-.depth-stats dd.dn {
+.depth-stats dd.dn,
+.depth-stats dd.ask {
   color: var(--up);
 }
 
 .depth-bar {
   display: flex;
-  height: 5px;
+  height: 4px;
   border-radius: 999px;
   overflow: hidden;
   background: var(--sunken);
@@ -183,11 +217,12 @@ const pressure = computed(() => {
   font-size: 10px;
   color: var(--faint);
   font-weight: 600;
+  margin-top: -2px;
 }
 
 .depth-book {
   display: grid;
-  gap: 3px;
+  gap: 2px;
   margin-top: 1px;
 }
 
@@ -196,9 +231,9 @@ const pressure = computed(() => {
   grid-template-columns: 36px 1fr 36px;
   gap: 6px;
   align-items: center;
-  font-size: 12px;
-  padding: 4px 8px;
-  border-radius: 4px;
+  font-size: 11.5px;
+  padding: 3px 6px;
+  border-radius: 3px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -212,7 +247,7 @@ const pressure = computed(() => {
 
 .book-row .depth-side {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
 }
 
@@ -232,53 +267,12 @@ const pressure = computed(() => {
 .book-row .qty {
   text-align: right;
   color: var(--faint);
-  font-size: 11px;
-}
-
-.book-mid {
-  display: grid;
-  grid-template-columns: 1fr auto auto 1fr;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 4px;
-  font-variant-numeric: tabular-nums;
-}
-
-.mid-rule {
-  height: 1px;
-  background: color-mix(in srgb, var(--rule) 80%, transparent);
-}
-
-.mid-label {
-  font-size: 10px;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.mid-px {
-  font-family: var(--font-code);
-  font-size: 13px;
-  font-weight: 750;
-  color: var(--ink);
-}
-
-.book-mid.chg-up .mid-px {
-  color: var(--down);
-}
-
-.book-mid.chg-down .mid-px {
-  color: var(--up);
-}
-
-.depth-note {
-  margin: 0;
-  font-size: 10px;
-  color: var(--faint);
+  font-size: 10.5px;
 }
 
 .is-stale .depth-stats dd,
 .is-stale .px,
-.is-stale .mid-px {
+.is-stale .hero-last {
   opacity: 0.55;
 }
 </style>

@@ -64,10 +64,10 @@ function rowDir(t: Tick, prev: Tick | undefined) {
 
 <style scoped>
 .tape {
-  border: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
-  border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--surface) 92%, var(--sunken));
-  padding: 8px 8px 6px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 6px 8px 4px;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -79,12 +79,13 @@ function rowDir(t: Tick, prev: Tick | undefined) {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
+  flex-shrink: 0;
 }
 
 .tape-head h3 {
   margin: 0;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -118,13 +119,13 @@ function rowDir(t: Tick, prev: Tick | undefined) {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: 10.5px;
   font-variant-numeric: tabular-nums;
 }
 
 th,
 td {
-  padding: 3px 4px;
+  padding: 2px 3px;
   text-align: right;
   white-space: nowrap;
 }

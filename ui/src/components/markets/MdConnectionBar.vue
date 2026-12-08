@@ -102,19 +102,20 @@ const actionLabel = computed(() =>
 <style scoped>
 .md-bar {
   border: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--surface) 92%, var(--sunken));
-  padding: 8px 12px;
+  padding: 4px 10px;
   display: grid;
-  gap: 6px;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .md-bar-main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
-  font-size: 12.5px;
+  gap: 6px 8px;
+  font-size: 12px;
   color: var(--ink-2);
 }
 

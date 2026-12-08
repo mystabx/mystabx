@@ -111,6 +111,17 @@ function isMain(code: string) {
   );
 }
 
+function inWatchlist(code: string) {
+  const key = code.toLowerCase();
+  return props.watchlist.some((c) => c.toLowerCase() === key);
+}
+
+function onFavClick(code: string, ev: MouseEvent) {
+  ev.stopPropagation();
+  // Parent onAdd toasts「已在自选中」when duplicate; no-op otherwise.
+  emit("add", code);
+}
+
 function quoteOf(code: string): Tick | undefined {
   return props.quotes[code.toLowerCase()];
 }
@@ -278,7 +289,18 @@ function runRemove(code: string) {
                 {{ formatPct(changeOf(code).pct) }}
               </span>
               <button
-                v-if="tab === 'watch'"
+                v-if="tab === 'market'"
+                type="button"
+                class="wl-fav"
+                :class="{ on: inWatchlist(code) }"
+                :aria-label="inWatchlist(code) ? '已在自选' : '加入自选'"
+                :title="inWatchlist(code) ? '已在自选' : '加入自选'"
+                @click="onFavClick(code, $event)"
+              >
+                {{ inWatchlist(code) ? "★" : "☆" }}
+              </button>
+              <button
+                v-else-if="tab === 'watch'"
                 type="button"
                 class="wl-more"
                 aria-label="自选操作"
@@ -329,8 +351,9 @@ function runRemove(code: string) {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
-  border-radius: var(--r-sm);
+  height: 100%;
+  border: none;
+  border-radius: 0;
   background: color-mix(in srgb, var(--surface) 92%, var(--sunken));
   overflow: hidden;
 }
@@ -339,15 +362,16 @@ function runRemove(code: string) {
   display: grid;
   grid-template-columns: 1fr 1fr;
   border-bottom: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+  flex-shrink: 0;
 }
 
 .wl-tab {
   border: none;
   background: transparent;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
-  padding: 8px 6px;
+  padding: 6px 6px;
   cursor: pointer;
   font-family: var(--font-ui);
 }
@@ -358,7 +382,8 @@ function runRemove(code: string) {
 }
 
 .wl-search {
-  padding: 8px 8px 6px;
+  padding: 6px 6px 4px;
+  flex-shrink: 0;
 }
 
 .wl-search input,
@@ -367,21 +392,22 @@ function runRemove(code: string) {
   border: 1px solid var(--rule);
   background: var(--sunken);
   color: var(--ink);
-  border-radius: 4px;
-  padding: 5px 8px;
-  font-size: 12px;
+  border-radius: 3px;
+  padding: 4px 7px;
+  font-size: 11.5px;
   font-family: var(--font-ui);
 }
 
 .wl-cols {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) 48px 48px 44px;
+  grid-template-columns: minmax(0, 1.15fr) 44px 46px 42px;
   gap: 2px;
-  padding: 2px 26px 4px 10px;
-  font-size: 10px;
+  padding: 1px 22px 3px 8px;
+  font-size: 9.5px;
   color: var(--faint);
   font-weight: 650;
   letter-spacing: 0.02em;
+  flex-shrink: 0;
 }
 
 .wl-cols span:nth-child(n + 3) {
@@ -402,9 +428,9 @@ function runRemove(code: string) {
   border: none;
   background: transparent;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 650;
-  padding: 6px 10px 2px;
+  padding: 4px 8px 1px;
   cursor: pointer;
   letter-spacing: 0.02em;
 }
@@ -422,13 +448,14 @@ function runRemove(code: string) {
 .wl-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) 48px 48px 44px 18px;
+  grid-template-columns: minmax(0, 1.15fr) 44px 46px 42px 16px;
   gap: 2px;
   align-items: center;
-  padding: 5px 6px 5px 8px;
+  padding: 3px 4px 3px 6px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 11.5px;
   border-left: 2px solid transparent;
+  min-height: 32px;
 }
 
 .wl-row:hover {
@@ -436,7 +463,7 @@ function runRemove(code: string) {
 }
 
 .wl-row.active {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent-soft) 85%, var(--surface-2));
   border-left-color: var(--accent);
 }
 
@@ -452,8 +479,8 @@ function runRemove(code: string) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
-  line-height: 1.2;
+  font-size: 11.5px;
+  line-height: 1.15;
 }
 
 .wl-star {
@@ -475,7 +502,7 @@ function runRemove(code: string) {
   font-family: var(--font-code);
   text-align: right;
   font-weight: 650;
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--ink-2);
 }
 
@@ -487,6 +514,31 @@ function runRemove(code: string) {
 .wl-last.chg-down,
 .wl-pct.chg-down {
   color: var(--up);
+}
+
+.wl-fav {
+  border: none;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  font-size: 12px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.wl-fav:hover {
+  color: var(--accent);
+}
+
+.wl-fav.on {
+  color: var(--accent);
+  cursor: default;
 }
 
 .wl-more {
@@ -533,7 +585,8 @@ function runRemove(code: string) {
 
 .wl-foot {
   border-top: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
-  padding: 8px;
+  padding: 6px;
+  flex-shrink: 0;
 }
 
 .wl-add-btn {
@@ -541,9 +594,9 @@ function runRemove(code: string) {
   border: 1px dashed var(--rule-strong);
   background: transparent;
   color: var(--accent);
-  border-radius: 4px;
-  padding: 6px;
-  font-size: 12px;
+  border-radius: 3px;
+  padding: 5px;
+  font-size: 11.5px;
   font-weight: 650;
   cursor: pointer;
 }
