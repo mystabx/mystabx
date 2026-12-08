@@ -74,7 +74,7 @@ const pressure = computed(() => {
 
     <div class="depth-book">
       <div class="book-row ask">
-        <span class="side">卖一</span>
+        <span class="depth-side">卖一</span>
         <span class="px">{{ formatPrice(quote?.ask1) }}</span>
         <span class="qty">—</span>
       </div>
@@ -85,7 +85,7 @@ const pressure = computed(() => {
         <span class="mid-rule" aria-hidden="true" />
       </div>
       <div class="book-row bid">
-        <span class="side">买一</span>
+        <span class="depth-side">买一</span>
         <span class="px">{{ formatPrice(quote?.bid1) }}</span>
         <span class="qty">—</span>
       </div>
@@ -210,7 +210,7 @@ const pressure = computed(() => {
   background: color-mix(in srgb, var(--down-soft) 70%, transparent);
 }
 
-.book-row .side {
+.book-row .depth-side {
   color: var(--muted);
   font-size: 11px;
   font-weight: 600;

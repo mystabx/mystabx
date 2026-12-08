@@ -33,11 +33,11 @@ const last = computed(() => formatPrice(props.quote?.last));
     </div>
 
     <div class="cta-sides">
-      <div class="side bid">
+      <div class="cta-side bid">
         <span class="lbl">买一</span>
         <span class="px">{{ bid }}</span>
       </div>
-      <div class="side ask">
+      <div class="cta-side ask">
         <span class="lbl">卖一</span>
         <span class="px">{{ ask }}</span>
       </div>
@@ -119,7 +119,7 @@ const last = computed(() => formatPrice(props.quote?.last));
   gap: 5px;
 }
 
-.side {
+.cta-side {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -128,27 +128,27 @@ const last = computed(() => formatPrice(props.quote?.last));
   font-size: 11.5px;
 }
 
-.side.bid {
+.cta-side.bid {
   background: color-mix(in srgb, var(--down-soft) 75%, transparent);
 }
 
-.side.ask {
+.cta-side.ask {
   background: color-mix(in srgb, var(--up-soft) 75%, transparent);
 }
 
-.side .lbl {
+.cta-side .lbl {
   color: var(--muted);
   font-weight: 600;
   font-size: 10.5px;
 }
 
-.side.bid .px {
+.cta-side.bid .px {
   color: var(--down);
   font-family: var(--font-code);
   font-weight: 700;
 }
 
-.side.ask .px {
+.cta-side.ask .px {
   color: var(--up);
   font-family: var(--font-code);
   font-weight: 700;
