@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, watchEffect } from "vue";
 import { useRoute } from "vue-router";
 import AuthModal from "../auth/AuthModal.vue";
 import MembershipModal from "../membership/MembershipModal.vue";
 import UserMenu from "../user/UserMenu.vue";
+import { bindShellTabRole } from "../../api/shellTabs";
 import { useAuth } from "../../composables/useAuth";
 import { useMembership } from "../../composables/useMembership";
 import { useNoDragChrome } from "../../composables/useNoDragChrome";
@@ -21,6 +22,10 @@ const route = useRoute();
 const isBackend = computed(
   () => route.meta.shell === "backend" || String(route.path).startsWith("/backend"),
 );
+
+watchEffect(() => {
+  bindShellTabRole(isBackend.value ? "backend" : "portal");
+});
 
 const { upgradeOpen } = useMembership();
 const { authOpen } = useAuth();

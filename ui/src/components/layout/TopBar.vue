@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { openBackendHomeTab } from "../../api/backendTab";
+import { useRoute } from "vue-router";
+import { openOrFocusBackendTab, openOrFocusPortalTab } from "../../api/shellTabs";
 import { useAuth } from "../../composables/useAuth";
 import { useChromeGlass } from "../../composables/useChromeGlass";
 import { useTheme } from "../../composables/useTheme";
 
 const route = useRoute();
-const router = useRouter();
 const { chromeGlass } = useChromeGlass();
 const { theme, toggleTheme } = useTheme();
 const { isGuest, openAuth } = useAuth();
@@ -18,15 +17,16 @@ const isBackend = computed(
 
 function onDemoPlatform() {
   if (isBackend.value) {
-    void router.push({ name: "home" });
+    // Focus existing 门户 tab when open; else named window.open.
+    void openOrFocusPortalTab();
     return;
   }
   if (isGuest.value) {
-    // Portal stays; after login success open 后台 in a new tab.
+    // Portal stays; after login success open/focus 后台.
     openAuth("login", "open-backend");
     return;
   }
-  openBackendHomeTab();
+  void openOrFocusBackendTab();
 }
 </script>
 
@@ -83,10 +83,10 @@ function onDemoPlatform() {
         draggable="false"
         :title="
           isBackend
-            ? '返回知识平台门户'
+            ? '切换到已打开的知识平台门户标签（无则新开）'
             : isGuest
-              ? '登录后在新标签打开量化平台演示后台'
-              : '在新标签打开量化平台演示后台'
+              ? '登录后打开或聚焦量化平台演示后台'
+              : '打开或聚焦量化平台演示后台（已开则不新开）'
         "
         @click="onDemoPlatform"
       >

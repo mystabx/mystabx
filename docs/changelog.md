@@ -2,9 +2,13 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.52**（2026-12-08，Asia/Shanghai）
+当前版本：**v0.6.53**（2026-12-08，Asia/Shanghai）
 
 ---
+
+## v0.6.53 — 2026-12-08
+
+- 门户 ↔ 后台切换**复用标签**：`BroadcastChannel` 探测已开同壳标签并 `focus`；否则 `window.open` 使用命名窗口（`mystabx-portal` / `mystabx-backend`），避免重复堆叠。「量化平台演示」与「返回门户」同逻辑；登录后进后台亦走复用。
 
 ## v0.6.52 — 2026-12-08
 

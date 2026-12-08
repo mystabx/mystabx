@@ -1,6 +1,6 @@
 import { computed, ref } from "vue";
 import { clearCode, sendVerificationCode, verifyCode, type MailPurpose } from "../api/authMail";
-import { openBackendHomeTab } from "../api/backendTab";
+import { openOrFocusBackendTab } from "../api/shellTabs";
 import { acceptsLocalDevSignIn } from "../api/localDevAuth";
 
 export type AuthStatus = "guest" | "signedIn";
@@ -85,9 +85,9 @@ export function useAuth() {
     authOpen.value = false;
     const action = postAuthAction.value;
     postAuthAction.value = null;
-    // Portal tab stays; open 后台 in a new tab when requested (量化平台演示).
+    // Portal tab stays; open or focus 后台 when requested (量化平台演示).
     if (action === "open-backend") {
-      openBackendHomeTab();
+      void openOrFocusBackendTab();
     }
   }
 

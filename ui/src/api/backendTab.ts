@@ -1,6 +1,8 @@
-/** Open 量化平台演示（后台）home in a new browser tab; portal tab stays. */
-export function openBackendHomeTab() {
-  if (typeof window === "undefined") return;
-  const url = `${window.location.origin}${window.location.pathname}#/backend/home`;
-  window.open(url, "_blank", "noopener,noreferrer");
-}
+/** Re-export shell tab helpers (portal ↔ 后台 reuse). */
+export {
+  openBackendHomeTab,
+  openOrFocusBackendTab,
+  openOrFocusPortalTab,
+  bindShellTabRole,
+  type ShellTabRole,
+} from "./shellTabs";
