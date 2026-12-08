@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from "vue";
+import { userAvatarLabel } from "../../api/userDisplay";
 import { useAuth } from "../../composables/useAuth";
 import { useChromeGlass } from "../../composables/useChromeGlass";
 import { useMembership } from "../../composables/useMembership";
@@ -6,8 +8,11 @@ import { useTheme } from "../../composables/useTheme";
 
 const { chromeGlass } = useChromeGlass();
 const { theme, toggleTheme } = useTheme();
-const { isSignedIn, user, signOut } = useAuth();
+const { isSignedIn, user } = useAuth();
 const { openUpgrade } = useMembership();
+
+const avatarLabel = computed(() => userAvatarLabel(user.value?.displayName));
+const avatarWide = computed(() => avatarLabel.value.length > 1);
 </script>
 
 <template>
@@ -66,12 +71,13 @@ const { openUpgrade } = useMembership();
           :title="user?.email || user?.provider || '已登录 · 点击打开升级与签到'"
           @click="openUpgrade"
         >
-          <span class="av user-av-fallback" aria-hidden="true">
-            {{ (user?.displayName || "?").charAt(0).toUpperCase() }}
-          </span>
+          <span
+            class="av user-av-fallback"
+            :class="{ wide: avatarWide }"
+            aria-hidden="true"
+          >{{ avatarLabel }}</span>
           <span class="user-chip-name">{{ user?.displayName }}</span>
         </button>
-        <button type="button" class="btn btn-sm auth-logout" draggable="false" @click="signOut">退出</button>
       </div>
 
       <a

@@ -1,6 +1,7 @@
 /** Membership upgrade + daily check-in points (localStorage stub until auth/pay). */
 
-export type BillingCycle = "monthly" | "yearly";
+/** continuous_monthly = 连续包月（默认）；monthly = 包月；yearly = 年费 */
+export type BillingCycle = "continuous_monthly" | "monthly" | "yearly";
 /** Three tiers only — Pro+ removed. */
 export type TierId = "lite" | "pro" | "ultra";
 export type RedeemMode = "none" | "discount" | "coupon";
@@ -14,6 +15,16 @@ export type MembershipTier = {
   highlight?: boolean;
   benefits: string[];
 };
+
+export function cycleUnit(cycle: BillingCycle): "月" | "年" {
+  return cycle === "yearly" ? "年" : "月";
+}
+
+export function cycleLabel(cycle: BillingCycle): string {
+  if (cycle === "continuous_monthly") return "连续包月";
+  if (cycle === "yearly") return "年费";
+  return "包月";
+}
 
 export const MEMBERSHIP_TIERS: MembershipTier[] = [
   {

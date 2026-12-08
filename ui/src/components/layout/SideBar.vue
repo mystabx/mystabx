@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
+import { userAvatarLabel } from "../../api/userDisplay";
 import PaidContentCard from "../home/PaidContentCard.vue";
 import NavItem from "../nav/NavItem.vue";
 import { browseNav, homeNav, learnNav } from "../nav/navConfig";
@@ -12,7 +13,7 @@ import { useTheme } from "../../composables/useTheme";
 const { chromeGlass } = useChromeGlass();
 const { theme } = useTheme();
 const { openUpgrade, pointsBalance } = useMembership();
-const { isGuest, isSignedIn, user, openAuth, signOut } = useAuth();
+const { isGuest, isSignedIn, user, openAuth } = useAuth();
 
 const sidePaidDesc = computed(
   () => `积分 ${pointsBalance.value}。升级解锁搭建手册完整章节与模板。`,
@@ -22,10 +23,8 @@ const wordmark = computed(() =>
   theme.value === "dark" ? "/brand-wordmark-light.png" : "/brand-wordmark-dark.png",
 );
 
-const userInitial = computed(() => {
-  const n = (user.value?.displayName || "?").trim();
-  return n ? n.charAt(0).toUpperCase() : "?";
-});
+const avatarLabel = computed(() => userAvatarLabel(user.value?.displayName));
+const avatarWide = computed(() => avatarLabel.value.length > 1);
 </script>
 
 <template>
@@ -104,10 +103,14 @@ const userInitial = computed(() => {
             alt=""
             draggable="false"
           />
-          <span v-else class="av user-av-fallback" aria-hidden="true">{{ userInitial }}</span>
+          <span
+            v-else
+            class="av user-av-fallback"
+            :class="{ wide: avatarWide }"
+            aria-hidden="true"
+          >{{ avatarLabel }}</span>
           <span class="user-name">{{ user?.displayName }}</span>
         </button>
-        <button type="button" class="btn btn-sm auth-logout" draggable="false" @click="signOut">退出</button>
       </div>
     </div>
   </aside>

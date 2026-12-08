@@ -7,6 +7,8 @@ import {
   type TierId,
   checkInToday,
   checkoutTotal,
+  cycleLabel,
+  cycleUnit,
   ensureRegisteredStub,
   hasCheckedInToday,
   loadPointsBalance,
@@ -20,10 +22,15 @@ import { useAuth } from "../../composables/useAuth";
 import { useBackdropDismiss } from "../../composables/useBackdropDismiss";
 
 const open = defineModel<boolean>("open", { default: false });
-const { isSignedIn, openAuth } = useAuth();
+const { isSignedIn, openAuth, signOut, user } = useAuth();
 
 function dismissMem() {
   open.value = false;
+}
+
+function onSignOut() {
+  signOut();
+  dismissMem();
 }
 
 const {
@@ -32,7 +39,7 @@ const {
   onPointerCancel: onBackdropPointerCancel,
 } = useBackdropDismiss(dismissMem);
 
-const cycle = ref<BillingCycle>("yearly");
+const cycle = ref<BillingCycle>("continuous_monthly");
 const selected = ref<TierId>("pro");
 const redeem = ref<RedeemMode>("none");
 const points = ref(0);
@@ -44,6 +51,10 @@ const checkinFlash = ref("");
 const selectedTier = computed(() => tierById(selected.value));
 const listPrice = computed(() => priceFor(selectedTier.value, cycle.value));
 const bill = computed(() => checkoutTotal(listPrice.value, points.value, redeem.value));
+const unit = computed(() => cycleUnit(cycle.value));
+const renewHint = computed(() =>
+  cycle.value === "continuous_monthly" ? "自动续费 · 可随时取消（占位）" : "",
+);
 
 function refreshPoints() {
   points.value = loadPointsBalance();
@@ -90,10 +101,11 @@ function confirmPay() {
     refreshPoints();
   }
   saveStoredTier(tier.id);
+  const cycleText = cycleLabel(cycle.value);
   payNote.value =
     total === 0
-      ? `占位：${tier.name} 已用积分抵扣完成（¥${off}）`
-      : `占位：应付 ¥${total}${off ? `（已抵 ¥${off}）` : ""} · 扫码支付未接通`;
+      ? `占位：${tier.name}（${cycleText}）已用积分抵扣完成（¥${off}）`
+      : `占位：${cycleText} · 应付 ¥${total}${off ? `（已抵 ¥${off}）` : ""} · 扫码支付未接通`;
 }
 
 function onKey(e: KeyboardEvent) {
@@ -104,6 +116,7 @@ watch(open, (v) => {
   if (v) {
     ensureRegisteredStub();
     selected.value = loadStoredTier() === "lite" ? "pro" : loadStoredTier();
+    cycle.value = "continuous_monthly";
     refreshPoints();
     payNote.value = "";
     checkinFlash.value = "";
@@ -139,19 +152,40 @@ onUnmounted(() => {
         aria-labelledby="mem-title"
       >
         <header class="mem-head">
-          <div>
+          <div class="mem-head-copy">
             <p class="mem-kicker">Membership</p>
             <h2 id="mem-title">升级权益方案</h2>
+            <p class="mem-sub">选择档位与计费周期，积分可兑折扣或券（本地 stub）。</p>
           </div>
-          <button type="button" class="mem-close" aria-label="关闭" @click="dismissMem">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <path d="M6 6l12 12M18 6 6 18" stroke-linecap="round" />
-            </svg>
-          </button>
+          <div class="mem-head-actions">
+            <button
+              v-if="isSignedIn"
+              type="button"
+              class="mem-signout"
+              :title="`退出 ${user?.displayName || ''}`"
+              @click="onSignOut"
+            >
+              退出
+            </button>
+            <button type="button" class="mem-close" aria-label="关闭" @click="dismissMem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
         </header>
 
         <div class="mem-toolbar">
           <div class="mem-cycle" role="tablist" aria-label="计费周期">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="cycle === 'continuous_monthly'"
+              :class="{ on: cycle === 'continuous_monthly' }"
+              @click="cycle = 'continuous_monthly'"
+            >
+              连续包月
+            </button>
             <button
               type="button"
               role="tab"
@@ -189,6 +223,7 @@ onUnmounted(() => {
             </button>
           </div>
         </div>
+        <p v-if="renewHint" class="mem-renew-hint">{{ renewHint }}</p>
 
         <div class="mem-tiers" role="list">
           <button
@@ -206,7 +241,7 @@ onUnmounted(() => {
               <template v-if="priceFor(t, cycle) === 0">免费</template>
               <template v-else>
                 <em>¥</em>{{ priceFor(t, cycle)
-                }}<small>/{{ cycle === "yearly" ? "年" : "月" }}</small>
+                }}<small>/{{ unit }}</small>
               </template>
             </span>
             <span v-if="t.highlight" class="badge">推荐</span>
@@ -241,7 +276,7 @@ onUnmounted(() => {
 
             <div class="mem-sum">
               <div>
-                <span>标价</span>
+                <span>标价 · {{ cycleLabel(cycle) }}</span>
                 <b>¥{{ listPrice }}</b>
               </div>
               <div>
