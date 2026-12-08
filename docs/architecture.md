@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.1 |
+| 版本 | v0.6.2 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 重建基线；目录骨架已落盘（占位 README / 标记文件，无业务实现）；前端由 Swift 原生切换为 Vue 3 + 浏览器 |
+| 状态 | 重建基线；目录骨架 + 宏源 CTP SDK/对接占位已落盘（无业务实现）；前端由 Swift 原生切换为 Vue 3 + 浏览器 |
 | 默认形态 | **Vue 3 浏览器界面 + 本机 C++ 后端进程，通过 REST + WebSocket 通信** |
 
 配套示意：[assets/architecture-overview.svg](assets/architecture-overview.svg)
@@ -223,13 +223,14 @@ mystabx/
 ├── engine/
 ├── catalog/
 ├── schemas/
-├── third_party/                 # CTP SDK 等（占位 README）
-├── brand/                       # 图标、字标（红涨绿跌规范）
+├── third_party/                 # CTP SDK（ctp/include 可入库；framework/.so 本地）
+├── deploy/                      # 宏源等配置模板（*.example；*.local.toml gitignore）
+├── brand/                       # 图标、字标、AppIcon 尺寸包、AccentColor
 ├── cmake/                       # C++ 构建辅助（实现阶段选定）
 └── tests/                       # C++ 单测 / API 冒烟 / 前端测试（实现阶段）
 ```
 
-说明：v0.6.1 起按上表落盘**目录骨架与约定占位**（各模块 README、`.gitkeep`、`ui` 的 `package.json`/`vite.config.ts`、`gateway/CMakeLists.txt`）。**不含**业务实现、可执行程序或完整前端工程依赖。旧 Swift / Xcode / 进程内桥路径已从工作区移除，不再作为目标布局。
+说明：v0.6.1 起按上表落盘**目录骨架与约定占位**；v0.6.2 起补充 `third_party/ctp` 头文件与宏源对接文档/模板、`brand/appicon` 与 `brand/accent`。**不含**业务实现或完整前端工程依赖。旧 Swift / Xcode / 进程内桥路径已从工作区移除，不再作为目标布局。
 
 ## 6. 技术选型
 
@@ -260,6 +261,8 @@ mystabx/
 ## 7. CTP 与环境
 
 - **异步模型**：所有 Td/Md 回调按厂商线程模型入队；`gateway` 是唯一直接依赖 CTP 头文件的模块（理想状态）。  
+- **SDK 布局**：官方头文件与合规文件在 `third_party/ctp/`；macOS framework / Linux `.so` 本地放置（gitignore）。构建选项 `MYSTABX_WITH_CTP`（默认 OFF）。详见 [../third_party/ctp/README.md](../third_party/ctp/README.md)。  
+- **宏源对接**：公开前置与凭证键见 [ctp-hongyuan.md](ctp-hongyuan.md)；可入库模板 `deploy/config/hongyuan.toml.example`；本机 `*.local.toml` 不入库。本阶段优先宏源仿真，不含 SimNow。  
 - **SimNow / 宏源仿真 / 实盘**：分配置 profile；所有 REST 响应与 WS 消息携带环境标识；界面常驻环境徽章；行情源类型写入审计。  
 - **结算与登录状态机**：由 `runtime` 统一，Vue 只渲染状态。  
 - **实盘操作确认**：实盘 profile 下的报单在界面做显式确认，后端仍以环境门闩校验。
@@ -297,4 +300,8 @@ v1 建议规则类别（实现可裁剪）：
 ## 11. 相关文档
 
 - [product-design.md](product-design.md)  
+- [ctp-hongyuan.md](ctp-hongyuan.md) — 宏源 CTP 对接字段与凭证约定  
+- [../third_party/ctp/README.md](../third_party/ctp/README.md) — SDK 安装与 CMake  
+- [../gateway/README.md](../gateway/README.md)  
+- [../brand/README.md](../brand/README.md)  
 - [../README.md](../README.md)  

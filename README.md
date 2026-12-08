@@ -2,7 +2,7 @@
 
 开源量化交易平台，面向中国期货（CTP），本地单操作者优先。
 
-**当前状态（v0.6.1，2026-12-08，Asia/Shanghai）**：重建阶段已落盘**目录骨架与约定占位**（无业务实现）。v0.6.0 起前端选型切换：界面由 Swift / AppKit 原生客户端改为 **Vue 3 + 浏览器**。
+**当前状态（v0.6.2，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架，并补充**宏源 CTP SDK 头文件 / 对接文档与配置模板**、品牌 AppIcon 尺寸包（仍无业务实现）。v0.6.0 起前端选型切换：界面由 Swift / AppKit 原生客户端改为 **Vue 3 + 浏览器**。
 
 ## 默认形态（一句话）
 
@@ -37,8 +37,9 @@ mystabx/
 ├── risk/                    # 盘前风控 Guardian（C++，占位）
 ├── catalog/                 # 合约、账户、配置目录（C++，占位）
 ├── schemas/                 # 共享数据结构；REST/WS 消息定义（占位）
-├── third_party/             # CTP SDK 等（占位）
-├── brand/                   # 图标与字标资源
+├── third_party/             # CTP SDK（头文件可入库；二进制本地）
+├── deploy/                  # 宏源等配置模板
+├── brand/                   # 图标、字标、AppIcon、AccentColor
 ├── cmake/                   # C++ 构建辅助（占位）
 └── tests/                   # 测试（占位）
 ```
@@ -47,7 +48,9 @@ mystabx/
 
 1. [docs/product-design.md](docs/product-design.md) — 目标、范围、模块清单、非目标  
 2. [docs/architecture.md](docs/architecture.md) — 分层、进程/线程、API、行情与报单路径、技术取舍  
-3. [docs/assets/architecture-overview.svg](docs/assets/architecture-overview.svg) — 分层示意  
+3. [docs/ctp-hongyuan.md](docs/ctp-hongyuan.md) — 宏源 CTP 对接字段与凭证约定  
+4. [docs/assets/architecture-overview.svg](docs/assets/architecture-overview.svg) — 分层示意  
+5. [third_party/ctp/README.md](third_party/ctp/README.md) — CTP SDK 安装与 `MYSTABX_WITH_CTP`  
 
 ## 版本记录
 
@@ -56,6 +59,7 @@ mystabx/
 | v0.5.0 | 2026-12-08 | 重建文档基线；当时默认 Swift 原生同进程客户端 |
 | v0.6.0 | 2026-12-08 | 前端切换为 Vue 3 + 浏览器，对接 C++ HTTP/WebSocket API；移除 ObjC++ 桥与 Swift 客户端规划 |
 | v0.6.1 | 2026-12-08 | 按架构文档落盘目录骨架与约定占位 |
+| v0.6.2 | 2026-12-08 | 宏源 CTP 依赖布局与对接文档/模板；恢复 brand AppIcon 与 AccentColor |
 
 ## 重建说明
 

@@ -5,6 +5,27 @@ CTP Md/Td API 封装：登录、订阅、报撤单、重连与回调入队。
 - 目录名：`gateway/`（不加 `ctp-` 前缀）
 - 模块/目标名约定：`mystabx-gateway`（不加 `ctp-` 前缀）
 - 理想状态：仓库内唯一直接依赖 CTP 头文件的模块
-- CTP SDK 放置于仓库根 `third_party/`（见该目录 README）
+- CTP SDK：仓库根 `third_party/ctp/`（见该目录 README）
 
-本阶段仅目录骨架与占位 `CMakeLists.txt`，无业务实现。
+## 构建
+
+```bash
+# 默认：不链 CTP，无二进制也可配置成功
+cmake -S .. -B ../build -DMYSTABX_WITH_CTP=OFF
+# 或在仓库根：
+cmake -S . -B build -DMYSTABX_WITH_CTP=OFF
+cmake -S . -B build -DMYSTABX_WITH_CTP=ON
+```
+
+`MYSTABX_WITH_CTP=ON` 时：
+
+1. 必须有 `third_party/ctp/include/ThostFtdc*.h`
+2. Apple：若存在 `lib/*.framework` 则链接并提示；缺失则 **WARNING**（头文件仍可用）
+3. Linux：若存在 `linux-x86_64/lib/*.so` 则链接；缺失则 WARNING
+
+## 宏源对接
+
+公开前置与凭证键名见 [docs/ctp-hongyuan.md](../docs/ctp-hongyuan.md)；  
+配置模板：`deploy/config/hongyuan.toml.example`（复制为 `*.local.toml`，勿提交真实口令）。
+
+本阶段为骨架 + SDK/配置落盘；尚无业务实现源文件。
