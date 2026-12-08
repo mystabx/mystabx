@@ -111,9 +111,8 @@ function rowDir(t: Tick, prev: Tick | undefined) {
 
 .tape-table-wrap {
   overflow: auto;
-  min-height: 88px;
-  max-height: 160px;
   flex: 1;
+  min-height: 0;
 }
 
 table {

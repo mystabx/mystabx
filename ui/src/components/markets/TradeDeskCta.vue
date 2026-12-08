@@ -58,9 +58,9 @@ const last = computed(() => formatPrice(props.quote?.last));
   border: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
   border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--surface) 92%, var(--sunken));
-  padding: 10px 10px 12px;
+  padding: 8px 10px 8px;
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 .cta-head {
@@ -78,7 +78,7 @@ const last = computed(() => formatPrice(props.quote?.last));
 }
 
 .cta-note {
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--faint);
   font-weight: 600;
 }
@@ -86,13 +86,13 @@ const last = computed(() => formatPrice(props.quote?.last));
 .cta-fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 5px;
 }
 
 .cta-fields label {
   display: grid;
-  gap: 3px;
-  font-size: 11px;
+  gap: 2px;
+  font-size: 10.5px;
   color: var(--muted);
   font-weight: 600;
 }
@@ -101,9 +101,9 @@ const last = computed(() => formatPrice(props.quote?.last));
   border: 1px solid var(--rule);
   background: var(--sunken);
   border-radius: 4px;
-  padding: 6px 8px;
+  padding: 4px 8px;
   font-family: var(--font-code);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 650;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -116,16 +116,16 @@ const last = computed(() => formatPrice(props.quote?.last));
 .cta-sides {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 5px;
 }
 
 .side {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 5px 8px;
+  padding: 3px 8px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 11.5px;
 }
 
 .side.bid {
@@ -139,7 +139,7 @@ const last = computed(() => formatPrice(props.quote?.last));
 .side .lbl {
   color: var(--muted);
   font-weight: 600;
-  font-size: 11px;
+  font-size: 10.5px;
 }
 
 .side.bid .px {
@@ -161,8 +161,8 @@ const last = computed(() => formatPrice(props.quote?.last));
   color: var(--accent-ink);
   background: var(--accent);
   border-radius: var(--r-sm);
-  padding: 9px 12px;
-  font-size: 13px;
+  padding: 7px 12px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
@@ -172,7 +172,7 @@ const last = computed(() => formatPrice(props.quote?.last));
 
 .cta-hint {
   margin: 0;
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--faint);
   text-align: center;
 }

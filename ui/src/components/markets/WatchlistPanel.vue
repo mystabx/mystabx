@@ -13,7 +13,6 @@ import MiniSparkline from "./MiniSparkline.vue";
 import {
   formatPct,
   formatPrice,
-  formatVol,
   sessionChange,
   tickDir,
 } from "./format";
@@ -206,8 +205,7 @@ function runRemove(code: string) {
       <span>名称</span>
       <span>走势</span>
       <span>最新</span>
-      <span>涨跌幅</span>
-      <span>量</span>
+      <span>涨跌</span>
     </div>
 
     <div v-if="loading" class="wl-skel" aria-hidden="true">
@@ -279,7 +277,6 @@ function runRemove(code: string) {
               <span class="wl-pct" :class="rowDir(code)">
                 {{ formatPct(changeOf(code).pct) }}
               </span>
-              <span class="wl-vol">{{ formatVol(quoteOf(code)?.vol) }}</span>
               <button
                 v-if="tab === 'watch'"
                 type="button"
@@ -378,9 +375,9 @@ function runRemove(code: string) {
 
 .wl-cols {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) 52px 52px 52px 40px;
+  grid-template-columns: minmax(0, 1.15fr) 48px 48px 44px;
   gap: 2px;
-  padding: 2px 28px 4px 10px;
+  padding: 2px 26px 4px 10px;
   font-size: 10px;
   color: var(--faint);
   font-weight: 650;
@@ -425,7 +422,7 @@ function runRemove(code: string) {
 .wl-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) 52px 52px 52px 40px 18px;
+  grid-template-columns: minmax(0, 1.15fr) 48px 48px 44px 18px;
   gap: 2px;
   align-items: center;
   padding: 5px 6px 5px 8px;
@@ -473,20 +470,13 @@ function runRemove(code: string) {
 }
 
 .wl-last,
-.wl-pct,
-.wl-vol {
+.wl-pct {
   font-variant-numeric: tabular-nums;
   font-family: var(--font-code);
   text-align: right;
   font-weight: 650;
   font-size: 11.5px;
   color: var(--ink-2);
-}
-
-.wl-vol {
-  color: var(--muted);
-  font-weight: 550;
-  font-size: 10.5px;
 }
 
 .wl-last.chg-up,

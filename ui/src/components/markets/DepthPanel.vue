@@ -2,12 +2,9 @@
 import { computed } from "vue";
 import type { Tick } from "../../api/types";
 import {
-  formatPct,
   formatPrice,
-  formatSigned,
   formatVol,
   sessionChange,
-  spread,
 } from "./format";
 
 const props = defineProps<{
@@ -42,13 +39,10 @@ const pressure = computed(() => {
 
 <template>
   <section class="depth" :class="{ 'is-stale': stale }">
-    <div class="depth-last" :class="lastCls">
-      {{ formatPrice(quote?.last) }}
-    </div>
-    <div class="depth-chg" :class="lastCls">
-      <span>{{ formatSigned(chg.abs) }}</span>
-      <span>{{ formatPct(chg.pct) }}</span>
-    </div>
+    <header class="depth-head">
+      <h3>盘口</h3>
+      <span class="depth-sub">一档</span>
+    </header>
 
     <dl class="depth-stats">
       <div>
@@ -67,22 +61,6 @@ const pressure = computed(() => {
         <dt>量</dt>
         <dd>{{ formatVol(quote?.vol) }}</dd>
       </div>
-      <div>
-        <dt>买一</dt>
-        <dd class="bid">{{ formatPrice(quote?.bid1) }}</dd>
-      </div>
-      <div>
-        <dt>卖一</dt>
-        <dd class="ask">{{ formatPrice(quote?.ask1) }}</dd>
-      </div>
-      <div>
-        <dt>价差</dt>
-        <dd>{{ spread(quote?.bid1, quote?.ask1) }}</dd>
-      </div>
-      <div>
-        <dt>昨结</dt>
-        <dd>—</dd>
-      </div>
     </dl>
 
     <div class="depth-bar" aria-hidden="true">
@@ -100,6 +78,12 @@ const pressure = computed(() => {
         <span class="px">{{ formatPrice(quote?.ask1) }}</span>
         <span class="qty">—</span>
       </div>
+      <div class="book-mid" :class="lastCls">
+        <span class="mid-rule" aria-hidden="true" />
+        <span class="mid-label">最新</span>
+        <span class="mid-px">{{ formatPrice(quote?.last) }}</span>
+        <span class="mid-rule" aria-hidden="true" />
+      </div>
       <div class="book-row bid">
         <span class="side">买一</span>
         <span class="px">{{ formatPrice(quote?.bid1) }}</span>
@@ -115,46 +99,36 @@ const pressure = computed(() => {
   border: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
   border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--surface) 92%, var(--sunken));
-  padding: 10px 10px 8px;
+  padding: 8px 10px 6px;
   display: grid;
-  gap: 6px;
+  gap: 5px;
 }
 
-.depth-last {
-  font-family: var(--font-display);
-  font-size: 1.75rem;
-  font-weight: 750;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  color: var(--ink);
-}
-
-.depth-last.chg-up,
-.depth-chg.chg-up {
-  color: var(--down);
-}
-
-.depth-last.chg-down,
-.depth-chg.chg-down {
-  color: var(--up);
-}
-
-.depth-chg {
+.depth-head {
   display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 8px;
-  font-size: 12.5px;
+}
+
+.depth-head h3 {
+  margin: 0;
+  font-size: 12px;
   font-weight: 700;
-  font-family: var(--font-code);
-  font-variant-numeric: tabular-nums;
   color: var(--ink-2);
+}
+
+.depth-sub {
+  font-size: 10px;
+  color: var(--faint);
+  font-weight: 600;
 }
 
 .depth-stats {
   margin: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 3px 10px;
+  gap: 2px 10px;
 }
 
 .depth-stats > div {
@@ -162,7 +136,7 @@ const pressure = computed(() => {
   justify-content: space-between;
   align-items: baseline;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 11px;
 }
 
 .depth-stats dt {
@@ -178,23 +152,21 @@ const pressure = computed(() => {
   color: var(--ink);
 }
 
-.depth-stats dd.up,
-.depth-stats dd.bid {
+.depth-stats dd.up {
   color: var(--down);
 }
 
-.depth-stats dd.dn,
-.depth-stats dd.ask {
+.depth-stats dd.dn {
   color: var(--up);
 }
 
 .depth-bar {
   display: flex;
-  height: 6px;
+  height: 5px;
   border-radius: 999px;
   overflow: hidden;
   background: var(--sunken);
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .bar-bid {
@@ -215,8 +187,8 @@ const pressure = computed(() => {
 
 .depth-book {
   display: grid;
-  gap: 4px;
-  margin-top: 2px;
+  gap: 3px;
+  margin-top: 1px;
 }
 
 .book-row {
@@ -225,7 +197,7 @@ const pressure = computed(() => {
   gap: 6px;
   align-items: center;
   font-size: 12px;
-  padding: 5px 8px;
+  padding: 4px 8px;
   border-radius: 4px;
   font-variant-numeric: tabular-nums;
 }
@@ -263,15 +235,50 @@ const pressure = computed(() => {
   font-size: 11px;
 }
 
+.book-mid {
+  display: grid;
+  grid-template-columns: 1fr auto auto 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mid-rule {
+  height: 1px;
+  background: color-mix(in srgb, var(--rule) 80%, transparent);
+}
+
+.mid-label {
+  font-size: 10px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.mid-px {
+  font-family: var(--font-code);
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--ink);
+}
+
+.book-mid.chg-up .mid-px {
+  color: var(--down);
+}
+
+.book-mid.chg-down .mid-px {
+  color: var(--up);
+}
+
 .depth-note {
   margin: 0;
   font-size: 10px;
   color: var(--faint);
 }
 
-.is-stale .depth-last,
 .is-stale .depth-stats dd,
-.is-stale .px {
+.is-stale .px,
+.is-stale .mid-px {
   opacity: 0.55;
 }
 </style>

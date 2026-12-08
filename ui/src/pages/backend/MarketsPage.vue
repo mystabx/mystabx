@@ -338,36 +338,52 @@ onMounted(async () => {
   flex: 1;
   min-height: 0;
   width: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .markets {
   box-sizing: border-box;
   width: 100%;
-  min-height: 100%;
+  flex: 1;
+  min-height: 0;
   padding: 8px var(--gutter) 12px;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   max-width: none;
 }
 
 .markets-grid {
   display: grid;
-  grid-template-columns: minmax(260px, 300px) minmax(0, 1fr) minmax(260px, 300px);
+  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr) minmax(280px, 340px);
   gap: 8px;
   align-items: stretch;
-  min-height: min(74vh, 780px);
+  flex: 1;
+  min-height: 0;
 }
 
 .col-watch,
 .col-quote,
 .col-right {
   min-height: 0;
+  height: 100%;
 }
 
 .col-right {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-height: 0;
+}
+
+.col-right > :deep(.depth),
+.col-right > :deep(.cta) {
+  flex-shrink: 0;
+}
+
+.col-right > :deep(.tape) {
+  flex: 1 1 auto;
   min-height: 0;
 }
 
@@ -391,15 +407,27 @@ onMounted(async () => {
   .markets-grid {
     grid-template-columns: 1fr;
     min-height: 0;
+    flex: none;
   }
 
   .col-watch {
     max-height: 320px;
+    height: auto;
+  }
+
+  .col-quote,
+  .col-right {
+    height: auto;
   }
 
   .col-right {
     display: grid;
     grid-template-columns: 1fr;
+  }
+
+  .col-right > :deep(.tape) {
+    flex: none;
+    max-height: 240px;
   }
 }
 
