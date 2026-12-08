@@ -273,8 +273,14 @@ function runRemove(code: string) {
             >
               <div class="wl-name">
                 <span class="wl-title">
-                  <span v-if="!isAllMode && isMain(code)" class="wl-star">★</span>
                   {{ instrumentName(code) }}
+                  <sup
+                    v-if="!isAllMode && isMain(code)"
+                    class="wl-main-mark"
+                    title="主连"
+                    aria-label="主连"
+                    >主</sup
+                  >
                 </span>
                 <span class="wl-code">{{ code }}</span>
               </div>
@@ -553,10 +559,13 @@ function runRemove(code: string) {
   line-height: 1.15;
 }
 
-.wl-star {
+.wl-main-mark {
+  margin-left: 1px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: super;
   color: var(--warn);
-  font-size: 10px;
-  margin-right: 2px;
 }
 
 .wl-code {
