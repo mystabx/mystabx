@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
+import SideNavIcon from "./SideNavIcon.vue";
 
 type Health = {
   ok?: boolean;
@@ -596,40 +597,20 @@ onUnmounted(() => {
           href="#"
           :aria-current="item.current ? 'page' : undefined"
         >
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path d="m3 11 9-8 9 8M5 9.5V21h14V9.5" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
+          <SideNavIcon :name="item.icon" />
           {{ item.label }}
         </a>
 
         <div class="side-h">Browse</div>
         <a v-for="item in browseNav.slice(1)" :key="item.label" class="side-a" href="#">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <rect v-if="item.icon === 'server'" x="3" y="4" width="18" height="6" rx="1" />
-            <rect v-if="item.icon === 'server'" x="3" y="14" width="18" height="6" rx="1" />
-            <path v-if="item.icon === 'spark'" d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8" stroke-linecap="round" />
-            <circle v-if="item.icon === 'bot'" cx="12" cy="10" r="3" />
-            <path v-if="item.icon === 'bot'" d="M5 20c1.5-3 4-4.5 7-4.5S17.5 17 19 20" stroke-linecap="round" />
-            <path v-if="item.icon === 'slash'" d="M8 18 16 6" stroke-linecap="round" />
-            <path v-if="item.icon === 'hook'" d="M10 4v8a4 4 0 1 0 4 4" stroke-linecap="round" />
-            <circle v-if="item.icon === 'gear'" cx="12" cy="12" r="3" />
-            <path v-if="item.icon === 'gear'" d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke-linecap="round" />
-            <path v-if="item.icon === 'plug'" d="M9 7v5M15 7v5M7 12h10v2a5 5 0 0 1-10 0v-2Z" stroke-linecap="round" stroke-linejoin="round" />
-            <path v-if="item.icon === 'lib'" d="M4 5h5v14H4zM10 5h5v14h-5zM16 5h4v14h-4z" />
-            <path v-if="item.icon === 'broker'" d="M4 19h16M6 19V9l6-4 6 4v10" stroke-linecap="round" stroke-linejoin="round" />
-            <path v-if="item.icon === 'stack'" d="M4 8l8-4 8 4-8 4-8-4Zm0 5 8 4 8-4M4 17l8 4 8-4" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
+          <SideNavIcon :name="item.icon" />
           {{ item.label }}
           <span v-if="item.count != null" class="side-n">{{ item.count }}</span>
         </a>
 
         <div class="side-h">Resources</div>
         <a v-for="item in resourceNav" :key="item.label" class="side-a" href="#">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path v-if="item.icon === 'learn'" d="M4 6a8 5 0 0 1 8 0 8 5 0 0 1 8 0v12a8 5 0 0 0-8 0 8 5 0 0 0-8 0V6Z" stroke-linejoin="round" />
-            <path v-if="item.icon === 'users'" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.1a4 4 0 0 1 0 7.8M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke-linecap="round" />
-            <path v-if="item.icon === 'book'" d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3V4Z" stroke-linejoin="round" />
-          </svg>
+          <SideNavIcon :name="item.icon" />
           {{ item.label }}
           <span v-if="item.badge" class="side-new">{{ item.badge }}</span>
         </a>

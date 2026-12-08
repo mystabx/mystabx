@@ -247,6 +247,7 @@ p {
 .side-a .icon {
   color: var(--muted);
   font-size: 16px;
+  overflow: visible;
 }
 
 .side-a:hover {
