@@ -8,9 +8,11 @@ import {
   docsCategoryGroup,
   docsCategorySummary,
   excerptFromMarkdown,
+  formatFavorites,
+  stubFavorites,
 } from "../data/docs-catalog-meta";
 
-type CatalogCard = DocsFileMeta & { desc: string };
+type CatalogCard = DocsFileMeta & { desc: string; favorites: number };
 
 const route = useRoute();
 const slug = computed(() => String(route.params.slug || route.name || ""));
@@ -35,7 +37,8 @@ function enrich(list: DocsFileMeta[]): CatalogCard[] {
     const content = DOCS_ARTICLES[slug.value]?.[f.name]?.content || "";
     return {
       ...f,
-      desc: content ? excerptFromMarkdown(content) : "点击查看全文。",
+      desc: content ? excerptFromMarkdown(content, 240) : "点击查看全文。",
+      favorites: stubFavorites(slug.value, f.name),
     };
   });
 }
@@ -130,7 +133,7 @@ watch(
       <p v-else-if="error" class="docs-status is-err">{{ error }}</p>
       <p v-else-if="!files.length" class="docs-status">该目录暂无 markdown。</p>
       <p v-else-if="!filtered.length" class="docs-status">没有匹配「{{ query }}」的条目。</p>
-      <div v-else class="grid-4 docs-cat-grid" role="list">
+      <div v-else class="docs-cat-grid" role="list">
         <RouterLink
           v-for="f in filtered"
           :key="f.name"
@@ -138,12 +141,27 @@ watch(
           role="listitem"
           :to="{ name: 'docs-article', params: { slug, name: f.name } }"
         >
-          <div class="card-name">{{ f.title }}</div>
-          <p class="card-desc">{{ f.desc }}</p>
+          <div class="docs-cat-card-top">
+            <div class="card-name">{{ f.title }}</div>
+            <span class="docs-cat-file">{{ f.file }}</span>
+          </div>
+          <p class="card-desc docs-cat-desc">{{ f.desc }}</p>
           <div class="card-foot">
             <span class="pill pill-official">本站</span>
-            <span class="pill">只读</span>
-            <span class="docs-cat-file">{{ f.file }}</span>
+            <span class="pill pill-read">只读</span>
+            <span
+              class="card-stars"
+              :title="`收藏 ${f.favorites}（占位）`"
+              :aria-label="`收藏 ${f.favorites}`"
+            >
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                <path
+                  d="m12 3.6 2.35 4.76 5.25.76-3.8 3.7.9 5.22L12 15.9l-4.7 2.47.9-5.22-3.8-3.7 5.25-.76L12 3.6Z"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              {{ formatFavorites(f.favorites) }}
+            </span>
           </div>
         </RouterLink>
       </div>
@@ -154,7 +172,7 @@ watch(
 <style scoped>
 .docs-catalog {
   padding: 28px var(--gutter) 56px;
-  max-width: min(1120px, 100%);
+  max-width: min(980px, 100%);
 }
 
 .docs-cat-head {
@@ -272,11 +290,23 @@ watch(
 
 .docs-cat-grid {
   margin-top: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (width <= 820px) {
+  .docs-cat-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .docs-cat-card {
   text-decoration: none;
   color: inherit;
+  min-height: 168px;
+  padding: 18px 18px 14px;
+  gap: 10px;
 }
 
 .docs-cat-card:focus-visible {
@@ -284,11 +314,46 @@ watch(
   outline-offset: 2px;
 }
 
+.docs-cat-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.docs-cat-card .card-name {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.docs-cat-desc {
+  -webkit-line-clamp: 5;
+  min-height: 6.6em;
+  font-size: 13.5px;
+  line-height: 1.5;
+  flex: 1;
+}
+
 .docs-cat-file {
-  margin-left: auto;
+  flex: none;
   font-family: var(--font-code);
   font-size: 11.5px;
   color: var(--muted);
+}
+
+.docs-cat-card .card-stars {
+  margin-left: auto;
+}
+
+.docs-cat-card .card-stars .icon {
+  width: 14px;
+  height: 14px;
 }
 
 .docs-status {

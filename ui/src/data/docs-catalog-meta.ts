@@ -32,8 +32,9 @@ export const docsCategoryGroup: Record<string, "browse" | "learn"> = {
   playbook: "learn",
 };
 
-/** First useful prose line from markdown (skip headings / tables / code fences). */
-export function excerptFromMarkdown(src: string, maxLen = 96): string {
+/** Collect prose from markdown (skip headings / tables / code fences). */
+export function excerptFromMarkdown(src: string, maxLen = 220): string {
+  const parts: string[] = [];
   let inFence = false;
   for (const raw of (src || "").split(/\r?\n/)) {
     const line = raw.trim();
@@ -51,7 +52,23 @@ export function excerptFromMarkdown(src: string, maxLen = 96): string {
       .replace(/[`*_~]/g, "")
       .trim();
     if (plain.length < 8) continue;
-    return plain.length > maxLen ? `${plain.slice(0, maxLen - 1)}…` : plain;
+    parts.push(plain);
+    if (parts.join(" ").length >= maxLen) break;
   }
-  return "点击查看全文。";
+  if (!parts.length) return "点击查看全文。";
+  const joined = parts.join(" ");
+  return joined.length > maxLen ? `${joined.slice(0, maxLen - 1)}…` : joined;
+}
+
+/** Deterministic stub favorites for catalog cards (until real counts exist). */
+export function stubFavorites(slug: string, name: string): number {
+  let h = 0;
+  const key = `${slug}/${name}`;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return 12 + (h % 980);
+}
+
+export function formatFavorites(n: number): string {
+  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+  return String(n);
 }
