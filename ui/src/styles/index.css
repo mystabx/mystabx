@@ -765,6 +765,260 @@ p {
   border-color: var(--rule-strong);
 }
 
+/* —— User account popover —— */
+
+.user-menu {
+  position: fixed;
+  z-index: 95;
+  width: min(288px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--rule) 78%, transparent);
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--surface) 94%, var(--accent-soft)) 0%,
+      var(--surface) 42%,
+      color-mix(in srgb, var(--paper-3, var(--surface)) 92%, var(--sunken)) 100%
+    );
+  box-shadow: var(--shadow-3);
+  color: var(--ink);
+  animation: um-rise 0.16s var(--ease);
+}
+
+@keyframes um-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.um-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px 4px 12px;
+}
+
+.um-av {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  flex: none;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--rule-strong) 55%, transparent);
+}
+
+.um-av-fallback {
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.um-av-fallback.wide {
+  font-size: 11px;
+  letter-spacing: -0.04em;
+}
+
+.um-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.um-name {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.um-sub {
+  margin-top: 3px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.um-tier {
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.um-dot {
+  opacity: 0.55;
+}
+
+.um-pts {
+  font-variant-numeric: tabular-nums;
+}
+
+.um-flash {
+  color: var(--up);
+  font-weight: 650;
+}
+
+.um-email {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.um-cta-block {
+  display: grid;
+  gap: 8px;
+  padding: 0 0 10px;
+}
+
+.um-cta-upgrade {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.um-cta-upgrade:hover {
+  filter: brightness(1.05);
+}
+
+.um-cta-label {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.um-cta-hint {
+  font-size: 11px;
+  opacity: 0.82;
+  font-weight: 500;
+}
+
+.um-cta-checkin,
+.um-cta-invite {
+  width: 100%;
+  border: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: color-mix(in srgb, var(--surface) 80%, var(--sunken));
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.um-cta-checkin:hover,
+.um-cta-invite:hover {
+  border-color: var(--rule-strong);
+  background: var(--surface);
+}
+
+.um-cta-checkin:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.um-soon {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--faint);
+}
+
+.um-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0;
+  border-top: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+}
+
+.um-list button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+
+.um-list button:hover {
+  background: color-mix(in srgb, var(--surface-2) 80%, transparent);
+}
+
+.um-trailing {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.um-note {
+  margin: 0 4px 6px;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.um-foot {
+  border-top: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+  padding-top: 8px;
+}
+
+.um-logout {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.um-logout:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface-2) 80%, transparent);
+}
+
 .side-auth {
   border: 1px solid var(--rule);
   border-radius: var(--r-md);

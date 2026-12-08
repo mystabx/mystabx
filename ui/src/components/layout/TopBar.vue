@@ -3,13 +3,13 @@ import { computed } from "vue";
 import { userAvatarLabel } from "../../api/userDisplay";
 import { useAuth } from "../../composables/useAuth";
 import { useChromeGlass } from "../../composables/useChromeGlass";
-import { useMembership } from "../../composables/useMembership";
 import { useTheme } from "../../composables/useTheme";
+import { useUserMenu } from "../../composables/useUserMenu";
 
 const { chromeGlass } = useChromeGlass();
 const { theme, toggleTheme } = useTheme();
 const { isSignedIn, user } = useAuth();
-const { openUpgrade } = useMembership();
+const { toggleUserMenu } = useUserMenu();
 
 const avatarLabel = computed(() => userAvatarLabel(user.value?.displayName));
 const avatarWide = computed(() => avatarLabel.value.length > 1);
@@ -67,9 +67,10 @@ const avatarWide = computed(() => avatarLabel.value.length > 1);
           type="button"
           class="user-chip"
           draggable="false"
-          :aria-label="`当前用户 ${user?.displayName}，打开升级与签到`"
-          :title="user?.email || user?.provider || '已登录 · 点击打开升级与签到'"
-          @click="openUpgrade"
+          :aria-label="`当前用户 ${user?.displayName}，打开用户菜单`"
+          :title="user?.email || user?.provider || '已登录 · 点击打开用户菜单'"
+          :aria-haspopup="true"
+          @click="toggleUserMenu"
         >
           <span
             class="av user-av-fallback"

@@ -22,15 +22,10 @@ import { useAuth } from "../../composables/useAuth";
 import { useBackdropDismiss } from "../../composables/useBackdropDismiss";
 
 const open = defineModel<boolean>("open", { default: false });
-const { isSignedIn, openAuth, signOut, user } = useAuth();
+const { isSignedIn, openAuth } = useAuth();
 
 function dismissMem() {
   open.value = false;
-}
-
-function onSignOut() {
-  signOut();
-  dismissMem();
 }
 
 const {
@@ -158,15 +153,6 @@ onUnmounted(() => {
             <p class="mem-sub">选择档位与计费周期，积分可兑折扣或券（本地 stub）。</p>
           </div>
           <div class="mem-head-actions">
-            <button
-              v-if="isSignedIn"
-              type="button"
-              class="mem-signout"
-              :title="`退出 ${user?.displayName || ''}`"
-              @click="onSignOut"
-            >
-              退出
-            </button>
             <button type="button" class="mem-close" aria-label="关闭" @click="dismissMem">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <path d="M6 6l12 12M18 6 6 18" stroke-linecap="round" />

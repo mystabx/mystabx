@@ -1,0 +1,225 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import {
+  checkInToday,
+  ensureRegisteredStub,
+  hasCheckedInToday,
+  loadStoredTier,
+  tierById,
+} from "../../api/membership";
+import { userAvatarLabel } from "../../api/userDisplay";
+import { useAuth } from "../../composables/useAuth";
+import { useMembership } from "../../composables/useMembership";
+import { useTheme } from "../../composables/useTheme";
+import { useUserMenu } from "../../composables/useUserMenu";
+
+const open = defineModel<boolean>("open", { default: false });
+
+const { user, signOut } = useAuth();
+const { pointsBalance, openUpgrade, refreshPoints } = useMembership();
+const { theme, toggleTheme } = useTheme();
+const { anchor, preferUp, closeUserMenu } = useUserMenu();
+
+const checkinFlash = ref("");
+const checkedIn = ref(false);
+const stubNote = ref("");
+const storedTierId = ref(loadStoredTier());
+
+const avatarLabel = computed(() => userAvatarLabel(user.value?.displayName));
+const avatarWide = computed(() => avatarLabel.value.length > 1);
+const tierName = computed(() => tierById(storedTierId.value).name);
+
+const panelStyle = computed(() => {
+  const a = anchor.value;
+  if (!a) {
+    return { top: "72px", right: "16px" } as Record<string, string>;
+  }
+  const width = 288;
+  const gap = 8;
+  const left = Math.min(
+    Math.max(12, a.right - width),
+    window.innerWidth - width - 12,
+  );
+  if (preferUp.value) {
+    return {
+      left: `${left}px`,
+      bottom: `${Math.max(12, window.innerHeight - a.top + gap)}px`,
+      top: "auto",
+    };
+  }
+  return {
+    left: `${left}px`,
+    top: `${a.bottom + gap}px`,
+    bottom: "auto",
+  };
+});
+
+function refreshCheckin() {
+  checkedIn.value = hasCheckedInToday();
+}
+
+function dismiss() {
+  closeUserMenu();
+  open.value = false;
+  stubNote.value = "";
+}
+
+function onUpgrade() {
+  dismiss();
+  openUpgrade();
+}
+
+function onCheckIn() {
+  ensureRegisteredStub();
+  const next = checkInToday(10);
+  if (next == null) {
+    checkinFlash.value = "今日已签到";
+    refreshCheckin();
+    refreshPoints();
+    return;
+  }
+  checkinFlash.value = "+10 积分";
+  refreshCheckin();
+  refreshPoints();
+}
+
+function onInvite() {
+  stubNote.value = "邀请好友即将推出（stub）";
+}
+
+function onStub(label: string) {
+  stubNote.value = `${label} · 即将接入（stub）`;
+}
+
+function onTheme() {
+  toggleTheme();
+  stubNote.value = theme.value === "dark" ? "已切换到深色主题" : "已切换到浅色主题";
+}
+
+function onSignOut() {
+  dismiss();
+  signOut();
+}
+
+function onDocPointer(e: PointerEvent) {
+  if (!open.value) return;
+  const t = e.target as HTMLElement | null;
+  if (!t) return;
+  if (t.closest(".user-menu") || t.closest(".user-pill") || t.closest(".user-chip")) return;
+  dismiss();
+}
+
+function onKey(e: KeyboardEvent) {
+  if (e.key === "Escape" && open.value) dismiss();
+}
+
+watch(open, (v) => {
+  if (v) {
+    storedTierId.value = loadStoredTier();
+    refreshPoints();
+    refreshCheckin();
+    checkinFlash.value = "";
+    stubNote.value = "";
+  }
+});
+
+onMounted(() => {
+  window.addEventListener("pointerdown", onDocPointer, true);
+  window.addEventListener("keydown", onKey);
+});
+
+onUnmounted(() => {
+  window.removeEventListener("pointerdown", onDocPointer, true);
+  window.removeEventListener("keydown", onKey);
+});
+</script>
+
+<template>
+  <Teleport to="body">
+    <div
+      v-if="open"
+      class="user-menu"
+      role="menu"
+      aria-label="用户菜单"
+      :style="panelStyle"
+    >
+      <header class="um-head">
+        <div class="um-avatar-wrap" aria-hidden="true">
+          <img
+            v-if="user?.avatarUrl"
+            class="um-av"
+            :src="user.avatarUrl"
+            width="40"
+            height="40"
+            alt=""
+          />
+          <span v-else class="um-av um-av-fallback" :class="{ wide: avatarWide }">{{
+            avatarLabel
+          }}</span>
+        </div>
+        <div class="um-meta">
+          <div class="um-name">{{ user?.displayName || "用户" }}</div>
+          <div class="um-sub">
+            <span class="um-tier">{{ tierName }}</span>
+            <span class="um-dot" aria-hidden="true">·</span>
+            <span class="um-pts">积分 {{ pointsBalance }}</span>
+            <span v-if="checkinFlash" class="um-flash">{{ checkinFlash }}</span>
+          </div>
+          <div v-if="user?.email" class="um-email">{{ user.email }}</div>
+        </div>
+      </header>
+
+      <div class="um-cta-block">
+        <button type="button" class="um-cta-upgrade" role="menuitem" @click="onUpgrade">
+          <span class="um-cta-label">升级权益</span>
+          <span class="um-cta-hint">Lite / Pro / Ultra</span>
+        </button>
+        <button
+          type="button"
+          class="um-cta-checkin"
+          role="menuitem"
+          :disabled="checkedIn"
+          @click="onCheckIn"
+        >
+          {{ checkedIn ? "今日已签到" : "每日签到 +10" }}
+        </button>
+        <button type="button" class="um-cta-invite" role="menuitem" @click="onInvite">
+          <span>邀请好友</span>
+          <span class="um-soon">即将推出</span>
+        </button>
+      </div>
+
+      <ul class="um-list" role="none">
+        <li>
+          <button type="button" role="menuitem" @click="onStub('我的账户')">我的账户</button>
+        </li>
+        <li>
+          <button type="button" role="menuitem" @click="onStub('消息')">消息</button>
+        </li>
+        <li>
+          <button type="button" role="menuitem" @click="onStub('语言')">
+            语言
+            <span class="um-trailing">简体中文</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" role="menuitem" @click="onTheme">
+            主题
+            <span class="um-trailing">{{ theme === "dark" ? "深色" : "浅色" }}</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" role="menuitem" @click="onStub('设置')">设置</button>
+        </li>
+      </ul>
+
+      <p v-if="stubNote" class="um-note" role="status">{{ stubNote }}</p>
+
+      <div class="um-foot">
+        <button type="button" class="um-logout" role="menuitem" @click="onSignOut">
+          退出登录
+        </button>
+      </div>
+    </div>
+  </Teleport>
+</template>

@@ -8,7 +8,7 @@ export function useNoDragChrome(rootSelector = ".app-shell") {
   function onDragStart(e: Event) {
     const el = e.target;
     if (!(el instanceof Element)) return;
-    if (el.closest("a, button, .side-a, .side-nav, .side-promo, .user-pill, .head, .auth-actions")) {
+    if (el.closest("a, button, .side-a, .side-nav, .side-promo, .user-pill, .user-chip, .user-menu, .head, .auth-actions")) {
       e.preventDefault();
     }
   }

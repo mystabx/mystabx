@@ -9,11 +9,13 @@ import { useAuth } from "../../composables/useAuth";
 import { useChromeGlass } from "../../composables/useChromeGlass";
 import { useMembership } from "../../composables/useMembership";
 import { useTheme } from "../../composables/useTheme";
+import { useUserMenu } from "../../composables/useUserMenu";
 
 const { chromeGlass } = useChromeGlass();
 const { theme } = useTheme();
 const { openUpgrade, pointsBalance } = useMembership();
 const { isGuest, isSignedIn, user, openAuth } = useAuth();
+const { toggleUserMenu } = useUserMenu();
 
 const sidePaidDesc = computed(
   () => `积分 ${pointsBalance.value}。升级解锁搭建手册完整章节与模板。`,
@@ -90,9 +92,10 @@ const avatarWide = computed(() => avatarLabel.value.length > 1);
           type="button"
           class="user-pill"
           draggable="false"
-          :aria-label="`当前用户 ${user?.displayName}，打开升级与签到`"
-          :title="user?.email || user?.provider || '已登录 · 点击打开升级与签到'"
-          @click="openUpgrade"
+          :aria-label="`当前用户 ${user?.displayName}，打开用户菜单`"
+          :title="user?.email || user?.provider || '已登录 · 点击打开用户菜单'"
+          :aria-haspopup="true"
+          @click="toggleUserMenu"
         >
           <img
             v-if="user?.avatarUrl"
