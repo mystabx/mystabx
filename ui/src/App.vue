@@ -733,7 +733,7 @@ onUnmounted(() => {
                 <h1 id="hero-h">面向开发者与学习者的期货量化系统搭建知识库</h1>
                 <div class="hero-lede">
                   <p>
-                    mystabx 帮助你了解并动手搭建中国期货（CTP）量化交易系统的技术架构。
+                    mystabx 帮助你了解并动手搭建国内期货市场（CTP）量化交易系统的技术架构。
                     参考实现包含 CTP 行情网关 <code>mystabx-md-feed</code>、C++
                     <code>server_api</code>（REST / WebSocket）与 Vue
                     研究界面；本地可切换模拟 / 仿真行情，按架构自行扩展策略、风控与回测。

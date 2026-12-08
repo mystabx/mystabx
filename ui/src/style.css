@@ -144,7 +144,7 @@ p {
   width: var(--side-w);
   z-index: 40;
   background: color-mix(in srgb, var(--paper) 92%, transparent);
-  border-right: 1px solid var(--rule);
+  border-right: 0;
   flex-direction: column;
   display: flex;
   position: fixed;
@@ -153,7 +153,7 @@ p {
 
 .side-top {
   height: var(--head-h);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 0;
   flex: none;
   justify-content: center;
   align-items: center;
@@ -311,7 +311,7 @@ p {
   background: color-mix(in srgb, var(--paper) 88%, transparent);
   -webkit-backdrop-filter: saturate(1.4) blur(12px);
   backdrop-filter: saturate(1.4) blur(12px);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 0;
   align-items: center;
   gap: 10px;
   display: flex;
@@ -668,16 +668,16 @@ p {
 
 .hero-tile {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(220px, 0.8fr);
-  gap: 32px 40px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(200px, 0.72fr);
+  gap: 28px 36px;
   align-items: stretch;
-  border: 1px solid var(--rule);
-  border-radius: calc(var(--r-lg) + 4px);
+  border: 1px solid color-mix(in srgb, var(--rule) 88%, #2647d2 12%);
+  border-radius: calc(var(--r-lg) + 6px);
   background:
-    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #2647d2 14%, transparent), transparent 55%),
-    linear-gradient(160deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 92%, #2647d2 8%) 100%);
+    radial-gradient(95% 80% at 100% 0%, color-mix(in srgb, #2647d2 12%, transparent), transparent 58%),
+    linear-gradient(165deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 94%, #2647d2 6%) 100%);
   box-shadow: var(--shadow-1);
-  padding: 32px 34px 30px;
+  padding: 30px 32px 26px;
   overflow: hidden;
 }
 
@@ -686,21 +686,22 @@ p {
   display: flex;
   flex-direction: column;
   gap: 0;
+  justify-content: center;
 }
 
 .hero-kicker {
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   font-family: var(--font-code);
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--muted) 70%, #2647d2 30%);
+  color: color-mix(in srgb, var(--muted) 68%, #2647d2 32%);
 }
 
 .hero h1 {
-  font-size: clamp(22px, 2.45vw, 29px);
+  font-size: clamp(22px, 2.4vw, 28px);
   font-weight: 650;
-  line-height: 1.28;
+  line-height: 1.3;
   letter-spacing: -0.015em;
   margin: 0;
   max-width: 18em;
@@ -708,10 +709,10 @@ p {
 
 .hero-lede {
   color: var(--ink-2);
-  max-width: 40em;
-  margin-top: 14px;
+  max-width: 42em;
+  margin-top: 12px;
   font-size: 15px;
-  line-height: 1.75;
+  line-height: 1.72;
 }
 
 .hero-lede p {
@@ -720,77 +721,74 @@ p {
 
 .hero-lede code {
   font-family: var(--font-code);
-  font-size: 0.9em;
-  padding: 0.08em 0.32em;
+  font-size: 0.88em;
+  padding: 0.1em 0.36em;
   border-radius: 5px;
-  background: color-mix(in srgb, var(--surface) 40%, var(--surface-2));
-  border: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
+  background: color-mix(in srgb, var(--surface-2) 75%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
 }
 
 .hero-features {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 22px;
+  gap: 8px;
+  margin-top: 20px;
 }
 
 .hero-feature {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 8px;
   min-width: 0;
-  padding: 14px 14px 13px;
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--surface) 78%, transparent);
-  box-shadow: 0 1px 0 color-mix(in srgb, #fff 40%, transparent) inset;
-  transition: border-color 0.15s, background 0.15s, transform 0.15s;
+  min-height: 76px;
+  padding: 12px 12px 11px;
+  border: 1px solid color-mix(in srgb, var(--rule) 92%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  box-shadow: none;
+  transition: border-color 0.15s, background 0.15s, transform 0.15s var(--ease);
 }
 
 .hero-feature:hover {
-  border-color: color-mix(in srgb, #2647d2 28%, var(--rule));
+  border-color: color-mix(in srgb, #2647d2 26%, var(--rule));
   background: var(--surface);
   transform: translateY(-1px);
 }
 
 .hero-feature-n {
   font-family: var(--font-code);
-  letter-spacing: -0.02em;
-  font-size: clamp(18px, 1.8vw, 22px);
+  letter-spacing: -0.03em;
+  font-size: clamp(17px, 1.65vw, 20px);
   font-weight: 700;
   line-height: 1.1;
   color: var(--ink);
 }
 
 .hero-feature-l {
-  font-size: 12px;
-  line-height: 1.3;
+  font-size: 11.5px;
+  line-height: 1.35;
   color: var(--muted);
   letter-spacing: 0.01em;
 }
 
 .hero-disclaimer {
-  margin: 18px 0 0;
+  margin: 16px 0 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.7;
-  padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--rule) 85%, #c0634a 15%);
-  border-radius: 12px;
-  background:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, #c0634a 10%, transparent),
-      transparent 12px
-    ),
-    color-mix(in srgb, var(--surface-2) 70%, var(--surface));
+  padding: 11px 13px 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--rule) 90%, transparent);
+  border-left: 3px solid color-mix(in srgb, #c0634a 55%, var(--rule));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
   box-shadow: none;
 }
 
 .hero-visual {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
   min-width: 0;
   align-self: stretch;
@@ -799,23 +797,24 @@ p {
 .hero-logo-panel {
   width: 100%;
   height: 100%;
-  min-height: 220px;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 28px 24px;
-  border: 1px solid color-mix(in srgb, var(--rule) 70%, #2647d2 30%);
-  border-radius: 16px;
+  padding: 24px 20px;
+  border: 1px solid color-mix(in srgb, var(--rule) 55%, #2647d2 45%);
+  border-radius: 14px;
   background:
-    radial-gradient(80% 70% at 50% 45%, color-mix(in srgb, #2647d2 8%, transparent), transparent 70%),
-    color-mix(in srgb, var(--surface) 88%, #2647d2 12%);
+    radial-gradient(70% 65% at 50% 42%, color-mix(in srgb, #2647d2 11%, transparent), transparent 72%),
+    linear-gradient(165deg, color-mix(in srgb, var(--surface) 90%, #2647d2 10%), color-mix(in srgb, var(--surface-2) 70%, #2647d2 8%));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
 }
 
 .brand-hero-wordmark {
-  width: min(100%, 280px);
+  width: min(100%, 248px);
   height: auto;
   object-fit: contain;
-  filter: drop-shadow(0 10px 22px #15201b1f);
+  filter: drop-shadow(0 8px 18px #15201b18);
 }
 
 @media (max-width: 980px) {
@@ -827,8 +826,8 @@ p {
 @media (max-width: 900px) {
   .hero-tile {
     grid-template-columns: 1fr;
-    gap: 20px;
-    padding: 22px 20px 20px;
+    gap: 18px;
+    padding: 22px 18px 18px;
   }
 
   .hero-visual {
@@ -836,12 +835,12 @@ p {
   }
 
   .hero-logo-panel {
-    min-height: 140px;
-    padding: 22px 20px;
+    min-height: 128px;
+    padding: 20px 18px;
   }
 
   .brand-hero-wordmark {
-    width: min(100%, 240px);
+    width: min(100%, 220px);
   }
 }
 
@@ -852,7 +851,8 @@ p {
   }
 
   .hero-feature {
-    padding: 12px;
+    min-height: 70px;
+    padding: 11px;
   }
 }
 
