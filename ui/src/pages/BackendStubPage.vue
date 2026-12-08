@@ -1,36 +1,20 @@
 <template>
   <div class="page">
-    <main class="content backend-stub">
-      <div class="bh-pane">
-        <div class="bh-surface" aria-hidden="true"></div>
+    <main class="content">
+      <div class="backend-pane">
+        <div class="stub-surface" aria-hidden="true"></div>
       </div>
     </main>
   </div>
 </template>
 
 <style scoped>
-.backend-stub {
-  flex: 1;
+.stub-surface {
+  flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-}
-
-.bh-pane {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 100%;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 16px var(--gutter) 20px;
-}
-
-.bh-surface {
-  flex: 1 1 auto;
-  min-height: 180px;
-  width: 100%;
-  border: 1px dashed color-mix(in srgb, var(--rule) 85%, transparent);
-  border-radius: calc(var(--r-md) + 2px);
-  background: color-mix(in srgb, var(--sunken) 70%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--rule) 90%, transparent);
+  border-radius: var(--r-sm);
+  background: var(--sunken);
 }
 </style>

@@ -532,7 +532,12 @@ p {
   padding: 28px 0 56px;
 }
 
-/* 后台：无 TopBar（AppShell 不渲染），主内容从视口顶沿铺满侧栏右侧；侧栏 logo 仍用 --head-h */
+/* 后台：无 TopBar/Footer，主列占满侧栏右侧视口；功能区与行情页同密度铺满 */
+.app-shell.is-backend .main {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
 .app-shell.is-backend .main > .page {
   max-width: none;
   width: 100%;
@@ -542,6 +547,8 @@ p {
   flex: 1 1 auto;
   min-height: 0;
   align-self: stretch;
+  display: flex;
+  flex-direction: column;
 }
 
 .app-shell.is-backend .main > .page > .content {
@@ -552,6 +559,18 @@ p {
   padding: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* Stub / home 等共享内层：与 .markets 同 gutter，纵向撑满 */
+.app-shell.is-backend .backend-pane {
+  box-sizing: border-box;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 4px var(--gutter) 6px;
+  max-width: none;
 }
 
 .rail {

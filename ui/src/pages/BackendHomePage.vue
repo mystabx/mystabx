@@ -10,8 +10,8 @@ const tierName = computed(() => tierById(loadStoredTier()).name);
 
 <template>
   <div class="page">
-    <main class="content backend-home">
-      <div class="bh-pane">
+    <main class="content">
+      <div class="backend-pane bh-home">
         <section class="bh-card" aria-label="当前会话">
           <h2>当前会话</h2>
           <dl class="bh-dl">
@@ -50,30 +50,18 @@ const tierName = computed(() => tierById(loadStoredTier()).name);
 </template>
 
 <style scoped>
-.backend-home {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-}
-
-.bh-pane {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 100%;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 16px var(--gutter) 20px;
+.bh-home {
+  gap: 12px;
 }
 
 .bh-card {
-  border: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
-  border-radius: calc(var(--r-md) + 2px);
+  border: 1px solid color-mix(in srgb, var(--rule) 90%, transparent);
+  border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--surface) 88%, var(--sunken));
   padding: 16px 18px;
   width: 100%;
   max-width: none;
+  flex: none;
 }
 
 .bh-card h2 {
