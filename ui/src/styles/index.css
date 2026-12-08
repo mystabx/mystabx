@@ -679,11 +679,21 @@ p {
   padding: 0 1px;
 }
 
-.user-pill .user-name {
+.user-pill .user-name,
+.user-name-stack .um-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.user-name-stack {
+  position: relative;
+  display: inline-block;
+  min-width: 0;
+  max-width: 100%;
+  padding-right: 2.6em;
+  vertical-align: middle;
 }
 
 .user-tier-badge {
@@ -698,6 +708,17 @@ p {
   letter-spacing: 0.02em;
   line-height: 1;
   border: 1px solid transparent;
+}
+
+.user-tier-badge.is-super {
+  position: absolute;
+  top: -0.55em;
+  right: 0;
+  height: 15px;
+  padding: 0 5px;
+  font-size: 9px;
+  transform: translateY(-10%);
+  box-shadow: 0 1px 2px color-mix(in srgb, #15201b 12%, transparent);
 }
 
 /* Lite：中性灰 */
@@ -746,11 +767,15 @@ html[data-theme="dark"] .user-tier-badge[data-tier="ultra"] {
   min-width: 0;
 }
 
+.um-name-row .user-name-stack {
+  max-width: 100%;
+}
+
 .um-name-row .um-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .auth-actions,

@@ -146,8 +146,12 @@ const brandTo = computed(() =>
             :class="{ wide: avatarWide }"
             aria-hidden="true"
           >{{ avatarLabel }}</span>
-          <span class="user-name">{{ user?.displayName }}</span>
-          <span class="user-tier-badge" :data-tier="currentTierId">{{ currentTierName }}</span>
+          <span class="user-name-stack">
+            <span class="user-name">{{ user?.displayName }}</span>
+            <span class="user-tier-badge is-super" :data-tier="currentTierId">{{
+              currentTierName
+            }}</span>
+          </span>
         </button>
       </div>
     </div>

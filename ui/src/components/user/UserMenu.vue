@@ -188,8 +188,12 @@ onUnmounted(() => {
         </div>
         <div class="um-meta">
           <div class="um-name-row">
-            <div class="um-name">{{ user?.displayName || "用户" }}</div>
-            <span class="user-tier-badge" :data-tier="currentTierId">{{ currentTierName }}</span>
+            <span class="user-name-stack">
+              <span class="um-name">{{ user?.displayName || "用户" }}</span>
+              <span class="user-tier-badge is-super" :data-tier="currentTierId">{{
+                currentTierName
+              }}</span>
+            </span>
           </div>
           <div class="um-sub">
             <span class="um-pts">积分 {{ pointsBalance }}</span>

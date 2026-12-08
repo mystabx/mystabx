@@ -93,7 +93,7 @@ function onDemoPlatform() {
         "
         @click="onDemoPlatform"
       >
-        {{ isBackend ? "知识平台" : "量化平台演示" }}
+        {{ isBackend ? "返回门户" : "量化平台演示" }}
       </button>
 
       <a
