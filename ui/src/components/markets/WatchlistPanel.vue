@@ -111,20 +111,9 @@ function toggleGroup(ex: string) {
 }
 
 function isMain(code: string) {
-  if (isAllMode.value) return true;
   return (
     props.cornMain && code.toLowerCase() === props.cornMain.toLowerCase()
   );
-}
-
-function inWatchlist(code: string) {
-  const key = code.toLowerCase();
-  return props.watchlist.some((c) => c.toLowerCase() === key);
-}
-
-function onFavClick(code: string, ev: MouseEvent) {
-  ev.stopPropagation();
-  emit("add", code);
 }
 
 function quoteOf(code: string): Tick | undefined {
@@ -249,7 +238,7 @@ function runRemove(code: string) {
             >
               <div class="wl-name">
                 <span class="wl-title">
-                  <span v-if="isMain(code)" class="wl-star">★</span>
+                  <span v-if="!isAllMode && isMain(code)" class="wl-star">★</span>
                   {{ instrumentName(code) }}
                 </span>
                 <span class="wl-code">{{ code }}</span>
@@ -271,18 +260,7 @@ function runRemove(code: string) {
                 {{ formatPct(changeOf(code).pct) }}
               </span>
               <button
-                v-if="isAllMode"
-                type="button"
-                class="wl-fav"
-                :class="{ on: inWatchlist(code) }"
-                :aria-label="inWatchlist(code) ? '已在自选' : '加入自选'"
-                :title="inWatchlist(code) ? '已在自选' : '加入自选'"
-                @click="onFavClick(code, $event)"
-              >
-                {{ inWatchlist(code) ? "★" : "☆" }}
-              </button>
-              <button
-                v-else
+                v-if="!isAllMode"
                 type="button"
                 class="wl-more"
                 aria-label="自选操作"
@@ -473,31 +451,6 @@ function runRemove(code: string) {
 .wl-last.chg-down,
 .wl-pct.chg-down {
   color: var(--up);
-}
-
-.wl-fav {
-  border: none;
-  background: transparent;
-  color: var(--faint);
-  cursor: pointer;
-  padding: 0;
-  margin: 0;
-  width: 16px;
-  height: 16px;
-  font-size: 12px;
-  line-height: 1;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.wl-fav:hover {
-  color: var(--accent);
-}
-
-.wl-fav.on {
-  color: var(--accent);
-  cursor: default;
 }
 
 .wl-more {
