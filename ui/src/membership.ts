@@ -1,0 +1,212 @@
+/** Membership upgrade + daily check-in points (localStorage stub until auth/pay). */
+
+export type BillingCycle = "monthly" | "yearly";
+export type TierId = "lite" | "pro" | "pro_plus" | "ultra";
+export type RedeemMode = "none" | "discount" | "coupon";
+
+export type MembershipTier = {
+  id: TierId;
+  name: string;
+  tagline: string;
+  monthly: number;
+  yearly: number;
+  highlight?: boolean;
+  benefits: string[];
+};
+
+export const MEMBERSHIP_TIERS: MembershipTier[] = [
+  {
+    id: "lite",
+    name: "Lite",
+    tagline: "入门浏览",
+    monthly: 0,
+    yearly: 0,
+    benefits: [
+      "公开知识目录只读浏览",
+      "仿真行情示例（mock / 本机）",
+      "每日签到积分",
+      "搭建手册精选章节",
+    ],
+  },
+  {
+    id: "pro",
+    name: "Pro",
+    tagline: "动手搭建",
+    monthly: 49,
+    yearly: 468,
+    highlight: true,
+    benefits: [
+      "含 Lite 全部权益",
+      "完整搭建指南与检查清单",
+      "CTP 仿真对接模板下载",
+      "命令与配置模板库",
+      "积分兑升级折扣",
+    ],
+  },
+  {
+    id: "pro_plus",
+    name: "Pro+",
+    tagline: "研究加强",
+    monthly: 99,
+    yearly: 948,
+    benefits: [
+      "含 Pro 全部权益",
+      "回测 / 风控专题全文",
+      "代码示例与因子片段",
+      "优先文档更新推送（占位）",
+      "积分兑券（结算抵扣）",
+    ],
+  },
+  {
+    id: "ultra",
+    name: "Ultra",
+    tagline: "全站参考",
+    monthly: 199,
+    yearly: 1908,
+    benefits: [
+      "含 Pro+ 全部权益",
+      "实盘前检查与风控专章",
+      "接口约定与 schemas 全量",
+      "一对一搭建答疑额度（占位）",
+      "积分双倍签到（占位）",
+    ],
+  },
+];
+
+const POINTS_KEY = "mystabx-points-balance";
+const CHECKIN_KEY = "mystabx-points-checkin-day";
+const TIER_KEY = "mystabx-membership-tier";
+const REGISTERED_KEY = "mystabx-registered";
+
+/** Stub: treat as registered after first visit so check-in is usable without auth. */
+export function ensureRegisteredStub(): void {
+  try {
+    if (!localStorage.getItem(REGISTERED_KEY)) {
+      localStorage.setItem(REGISTERED_KEY, "1");
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+export function isRegisteredStub(): boolean {
+  try {
+    return localStorage.getItem(REGISTERED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function loadPointsBalance(): number {
+  try {
+    const raw = localStorage.getItem(POINTS_KEY);
+    const n = raw == null ? 0 : Number(raw);
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function savePointsBalance(n: number): void {
+  try {
+    localStorage.setItem(POINTS_KEY, String(Math.max(0, Math.floor(n))));
+  } catch {
+    /* ignore */
+  }
+}
+
+function todayKey(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function hasCheckedInToday(): boolean {
+  try {
+    return localStorage.getItem(CHECKIN_KEY) === todayKey();
+  } catch {
+    return false;
+  }
+}
+
+/** Daily check-in: +10 points once per local calendar day. Returns new balance or null if already done. */
+export function checkInToday(award = 10): number | null {
+  if (!isRegisteredStub()) return null;
+  if (hasCheckedInToday()) return null;
+  const next = loadPointsBalance() + award;
+  savePointsBalance(next);
+  try {
+    localStorage.setItem(CHECKIN_KEY, todayKey());
+  } catch {
+    /* ignore */
+  }
+  return next;
+}
+
+export function loadStoredTier(): TierId {
+  try {
+    const t = localStorage.getItem(TIER_KEY);
+    if (t === "lite" || t === "pro" || t === "pro_plus" || t === "ultra") return t;
+  } catch {
+    /* ignore */
+  }
+  return "lite";
+}
+
+export function saveStoredTier(id: TierId): void {
+  try {
+    localStorage.setItem(TIER_KEY, id);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function tierById(id: TierId): MembershipTier {
+  return MEMBERSHIP_TIERS.find((t) => t.id === id) || MEMBERSHIP_TIERS[0];
+}
+
+export function priceFor(tier: MembershipTier, cycle: BillingCycle): number {
+  return cycle === "yearly" ? tier.yearly : tier.monthly;
+}
+
+/** Points → discount yuan: 100 pts = ¥1, capped at 30% of list price. */
+export function discountFromPoints(points: number, listPrice: number): { spend: number; yuan: number } {
+  if (listPrice <= 0 || points <= 0) return { spend: 0, yuan: 0 };
+  const maxYuan = Math.floor(listPrice * 0.3);
+  const yuan = Math.min(Math.floor(points / 100), maxYuan);
+  return { spend: yuan * 100, yuan };
+}
+
+/** Coupon stub: 500 pts → ¥20 off once, only if list ≥ ¥49. */
+export function couponFromPoints(points: number, listPrice: number): { spend: number; yuan: number } {
+  if (listPrice < 49 || points < 500) return { spend: 0, yuan: 0 };
+  return { spend: 500, yuan: 20 };
+}
+
+export function checkoutTotal(
+  listPrice: number,
+  points: number,
+  mode: RedeemMode,
+): { total: number; spend: number; off: number; label: string } {
+  if (mode === "discount") {
+    const { spend, yuan } = discountFromPoints(points, listPrice);
+    return {
+      total: Math.max(0, listPrice - yuan),
+      spend,
+      off: yuan,
+      label: yuan > 0 ? `积分抵扣 ¥${yuan}` : "积分不足抵扣",
+    };
+  }
+  if (mode === "coupon") {
+    const { spend, yuan } = couponFromPoints(points, listPrice);
+    return {
+      total: Math.max(0, listPrice - yuan),
+      spend,
+      off: yuan,
+      label: yuan > 0 ? `兑换优惠券 −¥${yuan}` : "积分不足兑券（需 500）",
+    };
+  }
+  return { total: listPrice, spend: 0, off: 0, label: "不使用积分" };
+}

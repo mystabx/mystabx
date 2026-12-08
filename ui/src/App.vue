@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import SideNavIcon from "./SideNavIcon.vue";
+import MembershipModal from "./MembershipModal.vue";
+import { ensureRegisteredStub, loadPointsBalance } from "./membership";
 
 type Health = {
   ok?: boolean;
@@ -42,7 +44,16 @@ type WsEnvelope = {
   };
 };
 
-type NavItem = { label: string; count?: number; badge?: string; current?: boolean; icon: string };
+type NavItem = {
+  label: string;
+  slug: string;
+  count?: number;
+  badge?: string;
+  current?: boolean;
+  icon: string;
+  /** Later / disabled shell (e.g. community). */
+  later?: boolean;
+};
 type Broker = { name: string; meta: string; letter: string; color: string; light?: boolean };
 type ResourceCard = {
   name: string;
@@ -80,10 +91,23 @@ const currentUser = ref<CurrentUser>({
   displayName: "Display name",
   avatarUrl: null,
 });
+/** Membership upgrade dialog (TRAE-style stub). */
+const upgradeOpen = ref(false);
+const pointsBalance = ref(0);
 
 const userInitial = computed(() => {
   const n = currentUser.value.displayName.trim();
   return n ? n.charAt(0).toUpperCase() : "?";
+});
+
+function openUpgrade(e?: Event) {
+  e?.preventDefault();
+  upgradeOpen.value = true;
+  pointsBalance.value = loadPointsBalance();
+}
+
+watch(upgradeOpen, (v) => {
+  if (!v) pointsBalance.value = loadPointsBalance();
 });
 
 let ws: WebSocket | null = null;
@@ -182,24 +206,27 @@ function initTheme() {
   applyTheme(prefersDark ? "dark" : "light");
 }
 
+/** §10.1 sidebar IA — shell counts until catalog is wired. */
+const homeNav: NavItem = { label: "首页", slug: "home", current: true, icon: "home" };
+
 const browseNav: NavItem[] = [
-  { label: "Home", current: true, icon: "home" },
-  { label: "MCP servers", count: 102, icon: "server" },
-  { label: "Skills", count: 59, icon: "spark" },
-  { label: "Agents", count: 55, icon: "bot" },
-  { label: "Commands", count: 8, icon: "slash" },
-  { label: "Hooks", count: 6, icon: "hook" },
-  { label: "Settings", count: 4, icon: "gear" },
-  { label: "Plugins", count: 7, icon: "plug" },
-  { label: "Libraries", count: 15, icon: "lib" },
-  { label: "Brokers", count: 24, icon: "broker" },
-  { label: "Collections", count: 8, icon: "stack" },
+  { label: "柜台接入", slug: "brokers", count: 8, icon: "brokers" },
+  { label: "行情", slug: "marketdata", count: 3, icon: "marketdata" },
+  { label: "交易", slug: "trading", count: 2, icon: "trading" },
+  { label: "风控", slug: "risk", count: 2, icon: "risk" },
+  { label: "回测", slug: "backtest", count: 2, icon: "backtest" },
+  { label: "搭建指南", slug: "guides", count: 4, icon: "guides" },
+  { label: "代码示例", slug: "examples", count: 3, icon: "examples" },
+  { label: "命令", slug: "commands", count: 4, icon: "commands" },
+  { label: "配置", slug: "config", count: 2, icon: "config" },
+  { label: "接口约定", slug: "api", count: 2, icon: "api" },
+  { label: "专题", slug: "topics", count: 2, icon: "topics" },
 ];
 
-const resourceNav: NavItem[] = [
-  { label: "Learn", icon: "learn" },
-  { label: "Community", icon: "users" },
-  { label: "The Playbook", badge: "Ebook", icon: "book" },
+const learnNav: NavItem[] = [
+  { label: "系统学习", slug: "learn", icon: "learn" },
+  { label: "社区", slug: "community", icon: "community", later: true, badge: "规划中" },
+  { label: "搭建手册", slug: "playbook", icon: "playbook", badge: "Ebook" },
 ];
 
 const brokers: Broker[] = [
@@ -545,6 +572,8 @@ function connectWs(inst: string) {
 
 onMounted(async () => {
   initTheme();
+  ensureRegisteredStub();
+  pointsBalance.value = loadPointsBalance();
   window.addEventListener("scroll", onScrollRaf, { passive: true });
   onScrollChrome();
   try {
@@ -577,9 +606,9 @@ onUnmounted(() => {
 
 <template>
   <div class="app-shell">
-    <aside class="side" aria-label="Browse">
+    <aside class="side" aria-label="侧栏导航">
       <div class="side-top" :class="{ 'is-glass': chromeGlass }">
-        <a class="brand" href="#" aria-label="mystabx home">
+        <a class="brand" href="#/home" aria-label="mystabx home">
           <img
             class="brand-wordmark"
             :src="theme === 'dark' ? '/brand-wordmark-light.png' : '/brand-wordmark-dark.png'"
@@ -591,54 +620,60 @@ onUnmounted(() => {
 
       <nav class="side-nav">
         <a
-          v-for="item in browseNav.slice(0, 1)"
-          :key="item.label"
           class="side-a"
-          href="#"
-          :aria-current="item.current ? 'page' : undefined"
+          :href="`#/${homeNav.slug}`"
+          :aria-current="homeNav.current ? 'page' : undefined"
         >
-          <SideNavIcon :name="item.icon" />
-          {{ item.label }}
+          <SideNavIcon :name="homeNav.icon" />
+          {{ homeNav.label }}
         </a>
 
-        <div class="side-h">Browse</div>
-        <a v-for="item in browseNav.slice(1)" :key="item.label" class="side-a" href="#">
+        <div class="side-h">浏览 Browse</div>
+        <a
+          v-for="item in browseNav"
+          :key="item.slug"
+          class="side-a"
+          :href="`#/${item.slug}`"
+        >
           <SideNavIcon :name="item.icon" />
           {{ item.label }}
           <span v-if="item.count != null" class="side-n">{{ item.count }}</span>
         </a>
 
-        <div class="side-h">Resources</div>
-        <a v-for="item in resourceNav" :key="item.label" class="side-a" href="#">
+        <div class="side-h">学习 Learn</div>
+        <a
+          v-for="item in learnNav"
+          :key="item.slug"
+          class="side-a"
+          :class="{ 'is-later': item.later }"
+          :href="item.later ? undefined : `#/${item.slug}`"
+          :aria-disabled="item.later ? 'true' : undefined"
+          :tabindex="item.later ? -1 : undefined"
+          @click="item.later && $event.preventDefault()"
+        >
           <SideNavIcon :name="item.icon" />
           {{ item.label }}
-          <span v-if="item.badge" class="side-new">{{ item.badge }}</span>
-        </a>
-
-        <a class="side-book" href="#">
-          <b>The Claude Quant Playbook</b>
-          <span>118 pages, a tested Python project, 150 prompts and 3 Claude Skills.</span>
-          <em>
-            Get the ebook
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </em>
+          <span v-if="item.badge" class="side-new" :class="{ later: item.later }">{{ item.badge }}</span>
         </a>
       </nav>
 
       <div class="side-foot">
-        <!-- Stub: upgrade / guide promo slot above the user pill. -->
-        <a class="side-promo" href="#/playbook" aria-label="升级与搭建指南（占位）">
+        <!-- Upgrade & guide → membership modal (not only playbook hash). -->
+        <button
+          type="button"
+          class="side-promo"
+          aria-label="打开升级权益方案"
+          @click="openUpgrade"
+        >
           <b>Upgrade &amp; guide</b>
-          <span>从零搭建期货量化系统：仿真 → 实盘前检查。占位推广位，后续接 The Mystabx Playbook。</span>
+          <span>升级会员解锁完整搭建指南与模板。积分 {{ pointsBalance }}，可兑折扣 / 券。</span>
           <em>
-            Open guide
+            Upgrade
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </em>
-        </a>
+        </button>
         <!-- Stub: reserved for logged-in user (avatar + display name). -->
         <button
           type="button"
@@ -945,5 +980,7 @@ onUnmounted(() => {
         </div>
       </footer>
     </div>
+
+    <MembershipModal v-model:open="upgradeOpen" />
   </div>
 </template>

@@ -1,9 +1,9 @@
 {
   "name": "mystabx-ui",
   "private": true,
-  "version": "0.6.23",
+  "version": "0.6.25",
   "type": "module",
-  "description": "mystabx Vue 3 browser UI (quant.land-style home + CTP md WS quote chip)",
+  "description": "mystabx Vue 3 browser UI (IA sidebar + membership upgrade stub + CTP md WS quote chip)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

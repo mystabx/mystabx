@@ -2,13 +2,13 @@
 
 **面向所有人的期货量化系统搭建知识平台**，聚焦国内期货市场（CTP）：任何人都可以在这里浏览、学习并动手搭建期货量化交易系统。本仓库是平台下的**开源参考实现**（Vue 3 浏览器界面 + C++ `server_api`（Drogon，REST / WebSocket）+ CTP `mystabx-md-feed`），交易能力作为可搭建的内容与参考示例，而不是只给本人使用的交易软件。
 
-**当前状态（v0.6.23，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页为 quant.land / quants.md 风格布局；浅色页底为极淡浅蓝柔和渐变；顶栏始终 sticky 常显，离开页顶后半透明毛玻璃；favicon 为 BX + 红笔触字母标；hero 左右分栏 +「国内期货市场（CTP）」文案与风险声明；侧栏竖线、顶栏双横线、页脚与侧栏用户区上方细横线已去掉；侧栏用户 pill 上方预留升级/指南推广位；侧栏菜单为统一简约 stroke 图标套件。顶栏环境芯片按宏源 `env_mode` / `trading_env` 显示 **仿真**/实盘（CTP 仿真前置 ≠ 实盘）。CTP 行情 WebSocket 仍订阅玉米主力。端口已被本项目栈占用时，`./start.sh` 会先按 `stop` 清理再重启，不会误杀无关进程。
+**当前状态（v0.6.25，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页为 quant.land / quants.md 风格布局；浅色页底为极淡浅蓝柔和渐变；顶栏始终 sticky 常显，离开页顶后半透明毛玻璃；favicon 为 BX + 红笔触字母标；hero 左右分栏 +「国内期货市场（CTP）」文案与风险声明；侧栏竖线、顶栏双横线、页脚与侧栏用户区上方细横线已去掉。**侧栏已按 §10.1 落地**（首页 / 浏览〔柜台接入、行情、交易、风控、回测、搭建指南、代码示例、命令、配置、接口约定、专题〕/ 学习〔系统学习、社区规划中、搭建手册 Ebook〕）；Upgrade & guide 打开会员升级弹层（Lite/Pro/Pro+/Ultra、包月/年费、每日签到积分、结算兑折扣/券 stub）。顶栏环境芯片按宏源 `env_mode` / `trading_env` 显示 **仿真**/实盘（CTP 仿真前置 ≠ 实盘）。CTP 行情 WebSocket 仍订阅玉米主力。端口已被本项目栈占用时，`./start.sh` 会先按 `stop` 清理再重启，不会误杀无关进程。
 
 ## 默认形态（一句话）
 
 **浏览器里的 Vue 3 界面，通过 REST + WebSocket 对接本机（或局域网）C++ 后端；行情、交易、风控与回测核心全部在 C++。**
 
-**产品定位**：知识平台（公开只读的目录式内容：Home / BROWSE / RESOURCES）为主；参考实现（上面的 Vue 3 + C++ + CTP 栈）是平台上可学习、可本地运行的示例。参考实现运行时为单操作者本机，不代表平台只服务一个人。详见 [docs/product-design.md](docs/product-design.md) §1 与 §10。
+**产品定位**：知识平台（公开只读的目录式内容：首页 / 浏览 Browse / 学习 Learn）为主；侧栏按 mystabx 实际功能命名（柜台接入、行情、交易、风控、回测、搭建指南、代码示例、命令、配置、接口约定、专题等）。参考实现（上面的 Vue 3 + C++ + CTP 栈）是平台上可学习、可本地运行的示例。参考实现运行时为单操作者本机，不代表平台只服务一个人。详见 [docs/product-design.md](docs/product-design.md) §1 与 §10。
 
 ## 技术栈（规划）
 
@@ -61,7 +61,7 @@ mystabx/
 
 ## 如何阅读文档
 
-1. [docs/product-design.md](docs/product-design.md) — 目标、范围、模块清单、非目标；§10 侧栏信息架构与功能规划（知识平台目录：Home / BROWSE / RESOURCES；§10.3–§10.4 逐项菜单功能：列表页、详情页、优先级）；§11 首页发现区开发规格（Brokers & platforms / Start here）  
+1. [docs/product-design.md](docs/product-design.md) — 目标、范围、模块清单、非目标；§10 侧栏信息架构（v0.6.24 按实际功能命名：首页 / 浏览〔柜台接入、行情、交易、风控、回测、搭建指南…〕/ 学习〔系统学习、社区、搭建手册〕；含 §10.0 旧→新对照与 slug）；§11 首页发现区（柜台接入 / Start here，Tab 默认搭建指南）  
 2. [docs/architecture.md](docs/architecture.md) — 分层、进程/线程、API、行情与报单路径、技术取舍  
 3. [docs/ctp-hongyuan.md](docs/ctp-hongyuan.md) — 宏源 CTP 对接字段与凭证约定  
 4. [docs/ctp-md-ws.md](docs/ctp-md-ws.md) — 行情 WebSocket 合同、玉米主力、mock/CTP 降级  
@@ -102,6 +102,8 @@ mystabx/
 | v0.6.21 | 2026-12-08 | `docs/product-design.md` 新增 §11 首页发现区开发规格：Brokers & platforms（文案定稿、布局、数据模型、v1 9 条柜台 / 仿真 / 交易所 / 参考实现条目，首页 8 张、空态）与 Start here（Tab 启用 / 规划中 / 隐藏、各 Tab 精选卡、徽章语义、底部 All N 规则）；实现约束、路由约定、验收标准与实现顺序；新增 `docs/assets/home-discover.svg`（仅文档） |
 | v0.6.22 | 2026-12-08 | 去掉页脚与侧栏用户区上方细横线；用户 pill 上方预留升级/指南推广位 |
 | v0.6.23 | 2026-12-08 | 侧栏菜单图标统一为简约 stroke SVG 套件（`SideNavIcon.vue`） |
+| v0.6.24 | 2026-12-08 | `docs/product-design.md` 侧栏按 mystabx 实际功能重命名（中文显示 + 英文 slug）；新增行情/交易/风控/回测一级项；Skills→搭建指南、MCP→接口约定等；§10.0 旧→新对照；§11 Start here Tab 同步；更新 `sidebar-ia.svg` / `home-discover.svg`（仅文档，未改 `ui/`） |
+| v0.6.25 | 2026-12-08 | `ui/` 侧栏按 §10.1 落地；Upgrade & guide 打开会员升级弹层（档位/周期/签到积分/结算兑折扣·券 stub）；`docs/product-design.md` §10.6–§10.9 |
 
 ## 重建说明
 

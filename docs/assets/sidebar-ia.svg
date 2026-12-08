@@ -1,117 +1,54 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="880" viewBox="0 0 1040 880">
-<title>mystabx 知识平台侧栏信息架构 v0.6.16</title>
-<desc>面向所有人的期货量化系统搭建知识平台：Home / BROWSE / RESOURCES 侧栏目录、优先级，以及参考实现交易能力在目录中的位置</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+<title>mystabx 知识平台侧栏信息架构 v0.6.24</title>
+<desc>按 mystabx 实际功能命名：首页 / 浏览（柜台接入、行情、交易、风控、回测、搭建指南…）/ 学习（系统学习、社区、搭建手册）</desc>
 <defs><style type="text/css"><![CDATA[
  .title { font: 600 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #111827; }
- .sub { font: 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #6b7280; }
- .grp { font: 600 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #9ca3af; letter-spacing: 1px; }
- .item { font: 600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #111827; }
- .mean { font: 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #4b5563; }
- .pill { font: 600 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; }
- .h { font: 600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #111827; }
- .t { font: 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #374151; }
- .small { font: 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #6b7280; }
+ .sub { font: 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #6b7280; }
+ .grp { font: 600 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #9ca3af; letter-spacing: 0.5px; }
+ .item { font: 600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #111827; }
+ .mean { font: 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #4b5563; }
+ .slug { font: 10px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #9ca3af; }
+ .pill { font: 600 10px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; }
+ .h { font: 600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #111827; }
+ .t { font: 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #374151; }
+ .small { font: 10px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #6b7280; }
 ]]></style></defs>
-<rect width="1040" height="880" fill="#ffffff"/>
-<text class="title" x="32" y="40">mystabx 知识平台 · 侧栏信息架构与功能规划</text>
-<text class="sub" x="32" y="62">面向所有人的期货量化系统搭建知识平台；保留参考侧栏结构与英文菜单名；本仓库 Vue 3 + C++ API + CTP 为平台下的开源参考实现（v0.6.16）</text>
-<rect x="32" y="84" width="560" height="724" rx="10" fill="#fafafa" stroke="#e5e7eb"/>
-<text class="grp" x="52" y="112">SIDEBAR · mystabx 知识平台</text>
-<text class="item" x="52" y="147.0">Home</text>
-<text class="mean" x="52" y="164.0">平台首页：精选内容、入门路径、最近更新、热门资源</text>
-<rect x="480" y="138.0" width="96" height="22" rx="11" fill="#dcfce7"/>
-<text class="pill" x="528.0" y="153.0" text-anchor="middle" fill="#15803d">v1 必做</text>
-<text class="grp" x="52" y="192">BROWSE</text>
-<text class="item" x="68" y="223.0">MCP servers</text>
-<text class="mean" x="68" y="240.0">可对接的外部工具 / 数据 / 模型服务目录：行情、资讯、LLM</text>
-<rect x="480" y="214.0" width="96" height="22" rx="11" fill="#fef3c7"/>
-<text class="pill" x="528.0" y="229.0" text-anchor="middle" fill="#b45309">v1 可先做壳</text>
-<text class="item" x="68" y="265.0">Skills</text>
-<text class="mean" x="68" y="282.0">可复用搭建技能包：接 CTP 行情、下单、回测、风控、因子</text>
-<rect x="480" y="256.0" width="96" height="22" rx="11" fill="#dcfce7"/>
-<text class="pill" x="528.0" y="271.0" text-anchor="middle" fill="#15803d">v1 必做</text>
-<text class="item" x="68" y="307.0">Agents</text>
-<text class="mean" x="68" y="324.0">自动化代理方案 / 工作流：研究助手、巡检、报告</text>
-<rect x="480" y="298.0" width="96" height="22" rx="11" fill="#f3f4f6"/>
-<text class="pill" x="528.0" y="313.0" text-anchor="middle" fill="#6b7280">后期</text>
-<text class="item" x="68" y="349.0">Commands</text>
-<text class="mean" x="68" y="366.0">命令行 / 控制台常用操作模板：构建、start.sh、订阅合约</text>
-<rect x="480" y="340.0" width="96" height="22" rx="11" fill="#fef3c7"/>
-<text class="pill" x="528.0" y="355.0" text-anchor="middle" fill="#b45309">v1 可先做壳</text>
-<text class="item" x="68" y="391.0">Hooks</text>
-<text class="mean" x="68" y="408.0">事件钩子模式与模板：成交回报、断线重连、风控触发</text>
-<rect x="480" y="382.0" width="96" height="22" rx="11" fill="#f3f4f6"/>
-<text class="pill" x="528.0" y="397.0" text-anchor="middle" fill="#6b7280">后期</text>
-<text class="item" x="68" y="433.0">Settings</text>
-<text class="mean" x="68" y="450.0">本地搭建与站点配置指南：端口、行情源、环境 profile（非 RBAC）</text>
-<rect x="480" y="424.0" width="96" height="22" rx="11" fill="#fef3c7"/>
-<text class="pill" x="528.0" y="439.0" text-anchor="middle" fill="#b45309">v1 可先做壳</text>
-<text class="item" x="68" y="475.0">Plugins</text>
-<text class="mean" x="68" y="492.0">插件 / 扩展目录：数据源、图表、导出</text>
-<rect x="480" y="466.0" width="96" height="22" rx="11" fill="#f3f4f6"/>
-<text class="pill" x="528.0" y="481.0" text-anchor="middle" fill="#6b7280">后期</text>
-<text class="item" x="68" y="517.0">Libraries</text>
-<text class="mean" x="68" y="534.0">代码库、指标库、示例项目、模板仓库：可浏览、克隆、改造</text>
-<rect x="480" y="508.0" width="96" height="22" rx="11" fill="#fef3c7"/>
-<text class="pill" x="528.0" y="523.0" text-anchor="middle" fill="#b45309">v1 可先做壳</text>
-<text class="item" x="68" y="559.0">Brokers</text>
-<text class="mean" x="68" y="576.0">期货公司 / 仿真 / 实盘 CTP 接入知识与差异说明（核心）</text>
-<rect x="480" y="550.0" width="96" height="22" rx="11" fill="#dcfce7"/>
-<text class="pill" x="528.0" y="565.0" text-anchor="middle" fill="#15803d">v1 必做</text>
-<text class="item" x="68" y="601.0">Collections</text>
-<text class="mean" x="68" y="618.0">编辑整理的专题合集：入门、仿真到实盘、策略专题</text>
-<rect x="480" y="592.0" width="96" height="22" rx="11" fill="#fef3c7"/>
-<text class="pill" x="528.0" y="607.0" text-anchor="middle" fill="#b45309">v1 可先做壳</text>
-<text class="grp" x="52" y="646">RESOURCES</text>
-<text class="item" x="68" y="677.0">Learn</text>
-<text class="mean" x="68" y="694.0">系统化学习：期货与 CTP 基础、架构、策略与风控</text>
-<rect x="480" y="668.0" width="96" height="22" rx="11" fill="#dcfce7"/>
-<text class="pill" x="528.0" y="683.0" text-anchor="middle" fill="#15803d">v1 必做</text>
-<text class="item" x="68" y="719.0">Community</text>
-<text class="mean" x="68" y="736.0">社区入口：代码仓库、Discussions、贡献指南</text>
-<rect x="480" y="710.0" width="96" height="22" rx="11" fill="#f3f4f6"/>
-<text class="pill" x="528.0" y="725.0" text-anchor="middle" fill="#6b7280">后期</text>
-<text class="item" x="68" y="761.0">The Playbook</text>
-<text class="mean" x="68" y="778.0">操作手册（Ebook）：从零搭建 → 仿真 → 实盘前检查</text>
-<rect x="480" y="752.0" width="96" height="22" rx="11" fill="#dcfce7"/>
-<text class="pill" x="528.0" y="767.0" text-anchor="middle" fill="#15803d">v1 必做</text>
-<text class="h" x="620" y="106">参考实现的交易能力作为内容出现</text>
-<text class="small" x="620" y="126">不新增侧栏一级项；作为可学习、可搭建的内容分布在各目录</text>
-<rect x="620" y="142" width="388" height="214" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
-<text class="item" x="634" y="170">行情</text>
-<text class="t" x="706" y="170">Learn 架构；Brokers 行情对接；Commands；Libraries</text>
-<line x1="630" y1="180" x2="998" y2="180" stroke="#e5e7eb"/>
-<text class="item" x="634" y="204">交易</text>
-<text class="t" x="706" y="204">Skills 接 CTP / 下单步骤；The Playbook 仿真闭环</text>
-<line x1="630" y1="214" x2="998" y2="214" stroke="#e5e7eb"/>
-<text class="item" x="634" y="238">风控</text>
-<text class="t" x="706" y="238">Skills 风控检查；Collections 实盘清单</text>
-<line x1="630" y1="248" x2="998" y2="248" stroke="#e5e7eb"/>
-<text class="item" x="634" y="272">回测</text>
-<text class="t" x="706" y="272">Skills 回测步骤；Libraries 示例项目</text>
-<line x1="630" y1="282" x2="998" y2="282" stroke="#e5e7eb"/>
-<text class="item" x="634" y="306">配置 / 环境</text>
-<text class="t" x="706" y="306">Settings 配置指南；Brokers 仿真 / 实盘差异</text>
-<line x1="630" y1="316" x2="998" y2="316" stroke="#e5e7eb"/>
-<text class="item" x="634" y="340">审计 / 日志</text>
-<text class="t" x="706" y="340">The Playbook 复盘；Hooks 事件记录示例</text>
-<text class="h" x="620" y="392">优先级</text>
-<rect x="620" y="408" width="96" height="22" rx="11" fill="#dcfce7"/>
-<text class="pill" x="668.0" y="423" text-anchor="middle" fill="#15803d">v1 必做</text>
-<text class="t" x="728" y="423">v1 必做：要有可浏览的目录 + 详情内容页</text>
-<rect x="620" y="440" width="96" height="22" rx="11" fill="#fef3c7"/>
-<text class="pill" x="668.0" y="455" text-anchor="middle" fill="#b45309">v1 可先做壳</text>
-<text class="t" x="728" y="455">v1 可先做壳：可进入，占位或少量静态条目</text>
-<rect x="620" y="472" width="96" height="22" rx="11" fill="#f3f4f6"/>
-<text class="pill" x="668.0" y="487" text-anchor="middle" fill="#6b7280">后期</text>
-<text class="t" x="728" y="487">后期：v1 不做，置灰或标「规划中」</text>
-<rect x="620" y="528" width="388" height="150" rx="8" fill="#fff7ed" stroke="#fed7aa"/>
-<text class="h" x="634" y="554">定位与边界</text>
-<text class="t" x="634" y="580">· 产品叙事：面向所有人的期货量化系统搭建知识平台</text>
-<text class="t" x="634" y="600">· 参考实现：Vue 3 + C++ API（Drogon）+ CTP，可本地运行</text>
-<text class="t" x="634" y="620">· 交易能力 = 可搭建的内容与参考示例，不是私人交易软件</text>
-<text class="t" x="634" y="640">· 访问：知识站点公开只读；发布经开源仓库，后期可加轻量账号</text>
-<text class="t" x="634" y="660">· 「单操作者 / 无 RBAC」仅指参考实现运行时</text>
-<text class="small" x="32" y="858">配套文档：docs/product-design.md §1 定位 · §10 侧栏信息架构与功能规划（§10.3 逐项功能：是什么 / 列表页 / 详情页 / 与期货量化搭建的关系）· §10.7 侧栏底部推广位 The Mystabx Playbook（可选）</text>
+<rect width="1080" height="1080" fill="#ffffff"/>
+<text class="title" x="28" y="36">mystabx 知识平台 · 侧栏信息架构（按实际功能命名）</text>
+<text class="sub" x="28" y="56">中文显示名 + 英文 slug；已移除 MCP / Skills / Agents / Hooks / Plugins 作为现行菜单（v0.6.24）</text>
+<rect x="28" y="72" width="620" height="940" rx="10" fill="#fafafa" stroke="#e5e7eb"/>
+<text class="grp" x="48" y="96">SIDEBAR · mystabx</text>
+<text class="item" x="48" y="120">首页</text><text class="slug" x="100" y="120">home</text><text class="mean" x="48" y="136">精选、入门路径、最近更新、热门资源</text><rect x="520" y="108" width="100" height="20" rx="10" fill="#dcfce7"/><text class="pill" x="570" y="122" text-anchor="middle" fill="#15803d">v1 必做</text><text class="grp" x="48" y="160">浏览 Browse</text><text class="item" x="64" y="184">柜台接入</text><text class="slug" x="200" y="184">brokers</text><text class="mean" x="64" y="199">SimNow / 宏源 / 期货公司 CTP 接入与差异</text><rect x="520" y="173" width="100" height="20" rx="10" fill="#dcfce7"/><text class="pill" x="570" y="187" text-anchor="middle" fill="#15803d">v1 必做</text><text class="item" x="64" y="236">行情</text><text class="slug" x="200" y="236">marketdata</text><text class="mean" x="64" y="251">md-feed → server_api → /ws/md 通路与合同</text><rect x="520" y="225" width="100" height="20" rx="10" fill="#dcfce7"/><text class="pill" x="570" y="239" text-anchor="middle" fill="#15803d">v1 必做</text><text class="item" x="64" y="288">交易</text><text class="slug" x="200" y="288">trading</text><text class="mean" x="64" y="303">报撤单、持仓、成交、资金（仿真优先）</text><rect x="520" y="277" width="100" height="20" rx="10" fill="#fef3c7"/><text class="pill" x="570" y="291" text-anchor="middle" fill="#b45309">可先做壳</text><text class="item" x="64" y="340">风控</text><text class="slug" x="200" y="340">risk</text><text class="mean" x="64" y="355">risk/ 盘前 Guardian 规则与清单</text><rect x="520" y="329" width="100" height="20" rx="10" fill="#fef3c7"/><text class="pill" x="570" y="343" text-anchor="middle" fill="#b45309">可先做壳</text><text class="item" x="64" y="392">回测</text><text class="slug" x="200" y="392">backtest</text><text class="mean" x="64" y="407">engine/ 回测流程与绩效</text><rect x="520" y="381" width="100" height="20" rx="10" fill="#fef3c7"/><text class="pill" x="570" y="395" text-anchor="middle" fill="#b45309">可先做壳</text><text class="item" x="64" y="444">搭建指南</text><text class="slug" x="200" y="444">guides</text><text class="mean" x="64" y="459">步骤教程：接行情、下单、回测、风控（原 Skills）</text><rect x="520" y="433" width="100" height="20" rx="10" fill="#dcfce7"/><text class="pill" x="570" y="447" text-anchor="middle" fill="#15803d">v1 必做</text><text class="item" x="64" y="496">代码示例</text><text class="slug" x="200" y="496">examples</text><text class="mean" x="64" y="511">示例项目、指标/因子片段、模板（原 Libraries）</text><rect x="520" y="485" width="100" height="20" rx="10" fill="#fef3c7"/><text class="pill" x="570" y="499" text-anchor="middle" fill="#b45309">可先做壳</text><text class="item" x="64" y="548">命令</text><text class="slug" x="200" y="548">commands</text><text class="mean" x="64" y="563">start.sh、构建、健康检查、订阅示例</text><rect x="520" y="537" width="100" height="20" rx="10" fill="#fef3c7"/><text class="pill" x="570" y="551" text-anchor="middle" fill="#b45309">可先做壳</text><text class="item" x="64" y="600">配置</text><text class="slug" x="200" y="600">config</text><text class="mean" x="64" y="615">仿真/实盘 profile、前置、端口（非 RBAC）</text><rect x="520" y="589" width="100" height="20" rx="10" fill="#fef3c7"/><text class="pill" x="570" y="603" text-anchor="middle" fill="#b45309">可先做壳</text><text class="item" x="64" y="652">接口约定</text><text class="slug" x="200" y="652">api</text><text class="mean" x="64" y="667">本站 REST/WS/schemas（非通用 MCP 市场）</text><rect x="520" y="641" width="100" height="20" rx="10" fill="#fef3c7"/><text class="pill" x="570" y="655" text-anchor="middle" fill="#b45309">可先做壳</text><text class="item" x="64" y="704">专题</text><text class="slug" x="200" y="704">topics</text><text class="mean" x="64" y="719">入门、仿真→实盘、策略专题（原 Collections）</text><rect x="520" y="693" width="100" height="20" rx="10" fill="#fef3c7"/><text class="pill" x="570" y="707" text-anchor="middle" fill="#b45309">可先做壳</text><text class="grp" x="48" y="764">学习 Learn</text><text class="item" x="64" y="788">系统学习</text><text class="slug" x="200" y="788">learn</text><text class="mean" x="64" y="803">期货与 CTP 基础、架构、策略与风控</text><rect x="520" y="777" width="100" height="20" rx="10" fill="#dcfce7"/><text class="pill" x="570" y="791" text-anchor="middle" fill="#15803d">v1 必做</text><text class="item" x="64" y="840">社区</text><text class="slug" x="200" y="840">community</text><text class="mean" x="64" y="855">仓库、Discussions、贡献指南</text><rect x="520" y="829" width="100" height="20" rx="10" fill="#f3f4f6"/><text class="pill" x="570" y="843" text-anchor="middle" fill="#6b7280">后期</text><text class="item" x="64" y="892">搭建手册</text><text class="slug" x="200" y="892">playbook</text><text class="mean" x="64" y="907">从零→仿真→实盘前检查（Ebook）</text><rect x="520" y="881" width="100" height="20" rx="10" fill="#dcfce7"/><text class="pill" x="570" y="895" text-anchor="middle" fill="#15803d">v1 必做</text>
+<text class="h" x="668" y="96">仓库模块 ↔ 侧栏</text>
+<text class="small" x="668" y="114">一级目录直接对准参考实现能力</text>
+<rect x="668" y="128" width="384" height="250" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+<text class="item" x="682" y="156">行情</text><text class="t" x="780" y="156">marketdata/ · md-feed · /ws/md</text><line x1="678" y1="166" x2="1040" y2="166" stroke="#e5e7eb"/><text class="item" x="682" y="192">交易</text><text class="t" x="780" y="192">runtime/ · gateway Td</text><line x1="678" y1="202" x2="1040" y2="202" stroke="#e5e7eb"/><text class="item" x="682" y="228">风控</text><text class="t" x="780" y="228">risk/</text><line x1="678" y1="238" x2="1040" y2="238" stroke="#e5e7eb"/><text class="item" x="682" y="264">回测</text><text class="t" x="780" y="264">engine/</text><line x1="678" y1="274" x2="1040" y2="274" stroke="#e5e7eb"/><text class="item" x="682" y="300">柜台接入</text><text class="t" x="780" y="300">gateway/ · docs/ctp-* · third_party/ctp</text><line x1="678" y1="310" x2="1040" y2="310" stroke="#e5e7eb"/><text class="item" x="682" y="336">接口约定</text><text class="t" x="780" y="336">api/ · schemas/</text><line x1="678" y1="346" x2="1040" y2="346" stroke="#e5e7eb"/><text class="item" x="682" y="372">命令 / 配置</text><text class="t" x="780" y="372">start.sh · catalog / profiles</text>
+<text class="h" x="668" y="412">优先级</text>
+<rect x="668" y="428" width="88" height="20" rx="10" fill="#dcfce7"/>
+<text class="pill" x="712" y="442" text-anchor="middle" fill="#15803d">v1 必做</text>
+<text class="t" x="768" y="442">首页、柜台、行情、指南、手册、系统学习</text>
+<rect x="668" y="460" width="88" height="20" rx="10" fill="#fef3c7"/>
+<text class="pill" x="712" y="474" text-anchor="middle" fill="#b45309">可先做壳</text>
+<text class="t" x="768" y="474">交易、风控、回测、命令、配置、示例、接口、专题</text>
+<rect x="668" y="492" width="88" height="20" rx="10" fill="#f3f4f6"/>
+<text class="pill" x="712" y="506" text-anchor="middle" fill="#6b7280">后期</text>
+<text class="t" x="768" y="506">社区</text>
+
+<rect x="668" y="540" width="384" height="200" rx="8" fill="#fff7ed" stroke="#fed7aa"/>
+<text class="h" x="682" y="566">已移除的现行一级项</text>
+<text class="t" x="682" y="592">· MCP servers → 收窄为「接口约定」(api)</text>
+<text class="t" x="682" y="612">· Skills → 「搭建指南」(guides)</text>
+<text class="t" x="682" y="632">· Libraries / Settings / Collections → 示例 / 配置 / 专题</text>
+<text class="t" x="682" y="652">· The Playbook → 「搭建手册」(playbook)</text>
+<text class="t" x="682" y="672">· Agents / Hooks / Plugins → 不再作为侧栏一级</text>
+<text class="t" x="682" y="692">· 对照表见 product-design.md §10.0</text>
+
+<text class="h" x="668" y="780">定位</text>
+<text class="t" x="668" y="804">面向所有人的期货量化系统搭建知识平台</text>
+<text class="t" x="668" y="824">参考实现：Vue 3 + C++ API（Drogon）+ CTP</text>
+<text class="t" x="668" y="844">知识站点公开只读；发布经开源仓库</text>
+<text class="t" x="668" y="864">「单操作者 / 无 RBAC」仅指参考实现运行时</text>
+
+<text class="small" x="28" y="1040">配套：docs/product-design.md §6 模块树 · §10 侧栏（含 §10.0 旧→新对照）· §11 首页发现区 · 推广位「搭建手册 / The Mystabx Playbook」</text>
 </svg>
