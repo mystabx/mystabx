@@ -42,6 +42,23 @@ deploy/config/*.local.toml
 data/ctp/**
 !data/ctp/README.md
 
+# Historical market data (Hive parquet / CSV / DBs) — local only
+data/history/**
+!data/history/README.md
+data/meta/**
+data/ticks/**
+data/manifest.json
+data/.migrate/
+data/history_db/
+data/history_db_imported/
+data/mystabx_quant.db
+data/mystabx_quant.db-*
+data/mystabx_quant_imported.db
+data/mystabx_quant_imported.db-*
+data/meta.db
+data/*.db-shm
+data/*.db-wal
+
 # CTP SDK binaries (headers/docs may be committed; copy frameworks/.so locally)
 third_party/ctp/macos-universal/lib/**
 !third_party/ctp/macos-universal/lib/README.md
