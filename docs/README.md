@@ -33,6 +33,6 @@
 - `GET /api/docs` — 各 slug 文件计数  
 - `GET /api/docs/{slug}` — 该目录 md 列表  
 - `GET /api/docs/{slug}/{name}` — 正文（markdown）  
-- 前端：`#/{slug}` 列表，`#/{slug}/{name}` 渲染  
+- 前端：`#/{slug}` 分类页（标题+计数、摘要、搜索/排序、卡片网格），`#/{slug}/{name}` 渲染  
 
 量化平台演示（后台）使用同一套壳层，侧栏为 **固定菜单**（见 [product-design.md](product-design.md) §12），**不**映射本目录子文件夹，与本约定无关。
