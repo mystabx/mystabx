@@ -1,0 +1,134 @@
+# 变更明细（按 z）
+
+产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
+
+当前版本：**v0.6.29**（2026-12-08，Asia/Shanghai）
+
+---
+
+## v0.6.29 — 2026-12-08
+
+- 建立仓库内 **x.y.z** 版本规范：`docs/versioning.md`（z 0–99 进位；任何代码/文档功能改动升 z；主文档只记 x/y 总结；本文件详记每次 z）。
+- 以 **v0.6.28** 为规范引入前的功能基线；本版为规范落地本身。
+- README「版本记录」收敛为 x/y 总结表，历史 z 迁入本文件；同步 `ui/package.json` 版本字段与产品设计文头。
+
+## v0.6.28 — 2026-12-08
+
+- 首页 §11 发现区落地 + `PaidContentCard`；`EnvStatusChip` 抽出；注册/忘记密码验证码；去掉顶栏环境芯片（组件保留给 debug/admin）。
+
+## v0.6.27 — 2026-12-08
+
+- 游客登录/注册入口与 Auth 弹层 stub；`useAuth`；签到需登录；侧栏/顶栏防误拖。
+
+## v0.6.26 — 2026-12-08
+
+- `ui/src` 目录分层 + vue-router IA 占位页；侧栏视觉打磨；会员去掉 Pro+，仅 Lite/Pro/Ultra。
+
+## v0.6.25 — 2026-12-08
+
+- `ui/` 侧栏按 §10.1 落地；Upgrade & guide 打开会员升级弹层（档位/周期/签到积分/结算兑折扣·券 stub）；`docs/product-design.md` §10.6–§10.9。
+
+## v0.6.24 — 2026-12-08
+
+- `docs/product-design.md` 侧栏按 mystabx 实际功能重命名（中文显示 + 英文 slug）；新增行情/交易/风控/回测一级项；Skills→搭建指南、MCP→接口约定等；§10.0 旧→新对照；§11 Start here Tab 同步；更新 `sidebar-ia.svg` / `home-discover.svg`（仅文档，未改 `ui/`）。
+
+## v0.6.23 — 2026-12-08
+
+- 侧栏菜单图标统一为简约 stroke SVG 套件（`SideNavIcon.vue`）。
+
+## v0.6.22 — 2026-12-08
+
+- 去掉页脚与侧栏用户区上方细横线；用户 pill 上方预留升级/指南推广位。
+
+## v0.6.21 — 2026-12-08
+
+- `docs/product-design.md` 新增 §11 首页发现区开发规格：Brokers & platforms 与 Start here；实现约束、路由约定、验收标准与实现顺序；新增 `docs/assets/home-discover.svg`（仅文档）。
+
+## v0.6.20 — 2026-12-08
+
+- 顶栏取消下滚隐藏，始终 sticky 常显；离开页顶后仍用半透明毛玻璃。
+
+## v0.6.19 — 2026-12-08
+
+- favicon 改为 BX+红笔触字母标；上滑顶栏半透明毛玻璃；浅色页底极淡浅蓝柔和渐变；去掉 hero 右侧字标面板描边。
+
+## v0.6.18 — 2026-12-08
+
+- 去掉侧栏竖分隔与顶栏双横线；hero 介绍卡再平衡字标区/特征格/免责声明；文案「中国期货」改为「国内期货市场」。
+
+## v0.6.17 — 2026-12-08
+
+- Hero 文案改为知识库定位原文 + 风险声明；右侧仅保留单一字标。
+
+## v0.6.16 — 2026-12-08
+
+- Hero 左右分栏 + 中文专业文案；视觉改为品牌字标/字母标（替换蓝底 M）；favicon/页脚同步。
+- （同日另条历史记录）`docs/product-design.md` §10 深化每个侧栏菜单项的功能规划；§10.4 汇总表；新增 §10.7 侧栏底部推广位、§10.8 公共页面要素；同步 `docs/assets/sidebar-ia.svg`。
+
+## v0.6.15 — 2026-12-08
+
+- Hero 换 `brand/appicon`、favicon 同源；环境芯片按 hongyuan `env_mode`/`trading_env`（宏源仿真 ⇒ 仿真，不再因 `source=ctp` 标实盘）。
+
+## v0.6.14 — 2026-12-08
+
+- 首页 hero 改为期货量化参考栈产品定位（CTP gateway / `server_api` / Vue research UI）；统计去掉 marketplace 占位数字。
+
+## v0.6.13 — 2026-12-08
+
+- 顶栏主题按钮对齐；页脚精简为署名+GitHub/License；侧栏底用户信息占位；环境芯片按 CTP md 显示实盘/SIM，health/WS `env` 同步。
+
+## v0.6.12 — 2026-12-08
+
+- 产品重新定位为「面向所有人的期货量化系统搭建知识平台」，本仓库为开源参考实现；`docs/product-design.md` §1–§8 与 §10 按知识目录重写；更新 `sidebar-ia.svg` 与 README 简介。
+
+## v0.6.11 — 2026-12-08
+
+- `docs/product-design.md` 新增 §10 侧栏信息架构与功能规划；新增 `docs/assets/sidebar-ia.svg`。
+
+## v0.6.10 — 2026-12-08
+
+- 首页页脚还原；顶栏环境芯片/主题切换/GitHub 浅色胶囊；MYSTABX 像素标题与 wordmark 品牌。
+
+## v0.6.9 — 2026-12-08
+
+- Vue 首页克隆 quant.land / quants.md 布局；WS 玉米主力报价收为顶栏次要芯片。
+
+## v0.6.8 — 2026-12-08
+
+- 新增 CTP 行情 WebSocket 数据交付架构图与 tick 流转流程图（按当前代码），写入 `docs/architecture.md` §4.1。
+
+## v0.6.7 — 2026-12-08
+
+- `start.sh`：端口已被本栈占用时先 `stop`（`.run/pids` + 可识别监听）再重启，不误杀无关进程。
+
+## v0.6.6 — 2026-12-08
+
+- C++ `server_api`（Drogon）REST+WS；首页改 `/ws/md`；CTP 仅 md-feed 管道，不进 server_api。
+
+## v0.6.5 — 2026-12-08
+
+- 首页玉米主力 CTP 行情 SSE 卡片；`/api/md/sse` + mock/CTP Md 桥；`mystabx-md-feed`。
+
+## v0.6.4 — 2026-12-08
+
+- 最小可跑本地栈：Python `/api/health` 桥接 + Vue Vite UI；`start.sh` 自动 npm install / API 回退。
+
+## v0.6.3 — 2026-12-08
+
+- 根目录 `start.sh`：检查依赖、按 api→ui 启动、可选 gateway、stop/help。
+
+## v0.6.2 — 2026-12-08
+
+- 宏源 CTP 依赖布局与对接文档/模板；恢复 brand AppIcon 与 AccentColor。
+
+## v0.6.1 — 2026-12-08
+
+- 按架构文档落盘目录骨架与约定占位。
+
+## v0.6.0 — 2026-12-08
+
+- 前端切换为 Vue 3 + 浏览器，对接 C++ HTTP/WebSocket API；移除 ObjC++ 桥与 Swift 客户端规划。
+
+## v0.5.0 — 2026-12-08
+
+- 重建文档基线；当时默认 Swift 原生同进程客户端（已被 v0.6.0 取代）。

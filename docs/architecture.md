@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.8 |
+| 版本 | v0.6.29（本文结构修订主线止于 v0.6.8；产品当前见 [changelog.md](changelog.md)） |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 重建基线；C++ Drogon **`server_api`**（REST + WS，无 CTP 链接）+ Vue quant.land 风格首页（顶栏次要 WS 报价芯片）；CTP 仅在 `mystabx-md-feed`；无 Drogon/二进制时回退 Python 桥（同提供 `/ws/md`）；无 CTP 资产时 mock；`start.sh` 对已占用本栈端口先 stop 再重启 |
+| 状态 | 重建基线；C++ Drogon **`server_api`**（REST + WS，无 CTP 链接）+ Vue quant.land 风格首页（顶栏次要 WS 报价芯片）；CTP 仅在 `mystabx-md-feed`；无 Drogon/二进制时回退 Python 桥（同提供 `/ws/md`）；无 CTP 资产时 mock；`start.sh` 对已占用本栈端口先 stop 再重启；版本规则见 [versioning.md](versioning.md) |
 | 默认形态 | **Vue 3 浏览器界面 + 本机 C++ 后端进程，通过 REST + WebSocket 通信** |
 
 配套示意：
@@ -364,6 +364,9 @@ v1 建议规则类别（实现可裁剪）：
 ## 11. 相关文档
 
 - [product-design.md](product-design.md) — 产品定位与侧栏信息架构（§10，v0.6.27：游客登录 stub + `ui/src` 分层；会员 Lite/Pro/Ultra；柜台接入 / 行情 / 交易 / 风控 / 回测 / 搭建指南等）；§11 首页发现区（柜台接入 / Start here）  
+- [versioning.md](versioning.md) — 产品 x.y.z 版本规则  
+- [changelog.md](changelog.md) — 每次 z 的变更明细  
+ 
 - [ctp-hongyuan.md](ctp-hongyuan.md) — 宏源 CTP 对接字段与凭证约定  
 - [ctp-md-ws.md](ctp-md-ws.md) — 行情 WebSocket 合同、玉米主力、mock/CTP 降级  
 - [assets/marketdata-delivery.svg](assets/marketdata-delivery.svg) · [assets/marketdata-flow.svg](assets/marketdata-flow.svg) — CTP 行情数据交付架构 / tick 流转流程  

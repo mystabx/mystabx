@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.28 |
+| 版本 | v0.6.29 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | **v0.6.28**：首页发现区按 §11 落地；`PaidContentCard`；顶栏去掉环境芯片（保留 `EnvStatusChip`）；注册/忘记密码邮箱验证码 stub。**v0.6.27**：游客登录入口。**v0.6.26**：`ui/src` 分层 + Lite/Pro/Ultra |
+| 状态 | **v0.6.29**：建立 x.y.z 版本规范与 z 级 changelog（基线种子 v0.6.28）。**v0.6.28**：首页发现区按 §11 落地；`PaidContentCard`；顶栏去掉环境芯片（保留 `EnvStatusChip`）；注册/忘记密码邮箱验证码 stub。**v0.6.27**：游客登录入口。明细见 [changelog.md](changelog.md) |
 
 ## 1. 一句话定位
 
@@ -713,4 +713,5 @@ v1 静态数据放在 `ui/src/data/home-discover.ts`（或暂留 `App.vue`）；
 - **v0.6.25**：`ui/` 侧栏按 §10.1 落地；Upgrade & guide 打开会员升级弹层（档位 / 周期 / 签到积分 / 结算兑折扣·券 stub）；新增 §10.9。  
 - **v0.6.26**：`ui/src` 目录分层（layout / nav / membership / pages / router / api / composables / styles）；vue-router 按 IA slug 挂占位页；侧栏 hover/active/分组样式；会员去掉 Pro+，仅 Lite/Pro/Ultra 并重平衡权益与标价。  
 - **v0.6.27**：游客登录/注册入口（顶栏 + 侧栏底）与 Auth 弹层 stub；`useAuth`；签到依赖登录；侧栏/顶栏防误拖；新增 §10.10。  
-- **v0.6.28**：首页 Brokers / Start here 按 §11 换 mystabx 数据；`PaidContentCard`（全宽 + 紧凑）；顶栏移除环境芯片并抽出 `EnvStatusChip`；注册/忘记密码邮箱+验证码；微信/飞书官方 SVG。
+- **v0.6.28**：首页 Brokers / Start here 按 §11 换 mystabx 数据；`PaidContentCard`（全宽 + 紧凑）；顶栏移除环境芯片并抽出 `EnvStatusChip`；注册/忘记密码邮箱+验证码；微信/飞书官方 SVG。  
+- **v0.6.29**：建立产品 **x.y.z** 版本规范（[versioning.md](versioning.md)）与 z 级明细（[changelog.md](changelog.md)）；README 版本表收敛为 x/y 总结。
