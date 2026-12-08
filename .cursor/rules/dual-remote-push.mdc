@@ -1,0 +1,37 @@
+---
+description: mystabx 推送须同时到达 Gitee 与 GitHub；禁止 force push
+alwaysApply: true
+---
+
+# Dual remote push（mystabx）
+
+本仓库同时托管在 **Gitee** 与 **GitHub**。Agent 在 auto-commit 或用户要求推送时，必须推到两侧。
+
+## 配置现状
+
+- `origin` fetch：Gitee（`https://gitee.com/xjc621105/mystabx.git`）
+- `origin` 两个 pushurl：Gitee + GitHub
+- 另有独立 remote `github` → GitHub（备用）
+
+## 推送命令
+
+优先：
+
+```bash
+git push origin HEAD
+```
+
+`origin` 已配置双 `pushurl` 时，一次即可推到 Gitee 与 GitHub。
+
+若 `git remote -v` 显示 `origin` 仅有单侧 push，或需要补推：
+
+```bash
+git push origin HEAD
+git push github HEAD
+```
+
+## 禁止
+
+- 永不 `git push --force` / `--force-with-lease`（除非用户本句明确要求）
+- 不要改 `user.name` / `user.email` 或其他无关 git config
+- 不要删掉任一 pushurl
