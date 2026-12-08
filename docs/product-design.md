@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.27 |
+| 版本 | v0.6.28 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | v0.6.12 起定位为「面向所有人的期货量化系统搭建知识平台」；本仓库为开源参考实现（Vue 3 + C++ API + CTP）。**v0.6.27**：游客态顶栏/侧栏 **登录·注册**；Auth 弹层（微信/飞书/GitHub + 邮箱 stub）；`useAuth`；侧栏/顶栏防误拖。**v0.6.26**：`ui/src` 分层 + router IA 占位 + 侧栏打磨；会员仅 Lite/Pro/Ultra。§11 发现区 Tab 数据待另任务 |
+| 状态 | **v0.6.28**：首页发现区按 §11 落地；`PaidContentCard`；顶栏去掉环境芯片（保留 `EnvStatusChip`）；注册/忘记密码邮箱验证码 stub。**v0.6.27**：游客登录入口。**v0.6.26**：`ui/src` 分层 + Lite/Pro/Ultra |
 
 ## 1. 一句话定位
 
@@ -429,9 +429,10 @@ v0.6.24 起，行情 / 交易 / 风控 / 回测等**既是侧栏一级目录**�
 | --- | --- |
 | 顶栏右侧 | 游客：登录 / 注册；已登录：用户芯片 + 退出（保留 GitHub 胶囊） |
 | 侧栏底部 | 游客：登录引导文案 + 登录/注册；已登录：用户 pill + 退出；Upgrade 卡保留 |
-| 弹层 | 登录/注册 Tab；第三方：微信、飞书、GitHub（stub）；邮箱本地 stub |
+| 弹层 | 登录 / 注册 Tab；注册与忘记密码：邮箱 + 验证码 + 密码（`api/authMail.ts` stub）；第三方：微信、飞书、GitHub（官方 SVG） |
 | 状态 | `composables/useAuth`：`guest \| signedIn`，localStorage 持久化 |
 | 防误拖 | 侧栏/顶栏 `user-select` / `-webkit-user-drag: none` + `dragstart` preventDefault |
+| 环境芯片 | 首页顶栏已移除；可复用 `components/debug/EnvStatusChip.vue`（debug/admin） |
 
 ### 10.8 公共页面要素（跨菜单）
 
@@ -447,16 +448,16 @@ v0.6.24 起，行情 / 交易 / 风控 / 回测等**既是侧栏一级目录**�
 ## 11. 首页发现区开发规格（柜台接入 / Start here）
 
 > 来源：用户提供的首页截图，红框标出 hero 下方两块。布局可沿用现有 `.grid-4` / Tab 样式；**内容与命名按 v0.6.24 新 IA**。上块对应侧栏 **柜台接入 (`brokers`)**；下块 Start here 的 Tab 对应浏览目录的新中文名 + slug。  
-> 本节只规划文档；`ui/` 按本节实现时再改。配套示意：[assets/home-discover.svg](assets/home-discover.svg)。侧栏定义见 [§10](#10-侧栏信息架构与功能规划)。
+> **v0.6.28**：`ui/src/data/home-discover.ts` + `HomePage.vue` 已按本节落地。配套示意：[assets/home-discover.svg](assets/home-discover.svg)。侧栏定义见 [§10](#10-侧栏信息架构与功能规划)。
 
 ### 11.1 范围与现状
 
-| 项 | 现状（`ui/src/App.vue`） | 本节目标 |
+| 项 | 现状（v0.6.28） | 本节目标 |
 | --- | --- | --- |
-| 上块 | `section[aria-labelledby="h-brokers"]`；`brokers` 仍为参考站样例（TradingView 等） | 8 张期货柜台 / 仿真 / 交易所 / 参考实现卡；中文副标题；链接到 `#/brokers` |
-| 下块 Start here | Tab 仍为 MCP servers / Skills / Agents…；默认 MCP servers | Tab 换新命名；默认 **搭建指南**；启用 / 规划中 / 隐藏规则见 §11.3.2 |
-| 类型 | `Broker`、`ResourceCard` | 扩展字段见 §11.2.3、§11.3.5；`tab` / `href` 用新 slug |
-| 路由 | 无 vue-router；`href="#"` | hash 约定 path（§11.4.2） |
+| 上块 | 8 张期货柜台 / 仿真 / 交易所 / 参考实现卡 | 已落地；链到 `#/brokers/...` |
+| 下块 Start here | Tab：搭建指南（默认）/ 柜台接入 / 命令 / 配置 / 代码示例 / 接口约定（规划中） | 已落地；数据见 `home-discover.ts` |
+| 付费介绍卡 | `PaidContentCard` 全宽 + 侧栏/rail 紧凑变体 | 搭建手册 / 会员权益；主 CTA 打开升级弹层 |
+| 路由 | vue-router hash | `#/{slug}` |
 
 页面顺序（不变）：顶栏 → Hero → **柜台接入（Brokers & platforms 布局位）** → **Start here** → 推广区（搭建手册）→ 页脚。
 
@@ -711,4 +712,5 @@ v1 静态数据放在 `ui/src/data/home-discover.ts`（或暂留 `App.vue`）；
 - **v0.6.24**：§11 随侧栏新 IA 更新——上块对齐「柜台接入」；Start here Tab 改为搭建指南（默认）/ 柜台接入 / 命令 / 配置 / 代码示例，接口约定规划中；路由与验收改为新 slug；明确禁止旧参考站菜单名作为现行 Tab。  
 - **v0.6.25**：`ui/` 侧栏按 §10.1 落地；Upgrade & guide 打开会员升级弹层（档位 / 周期 / 签到积分 / 结算兑折扣·券 stub）；新增 §10.9。  
 - **v0.6.26**：`ui/src` 目录分层（layout / nav / membership / pages / router / api / composables / styles）；vue-router 按 IA slug 挂占位页；侧栏 hover/active/分组样式；会员去掉 Pro+，仅 Lite/Pro/Ultra 并重平衡权益与标价。  
-- **v0.6.27**：游客登录/注册入口（顶栏 + 侧栏底）与 Auth 弹层 stub；`useAuth`；签到依赖登录；侧栏/顶栏防误拖；新增 §10.10。
+- **v0.6.27**：游客登录/注册入口（顶栏 + 侧栏底）与 Auth 弹层 stub；`useAuth`；签到依赖登录；侧栏/顶栏防误拖；新增 §10.10。  
+- **v0.6.28**：首页 Brokers / Start here 按 §11 换 mystabx 数据；`PaidContentCard`（全宽 + 紧凑）；顶栏移除环境芯片并抽出 `EnvStatusChip`；注册/忘记密码邮箱+验证码；微信/飞书官方 SVG。

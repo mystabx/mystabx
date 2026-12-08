@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { useAuth } from "../../composables/useAuth";
 import { useChromeGlass } from "../../composables/useChromeGlass";
-import { useEnvChip } from "../../composables/useEnvChip";
 import { useTheme } from "../../composables/useTheme";
 
 const { chromeGlass } = useChromeGlass();
 const { theme, toggleTheme } = useTheme();
-const { wsDetail, envLabel, envBadgeClass, envBadgeText, mdSourceLabel } = useEnvChip();
 const { isGuest, isSignedIn, user, openAuth, signOut } = useAuth();
 </script>
 
@@ -22,18 +20,6 @@ const { isGuest, isSignedIn, user, openAuth, signOut } = useAuth();
     </button>
 
     <div class="head-end">
-      <div
-        class="quote-chip env-chip"
-        :title="wsDetail + (mdSourceLabel ? ` · md ${mdSourceLabel}` : '')"
-        aria-live="polite"
-        aria-label="当前运行环境"
-      >
-        <span class="q-label">环境</span>
-        <span class="q-last">{{ envLabel }}</span>
-        <span class="q-badge" :class="envBadgeClass">{{ envBadgeText }}</span>
-        <span v-if="mdSourceLabel" class="q-detail">md·{{ mdSourceLabel }}</span>
-      </div>
-
       <button
         class="theme-btn"
         type="button"

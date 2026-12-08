@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Feishu">
+  <!-- Feishu / Lark brand mark (official blue + teal) -->
+  <path fill="#3370FF" d="M4.8 3.2h8.4c.55 0 1.06.26 1.38.7l3.55 4.85a1.7 1.7 0 0 1 0 1.9l-3.55 4.85a1.7 1.7 0 0 1-1.38.7H8.6l1.55 6.05a.85.85 0 0 1-.82 1.05h-.15a.85.85 0 0 1-.82-.64L4.2 10.1a1.5 1.5 0 0 1 .55-1.65L11.2 4.4H4.8a.8.8 0 0 1 0-1.2z"/>
+  <rect x="14.6" y="7.4" width="4.6" height="4.6" rx="1.35" fill="#00D6B9"/>
+</svg>

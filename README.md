@@ -2,7 +2,7 @@
 
 **面向所有人的期货量化系统搭建知识平台**，聚焦国内期货市场（CTP）：任何人都可以在这里浏览、学习并动手搭建期货量化交易系统。本仓库是平台下的**开源参考实现**（Vue 3 浏览器界面 + C++ `server_api`（Drogon，REST / WebSocket）+ CTP `mystabx-md-feed`），交易能力作为可搭建的内容与参考示例，而不是只给本人使用的交易软件。
 
-**当前状态（v0.6.27，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页为 quant.land / quants.md 风格布局；**`ui/src` 已分层** + vue-router（hash IA 占位页）。**侧栏 §10.1** + hover/active 打磨与防误拖；游客顶栏/侧栏底 **登录·注册**（微信/飞书/GitHub + 邮箱 stub）；会员 **Lite / Pro / Ultra**（无 Pro+）。顶栏环境芯片按宏源 `env_mode` / `trading_env` 显示 **仿真**/实盘。CTP 行情 WebSocket 仍订阅玉米主力。
+**当前状态（v0.6.28，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页发现区按 **product-design §11**（柜台接入 / 从这里开始）+ **PaidContentCard**；**`ui/src` 已分层** + vue-router。侧栏 IA + 游客登录/注册（邮箱验证码 + 第三方）；会员 Lite/Pro/Ultra。首页顶栏已去掉环境芯片（组件保留给 debug/admin）。
 
 ## 默认形态（一句话）
 
@@ -106,6 +106,7 @@ mystabx/
 | v0.6.25 | 2026-12-08 | `ui/` 侧栏按 §10.1 落地；Upgrade & guide 打开会员升级弹层（档位/周期/签到积分/结算兑折扣·券 stub）；`docs/product-design.md` §10.6–§10.9 |
 | v0.6.26 | 2026-12-08 | `ui/src` 目录分层 + vue-router IA 占位页；侧栏视觉打磨；会员去掉 Pro+，仅 Lite/Pro/Ultra |
 | v0.6.27 | 2026-12-08 | 游客登录/注册入口与 Auth 弹层 stub；`useAuth`；签到需登录；侧栏/顶栏防误拖 |
+| v0.6.28 | 2026-12-08 | 首页 §11 发现区 + PaidContentCard；EnvStatusChip 抽出；注册/忘记密码验证码；去掉顶栏环境芯片 |
 
 ## 重建说明
 

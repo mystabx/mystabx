@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
+import PaidContentCard from "../home/PaidContentCard.vue";
 import NavItem from "../nav/NavItem.vue";
 import { browseNav, homeNav, learnNav } from "../nav/navConfig";
 import { useAuth } from "../../composables/useAuth";
@@ -12,6 +13,10 @@ const { chromeGlass } = useChromeGlass();
 const { theme } = useTheme();
 const { openUpgrade, pointsBalance } = useMembership();
 const { isGuest, isSignedIn, user, openAuth, signOut } = useAuth();
+
+const sidePaidDesc = computed(
+  () => `积分 ${pointsBalance.value}。升级解锁搭建手册完整章节与模板。`,
+);
 
 const wordmark = computed(() =>
   theme.value === "dark" ? "/brand-wordmark-light.png" : "/brand-wordmark-dark.png",
@@ -51,22 +56,16 @@ const userInitial = computed(() => {
     </nav>
 
     <div class="side-foot">
-      <button
-        type="button"
-        class="side-promo"
-        aria-label="打开升级权益方案"
-        draggable="false"
-        @click="openUpgrade"
-      >
-        <b>Upgrade &amp; guide</b>
-        <span>升级会员解锁完整搭建指南与模板。积分 {{ pointsBalance }}，可兑折扣 / 券。</span>
-        <em>
-          Upgrade
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </em>
-      </button>
+      <PaidContentCard
+        variant="compact"
+        eyebrow="Upgrade & guide"
+        title="Mystabx"
+        title-em="权益"
+        :description="sidePaidDesc"
+        primary-label="升级"
+        secondary-label="手册 →"
+        @primary="openUpgrade"
+      />
 
       <div v-if="isGuest" class="side-auth">
         <p class="side-auth-copy">登录后可签到领积分、保存会员档位。</p>

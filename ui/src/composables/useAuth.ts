@@ -1,7 +1,8 @@
 import { computed, ref } from "vue";
+import { clearCode, sendVerificationCode, verifyCode, type MailPurpose } from "../api/authMail";
 
 export type AuthStatus = "guest" | "signedIn";
-export type AuthMode = "login" | "register";
+export type AuthMode = "login" | "register" | "forgot";
 export type AuthProvider = "wechat" | "feishu" | "github" | "email";
 
 export type AuthUser = {
@@ -41,7 +42,6 @@ function persist(next: AuthUser | null) {
   }
 }
 
-// hydrate once
 if (user.value == null) {
   user.value = loadUser();
 }
@@ -49,6 +49,14 @@ if (user.value == null) {
 const status = computed<AuthStatus>(() => (user.value ? "signedIn" : "guest"));
 const isGuest = computed(() => status.value === "guest");
 const isSignedIn = computed(() => status.value === "signedIn");
+
+function markRegistered() {
+  try {
+    localStorage.setItem("mystabx-registered", "1");
+  } catch {
+    /* ignore */
+  }
+}
 
 export function useAuth() {
   function openAuth(mode: AuthMode = "login") {
@@ -61,7 +69,7 @@ export function useAuth() {
     authOpen.value = false;
   }
 
-  function signInLocal(email: string, _password: string, mode: AuthMode) {
+  function signInLocal(email: string, _password: string) {
     const trimmed = email.trim().toLowerCase();
     if (!trimmed || !trimmed.includes("@")) {
       authFlash.value = "请输入有效邮箱";
@@ -70,18 +78,70 @@ export function useAuth() {
     const name = trimmed.split("@")[0] || "user";
     persist({
       id: `local-${trimmed}`,
-      displayName: mode === "register" ? name : name,
+      displayName: name,
       email: trimmed,
       avatarUrl: null,
       provider: "email",
     });
-    // mark registered for membership check-in stub
-    try {
-      localStorage.setItem("mystabx-registered", "1");
-    } catch {
-      /* ignore */
+    markRegistered();
+    authFlash.value = "登录成功（本地 stub）";
+    authOpen.value = false;
+    return true;
+  }
+
+  async function requestCode(email: string, purpose: MailPurpose) {
+    return sendVerificationCode(email, purpose);
+  }
+
+  async function registerWithCode(email: string, code: string, password: string) {
+    if (password.trim().length < 6) {
+      authFlash.value = "密码至少 6 位";
+      return false;
     }
-    authFlash.value = mode === "register" ? "注册成功（本地 stub）" : "登录成功（本地 stub）";
+    const v = await verifyCode(email, "register", code);
+    if (!v.ok) {
+      authFlash.value = v.message;
+      return false;
+    }
+    const trimmed = email.trim().toLowerCase();
+    const name = trimmed.split("@")[0] || "user";
+    persist({
+      id: `local-${trimmed}`,
+      displayName: name,
+      email: trimmed,
+      avatarUrl: null,
+      provider: "email",
+    });
+    clearCode(trimmed, "register");
+    markRegistered();
+    authFlash.value = "注册成功（邮箱验证 stub）";
+    authOpen.value = false;
+    return true;
+  }
+
+  async function resetPasswordWithCode(email: string, code: string, password: string) {
+    if (password.trim().length < 6) {
+      authFlash.value = "新密码至少 6 位";
+      return false;
+    }
+    const v = await verifyCode(email, "reset", code);
+    if (!v.ok) {
+      authFlash.value = v.message;
+      return false;
+    }
+    clearCode(email, "reset");
+    // Stub: no server password store; treat as signed-in with that email
+    const trimmed = email.trim().toLowerCase();
+    const name = trimmed.split("@")[0] || "user";
+    persist({
+      id: `local-${trimmed}`,
+      displayName: name,
+      email: trimmed,
+      avatarUrl: null,
+      provider: "email",
+    });
+    markRegistered();
+    authFlash.value = "密码已重置（stub）并登录";
     authOpen.value = false;
     return true;
   }
@@ -93,7 +153,6 @@ export function useAuth() {
       feishu: "飞书",
       github: "GitHub",
     };
-    // Stub: pretend OAuth succeeded with a demo identity
     const label = labels[provider] || provider;
     persist({
       id: `${provider}-stub`,
@@ -102,11 +161,7 @@ export function useAuth() {
       avatarUrl: null,
       provider,
     });
-    try {
-      localStorage.setItem("mystabx-registered", "1");
-    } catch {
-      /* ignore */
-    }
+    markRegistered();
     authFlash.value = `${label}登录成功（OAuth 占位）`;
     authOpen.value = false;
   }
@@ -127,6 +182,9 @@ export function useAuth() {
     openAuth,
     closeAuth,
     signInLocal,
+    requestCode,
+    registerWithCode,
+    resetPasswordWithCode,
     signInProvider,
     signOut,
   };
