@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.2 |
+| 版本 | v0.6.3 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 重建基线；目录骨架 + 宏源 CTP SDK/对接占位已落盘（无业务实现）；前端由 Swift 原生切换为 Vue 3 + 浏览器 |
+| 状态 | 重建基线；目录骨架 + 宏源 CTP SDK/对接占位 + 根目录 `start.sh` 已落盘（无业务实现）；前端由 Swift 原生切换为 Vue 3 + 浏览器 |
 | 默认形态 | **Vue 3 浏览器界面 + 本机 C++ 后端进程，通过 REST + WebSocket 通信** |
 
 配套示意：[assets/architecture-overview.svg](assets/architecture-overview.svg)
@@ -196,6 +196,7 @@ Vue 配置标的/区间/资金/策略参数
 ```
 mystabx/
 ├── README.md
+├── start.sh                     # 本机启动：api → ui；--with-gateway 可选；stop/help/check
 ├── LICENSE
 ├── .gitignore
 ├── docs/
@@ -230,7 +231,23 @@ mystabx/
 └── tests/                       # C++ 单测 / API 冒烟 / 前端测试（实现阶段）
 ```
 
-说明：v0.6.1 起按上表落盘**目录骨架与约定占位**；v0.6.2 起补充 `third_party/ctp` 头文件与宏源对接文档/模板、`brand/appicon` 与 `brand/accent`。**不含**业务实现或完整前端工程依赖。旧 Swift / Xcode / 进程内桥路径已从工作区移除，不再作为目标布局。
+说明：v0.6.1 起按上表落盘**目录骨架与约定占位**；v0.6.2 起补充 `third_party/ctp` 头文件与宏源对接文档/模板、`brand/appicon` 与 `brand/accent`；v0.6.3 起根目录 `start.sh` 串联本机栈。**不含**业务实现或完整前端工程依赖。旧 Swift / Xcode / 进程内桥路径已从工作区移除，不再作为目标布局。
+
+### 5.1 本机启动（`start.sh`）
+
+开发期推荐顺序与默认端口（与 §3.2 / `ui/vite.config.ts` 代理一致）：
+
+1. **api** — `mystabx-server`，默认 `http://127.0.0.1:8080/`（规划 `/api/health`）  
+2. **ui** — Vite，默认 `http://127.0.0.1:5173/`（代理 `/api`、`/ws` → 8080）  
+3. **gateway** — `mystabx-gateway`，**可选**（`./start.sh --with-gateway`）；当前多为 INTERFACE 库，可执行目标落地前脚本会明确报错  
+
+```bash
+./start.sh check    # 只检查 cmake/node/npm、二进制与 ui/node_modules
+./start.sh          # 启动（骨架未就绪则失败退出，不留孤儿进程）
+./start.sh stop     # 结束 .run/pids 记录的子进程
+```
+
+日志按 Asia/Shanghai 日期写入 `.run/logs/YYYY-MM-DD/`（目录已 gitignore）。
 
 ## 6. 技术选型
 

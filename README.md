@@ -2,7 +2,7 @@
 
 开源量化交易平台，面向中国期货（CTP），本地单操作者优先。
 
-**当前状态（v0.6.2，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架，并补充**宏源 CTP SDK 头文件 / 对接文档与配置模板**、品牌 AppIcon 尺寸包（仍无业务实现）。v0.6.0 起前端选型切换：界面由 Swift / AppKit 原生客户端改为 **Vue 3 + 浏览器**。
+**当前状态（v0.6.3，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架，并补充**宏源 CTP SDK 头文件 / 对接文档与配置模板**、品牌 AppIcon 尺寸包，以及根目录本地启动脚本 `start.sh`（仍无业务实现）。v0.6.0 起前端选型切换：界面由 Swift / AppKit 原生客户端改为 **Vue 3 + 浏览器**。
 
 ## 默认形态（一句话）
 
@@ -27,6 +27,7 @@
 ```
 mystabx/
 ├── README.md
+├── start.sh                 # 本机一键启动 / 停止（api → ui；gateway 可选）
 ├── docs/                    # 设计与架构
 ├── ui/                      # Vue 3 + Vite + TypeScript（占位）
 ├── api/                     # C++ HTTP/WS 服务层（Drogon，占位）
@@ -44,6 +45,18 @@ mystabx/
 └── tests/                   # 测试（占位）
 ```
 
+## 本机启动
+
+```bash
+./start.sh check              # 依赖与骨架就绪检查（不拉起进程）
+./start.sh                    # api (8080) → ui (5173)；需已构建 mystabx-server 与 ui deps
+./start.sh --with-gateway     # 额外尝试启动 mystabx-gateway（可执行目标落地后）
+./start.sh stop               # 停止 .run/pids 跟踪的进程
+./start.sh help
+```
+
+默认 URL：UI `http://127.0.0.1:5173/`，API `http://127.0.0.1:8080/`（规划健康检查 `/api/health`）。当前为骨架阶段时 `./start.sh` 会因缺少二进制 / `node_modules` 明确失败，不会留下孤儿进程。
+
 ## 如何阅读文档
 
 1. [docs/product-design.md](docs/product-design.md) — 目标、范围、模块清单、非目标  
@@ -60,6 +73,7 @@ mystabx/
 | v0.6.0 | 2026-12-08 | 前端切换为 Vue 3 + 浏览器，对接 C++ HTTP/WebSocket API；移除 ObjC++ 桥与 Swift 客户端规划 |
 | v0.6.1 | 2026-12-08 | 按架构文档落盘目录骨架与约定占位 |
 | v0.6.2 | 2026-12-08 | 宏源 CTP 依赖布局与对接文档/模板；恢复 brand AppIcon 与 AccentColor |
+| v0.6.3 | 2026-12-08 | 根目录 `start.sh`：检查依赖、按 api→ui 启动、可选 gateway、stop/help |
 
 ## 重建说明
 
