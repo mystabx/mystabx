@@ -2,9 +2,17 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.53**（2026-12-08，Asia/Shanghai）
+当前版本：**v0.6.55**（2026-12-08，Asia/Shanghai）
 
 ---
+
+## v0.6.55 — 2026-12-08
+
+- 按 product-design §12.6 实现后台行情页 `#/backend/markets`：`MarketsPage` 替换 stub；三区布局（自选 / 主报价 / 盘口+Tick）+ 连接状态条；`useMdSocket` 订阅 `/ws/md?inst=`、hello/tick、1.5s 重连；`useWatchlist` localStorage 持久化；合约 stub 与交易所分组；URL `?inst=` 同步；「去交易台」带合约；工作台快捷入口。涨跌额 / 分时 K 线 / 五档仍为占位。
+
+## v0.6.54 — 2026-12-08
+
+- 产品设计新增 §12.6 后台「行情」模块（`backend-markets`，`#/backend/markets`）：定位与门户 `#/marketdata` / 交易台边界、路由与入口、三区布局（自选 / 主报价 / 盘口 + Tick / 连接状态条）、功能清单（v1 / 后续）、页面状态、UI 操作流程（首次进入、加自选、切合约、断线重连、跳交易台、mock 降级）、与 `GET /api/health` / `GET /api/md` / `WS /ws/md?inst=` 对照、Vue 组件拆分、验收清单；§12.3 行情行加「详见 §12.6」。v1 优先自选 + 主报价 + 连接状态。仅文档，不改 UI / C++。
 
 ## v0.6.53 — 2026-12-08
 

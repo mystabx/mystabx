@@ -11,6 +11,7 @@ export type Health = {
     mode?: string;
     note?: string;
     corn_main?: string;
+    default_inst?: string;
     env_mode?: string;
     trading_env?: string;
   };

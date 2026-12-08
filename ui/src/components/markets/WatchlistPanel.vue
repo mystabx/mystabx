@@ -1,0 +1,480 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import type { Tick } from "../../api/types";
+import {
+  EXCHANGE_LABELS,
+  EXCHANGE_ORDER,
+  instrumentName,
+  resolveExchange,
+  type ExchangeId,
+} from "../../data/instruments.stub";
+import { formatPrice, tickDir } from "./format";
+
+const props = defineProps<{
+  watchlist: string[];
+  selectedInst: string;
+  quotes: Record<string, Tick>;
+  cornMain: string;
+  stale: boolean;
+  loading: boolean;
+}>();
+
+const emit = defineEmits<{
+  select: [code: string];
+  add: [code: string];
+  remove: [code: string];
+  move: [code: string, dir: "top" | "up" | "down"];
+  "restore-default": [];
+}>();
+
+const query = ref("");
+const addOpen = ref(false);
+const addInput = ref("");
+const addHint = ref("");
+const menuFor = ref<string | null>(null);
+
+type Group = { exchange: ExchangeId; label: string; codes: string[] };
+
+const collapsed = ref<Record<string, boolean>>({});
+
+const filteredWatchlist = computed(() => {
+  const q = query.value.trim().toLowerCase();
+  if (!q) return props.watchlist;
+  return props.watchlist.filter((code) => {
+    const name = instrumentName(code).toLowerCase();
+    return code.toLowerCase().includes(q) || name.includes(q);
+  });
+});
+
+const groups = computed<Group[]>(() => {
+  const map = new Map<ExchangeId, string[]>();
+  for (const code of filteredWatchlist.value) {
+    const ex = resolveExchange(code);
+    const list = map.get(ex) || [];
+    list.push(code);
+    map.set(ex, list);
+  }
+  return EXCHANGE_ORDER.filter((ex) => map.has(ex)).map((ex) => ({
+    exchange: ex,
+    label: EXCHANGE_LABELS[ex],
+    codes: map.get(ex) || [],
+  }));
+});
+
+const showAddFromSearch = computed(() => {
+  const q = query.value.trim();
+  if (!q) return false;
+  if (filteredWatchlist.value.length > 0) return false;
+  const already = props.watchlist.some((c) => c.toLowerCase() === q.toLowerCase());
+  return !already;
+});
+
+function toggleGroup(ex: string) {
+  collapsed.value = { ...collapsed.value, [ex]: !collapsed.value[ex] };
+}
+
+function isMain(code: string) {
+  return (
+    props.cornMain &&
+    code.toLowerCase() === props.cornMain.toLowerCase()
+  );
+}
+
+function quoteOf(code: string): Tick | undefined {
+  return props.quotes[code.toLowerCase()];
+}
+
+function onAddSubmit() {
+  const code = addInput.value.trim();
+  if (!code) {
+    addHint.value = "请输入合约代码";
+    return;
+  }
+  emit("add", code);
+  addInput.value = "";
+  addHint.value = "";
+  addOpen.value = false;
+}
+
+function onAddFromSearch() {
+  emit("add", query.value.trim());
+  query.value = "";
+}
+
+function openMenu(code: string, ev: MouseEvent) {
+  ev.stopPropagation();
+  menuFor.value = menuFor.value === code ? null : code;
+}
+
+function runMove(code: string, dir: "top" | "up" | "down") {
+  emit("move", code, dir);
+  menuFor.value = null;
+}
+
+function runRemove(code: string) {
+  emit("remove", code);
+  menuFor.value = null;
+}
+</script>
+
+<template>
+  <aside class="wl" :class="{ 'is-stale': stale }">
+    <div class="wl-search">
+      <input
+        v-model="query"
+        type="search"
+        placeholder="搜索 代码/名称"
+        aria-label="搜索自选"
+        autocomplete="off"
+      />
+    </div>
+
+    <div v-if="loading" class="wl-skel" aria-hidden="true">
+      <div class="skel-row" /><div class="skel-row" /><div class="skel-row" />
+    </div>
+
+    <div v-else-if="!watchlist.length" class="wl-empty">
+      <p>暂无自选</p>
+      <button type="button" class="wl-link" @click="addOpen = true">+ 添加自选</button>
+      <button type="button" class="wl-link" @click="emit('restore-default')">
+        恢复默认主力
+      </button>
+    </div>
+
+    <template v-else>
+      <p v-if="showAddFromSearch" class="wl-add-suggest">
+        <button type="button" class="wl-link" @click="onAddFromSearch">
+          添加「{{ query.trim() }}」为自选
+        </button>
+      </p>
+
+      <div v-else-if="query.trim() && !filteredWatchlist.length" class="wl-empty tiny">
+        无匹配自选
+      </div>
+
+      <div class="wl-groups">
+        <section v-for="g in groups" :key="g.exchange" class="wl-group">
+          <button
+            type="button"
+            class="wl-group-head"
+            @click="toggleGroup(g.exchange)"
+          >
+            <span>{{ g.label }}</span>
+            <span class="wl-chev" :class="{ closed: collapsed[g.exchange] }">▾</span>
+          </button>
+          <ul v-show="!collapsed[g.exchange]" class="wl-list">
+            <li
+              v-for="code in g.codes"
+              :key="code"
+              class="wl-row"
+              :class="{ active: code.toLowerCase() === selectedInst.toLowerCase() }"
+              @click="emit('select', code)"
+            >
+              <span class="wl-star" :title="isMain(code) ? '主力' : ''">
+                {{ isMain(code) ? "★" : "" }}
+              </span>
+              <span class="wl-code">{{ code }}</span>
+              <span
+                class="wl-last"
+                :class="tickDir(quoteOf(code)?.last, undefined)"
+              >
+                {{ formatPrice(quoteOf(code)?.last) }}
+              </span>
+              <button
+                type="button"
+                class="wl-more"
+                aria-label="自选操作"
+                @click="openMenu(code, $event)"
+              >
+                ···
+              </button>
+              <div
+                v-if="menuFor === code"
+                class="wl-menu"
+                @click.stop
+              >
+                <button type="button" @click="runMove(code, 'top')">置顶</button>
+                <button type="button" @click="runMove(code, 'up')">上移</button>
+                <button type="button" @click="runMove(code, 'down')">下移</button>
+                <button type="button" class="danger" @click="runRemove(code)">
+                  删除
+                </button>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </template>
+
+    <div class="wl-foot">
+      <button
+        v-if="!addOpen"
+        type="button"
+        class="wl-add-btn"
+        @click="addOpen = true"
+      >
+        + 添加自选
+      </button>
+      <form v-else class="wl-add-form" @submit.prevent="onAddSubmit">
+        <input
+          v-model="addInput"
+          type="text"
+          placeholder="合约代码，回车添加"
+          autofocus
+          @keydown.esc="addOpen = false"
+        />
+        <button type="submit">添加</button>
+      </form>
+      <p v-if="addHint" class="wl-hint">{{ addHint }}</p>
+    </div>
+  </aside>
+</template>
+
+<style scoped>
+.wl {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface) 92%, var(--sunken));
+  overflow: hidden;
+}
+
+.wl-search {
+  padding: 10px 10px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+}
+
+.wl-search input,
+.wl-add-form input {
+  width: 100%;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--r-sm);
+  padding: 6px 8px;
+  font-size: 12.5px;
+  font-family: var(--font-ui);
+}
+
+.wl-groups {
+  flex: 1;
+  overflow: auto;
+  padding: 4px 0 8px;
+}
+
+.wl-group-head {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 650;
+  padding: 8px 12px 4px;
+  cursor: pointer;
+  letter-spacing: 0.02em;
+}
+
+.wl-chev.closed {
+  transform: rotate(-90deg);
+}
+
+.wl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wl-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px 1fr auto 22px;
+  gap: 4px;
+  align-items: center;
+  padding: 6px 8px 6px 10px;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+
+.wl-row:hover {
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+}
+
+.wl-row.active {
+  background: var(--accent-soft);
+}
+
+.wl-star {
+  color: var(--warn);
+  font-size: 11px;
+  width: 14px;
+  text-align: center;
+}
+
+.wl-code {
+  font-family: var(--font-code);
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wl-last {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.wl-more {
+  border: none;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.wl-menu {
+  position: absolute;
+  right: 8px;
+  top: 28px;
+  z-index: 5;
+  display: grid;
+  min-width: 88px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+}
+
+.wl-menu button {
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.wl-menu button:hover {
+  background: var(--surface-2);
+}
+
+.wl-menu button.danger {
+  color: var(--down);
+}
+
+.wl-foot {
+  border-top: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+  padding: 8px 10px 10px;
+}
+
+.wl-add-btn {
+  width: 100%;
+  border: 1px dashed var(--rule-strong);
+  background: transparent;
+  color: var(--accent);
+  border-radius: var(--r-sm);
+  padding: 7px;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.wl-add-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+
+.wl-add-form button {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: var(--r-sm);
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.wl-empty {
+  padding: 24px 14px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  display: grid;
+  gap: 8px;
+}
+
+.wl-empty.tiny {
+  padding: 12px;
+}
+
+.wl-link {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 650;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+
+.wl-add-suggest {
+  margin: 8px 12px;
+  font-size: 12.5px;
+}
+
+.wl-hint {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--down);
+}
+
+.wl-skel {
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.skel-row {
+  height: 28px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--sunken),
+    var(--surface-2),
+    var(--sunken)
+  );
+  background-size: 200% 100%;
+  animation: skel 1.2s ease-in-out infinite;
+}
+
+.wl-last.chg-up {
+  color: var(--down); /* 红涨 */
+}
+
+.wl-last.chg-down {
+  color: var(--up); /* 绿跌 */
+}
+
+.is-stale .wl-last {
+  opacity: 0.55;
+}
+
+@keyframes skel {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+</style>

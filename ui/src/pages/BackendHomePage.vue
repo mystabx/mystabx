@@ -45,6 +45,17 @@ const tierName = computed(() => tierById(loadStoredTier()).name);
         </dl>
       </section>
 
+      <section class="bh-card bh-shortcuts" aria-label="快捷入口">
+        <h2>快捷入口</h2>
+        <p class="bh-shortcut-row">
+          <RouterLink :to="{ name: 'backend-markets' }">行情</RouterLink>
+          <span class="bh-sep">·</span>
+          <RouterLink :to="{ name: 'backend-trading' }">交易台</RouterLink>
+          <span class="bh-sep">·</span>
+          <RouterLink :to="{ name: 'backend-portfolio' }">组合</RouterLink>
+        </p>
+      </section>
+
       <p class="bh-back">
         <RouterLink :to="{ name: 'home' }">← 返回知识平台门户</RouterLink>
       </p>
@@ -118,6 +129,31 @@ const tierName = computed(() => tierById(loadStoredTier()).name);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.bh-shortcuts {
+  margin-top: 14px;
+}
+
+.bh-shortcut-row {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.bh-shortcut-row a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.bh-shortcut-row a:hover {
+  text-decoration: underline;
+}
+
+.bh-sep {
+  color: var(--faint);
+  margin: 0 6px;
+  font-weight: 500;
 }
 
 .bh-back {
