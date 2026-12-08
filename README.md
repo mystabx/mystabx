@@ -2,7 +2,7 @@
 
 开源量化交易平台，面向中国期货（CTP），本地单操作者优先。
 
-**当前状态（v0.6.4，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架，并补充**宏源 CTP SDK 头文件 / 对接文档与配置模板**、品牌 AppIcon 尺寸包；根目录 `start.sh` 可拉起本机最小栈（Python `api/dev_server.py` 提供 `/api/health` + Vue Vite UI）。交易/行情业务仍未实现；C++ `mystabx-server` 为后续替换目标。v0.6.0 起前端选型切换：界面由 Swift / AppKit 原生客户端改为 **Vue 3 + 浏览器**。
+**当前状态（v0.6.5，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈（Python `api/dev_server.py`：`/api/health` + **`/api/md/sse` 行情推送**；Vue 首页「CTP 行情推送」卡片默认订阅玉米主力）。无 CTP 库或本地配置时为标注 **mock** 的模拟 tick；有 frameworks + `hongyuan.local.toml` + `mystabx-md-feed` 时接真实 MdApi。C++ `mystabx-server` 仍为后续替换目标。
 
 ## 默认形态（一句话）
 
@@ -55,15 +55,16 @@ mystabx/
 ./start.sh help
 ```
 
-默认 URL：UI `http://127.0.0.1:5173/`，API `http://127.0.0.1:8080/`，健康检查 `http://127.0.0.1:8080/api/health`。API 优先已构建的 `mystabx-server`，否则回退到 `api/dev_server.py`（stdlib Python）。失败退出时不留下孤儿进程（或用 `./start.sh stop` 清理）。
+默认 URL：UI `http://127.0.0.1:5173/`，API `http://127.0.0.1:8080/`，健康检查 `http://127.0.0.1:8080/api/health`，行情 SSE `http://127.0.0.1:8080/api/md/sse?inst=c2705`（玉米主力可改，见 `deploy/config/md.toml.example`）。API 优先已构建的 `mystabx-server`，否则回退到 `api/dev_server.py`（stdlib Python）。失败退出时不留下孤儿进程（或用 `./start.sh stop` 清理）。
 
 ## 如何阅读文档
 
 1. [docs/product-design.md](docs/product-design.md) — 目标、范围、模块清单、非目标  
 2. [docs/architecture.md](docs/architecture.md) — 分层、进程/线程、API、行情与报单路径、技术取舍  
 3. [docs/ctp-hongyuan.md](docs/ctp-hongyuan.md) — 宏源 CTP 对接字段与凭证约定  
-4. [docs/assets/architecture-overview.svg](docs/assets/architecture-overview.svg) — 分层示意  
-5. [third_party/ctp/README.md](third_party/ctp/README.md) — CTP SDK 安装与 `MYSTABX_WITH_CTP`  
+4. [docs/ctp-md-sse.md](docs/ctp-md-sse.md) — 行情 SSE 合同、玉米主力、mock/CTP 降级  
+5. [docs/assets/architecture-overview.svg](docs/assets/architecture-overview.svg) — 分层示意  
+6. [third_party/ctp/README.md](third_party/ctp/README.md) — CTP SDK 安装与 `MYSTABX_WITH_CTP`  
 
 ## 版本记录
 
@@ -75,6 +76,7 @@ mystabx/
 | v0.6.2 | 2026-12-08 | 宏源 CTP 依赖布局与对接文档/模板；恢复 brand AppIcon 与 AccentColor |
 | v0.6.3 | 2026-12-08 | 根目录 `start.sh`：检查依赖、按 api→ui 启动、可选 gateway、stop/help |
 | v0.6.4 | 2026-12-08 | 最小可跑本地栈：Python `/api/health` 桥接 + Vue Vite UI；`start.sh` 自动 npm install / API 回退 |
+| v0.6.5 | 2026-12-08 | 首页玉米主力 CTP 行情 SSE 卡片；`/api/md/sse` + mock/CTP Md 桥；`mystabx-md-feed` |
 
 ## 重建说明
 

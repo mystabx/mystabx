@@ -1,0 +1,11 @@
+# 行情 SSE 订阅默认值（可入库）。复制为 md.local.toml 覆盖；*.local.toml 已 gitignore。
+# 不放账号口令——CTP 凭证仍走 hongyuan.local.toml / MYSTABX_CTP_*。
+
+[md]
+# 国内玉米主力合约（大商所 DCE，代码形如 cYYMM）。
+# 当前写死为可改默认值：按宏源/交易所主力规则（通常取持仓量最大合约）人工更新本字段。
+# 例：2026-12 联调可先用 c2705；换月后改成新主力即可。
+corn_main = "c2705"
+
+# SSE 未传 ?inst= 时的默认订阅列表（逗号分隔）。默认跟玉米主力。
+default_inst = "c2705"

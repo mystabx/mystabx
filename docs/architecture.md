@@ -2,10 +2,10 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.4 |
+| 版本 | v0.6.5 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 重建基线；目录骨架 + 宏源 CTP SDK/对接占位；`start.sh` 可拉起本机最小栈（Python `api/dev_server.py` 桥接 + Vue Vite UI）；C++ `mystabx-server` 仍为后续替换目标；前端由 Swift 原生切换为 Vue 3 + 浏览器 |
-| 默认形态 | **Vue 3 浏览器界面 + 本机 C++ 后端进程，通过 REST + WebSocket 通信** |
+| 状态 | 重建基线；目录骨架 + 宏源 CTP SDK/对接占位；`start.sh` 可拉起本机最小栈（Python `api/dev_server.py`：`/api/health` + `/api/md/sse` 行情推送 + Vue 首页玉米主力卡片）；无 CTP 资产时 mock tick；C++ `mystabx-server` 仍为后续替换目标 |
+| 默认形态 | **Vue 3 浏览器界面 + 本机 C++ 后端进程，通过 REST + WebSocket / SSE 通信** |
 
 配套示意：[assets/architecture-overview.svg](assets/architecture-overview.svg)
 
@@ -65,7 +65,8 @@
 
 | 类型 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/api/health` | 后端存活、版本、环境（仿真 / 实盘） |
+| GET | `/api/health` | 后端存活、版本、环境（仿真 / 实盘）；现含 `md` 行情源状态 |
+| GET | `/api/md/sse?inst=` | **SSE** 行情推送（`event: tick`）；详见 [ctp-md-sse.md](ctp-md-sse.md) |
 | GET | `/api/instruments` | 合约目录 |
 | GET | `/api/account` | 资金快照 |
 | GET | `/api/positions` | 持仓快照 |
@@ -233,15 +234,15 @@ mystabx/
 └── tests/                       # C++ 单测 / API 冒烟 / 前端测试（实现阶段）
 ```
 
-说明：v0.6.1 起按上表落盘**目录骨架与约定占位**；v0.6.2 起补充 `third_party/ctp` 头文件与宏源对接文档/模板、`brand/appicon` 与 `brand/accent`；v0.6.3 起根目录 `start.sh` 串联本机栈；v0.6.4 起 `start.sh` 可在缺少 C++ 二进制时用 `api/dev_server.py` 启动，并在缺少 `ui/node_modules` 时自动 `npm install`。业务交易/行情仍未实现。旧 Swift / Xcode / 进程内桥路径已从工作区移除，不再作为目标布局。
+说明：v0.6.1 起按上表落盘**目录骨架与约定占位**；v0.6.2 起补充 `third_party/ctp` 头文件与宏源对接文档/模板、`brand/appicon` 与 `brand/accent`；v0.6.3 起根目录 `start.sh` 串联本机栈；v0.6.4 起 `start.sh` 可在缺少 C++ 二进制时用 `api/dev_server.py` 启动，并在缺少 `ui/node_modules` 时自动 `npm install`；v0.6.5 起 Python 桥提供 `/api/md/sse`，Vue 首页展示玉米主力行情卡片，可选 `mystabx-md-feed` 接真实 MdApi。旧 Swift / Xcode / 进程内桥路径已从工作区移除，不再作为目标布局。
 
 ### 5.1 本机启动（`start.sh`）
 
 开发期推荐顺序与默认端口（与 §3.2 / `ui/vite.config.ts` 代理一致）：
 
-1. **api** — 优先 `mystabx-server`（C++）；否则 `python3 api/dev_server.py`，默认 `http://127.0.0.1:8080/`，健康检查 `GET /api/health`  
+1. **api** — 优先 `mystabx-server`（C++）；否则 `python3 api/dev_server.py`，默认 `http://127.0.0.1:8080/`，健康检查 `GET /api/health`，行情 `GET /api/md/sse`  
 2. **ui** — Vite，默认 `http://127.0.0.1:5173/`（代理 `/api`、`/ws` → 8080）；缺依赖时自动 `npm install`  
-3. **gateway** — `mystabx-gateway`，**可选**（`./start.sh --with-gateway`）；当前多为 INTERFACE 库，可执行目标落地前脚本会明确报错  
+3. **gateway** — `mystabx-gateway` INTERFACE；`MYSTABX_WITH_CTP=ON` 且有 SDK 时可构建 `mystabx-md-feed`（供 Python SSE 桥接）。`--with-gateway` 仍要求独立 gateway 可执行文件（若尚未落地则报错）  
 
 ```bash
 ./start.sh check    # 只检查依赖 / API 桥接 / UI 就绪（不拉起进程）
@@ -309,7 +310,8 @@ v1 建议规则类别（实现可裁剪）：
 
 ## 10. 实现顺序建议
 
-1. ~~骨架：本机 `/api/health` + Vue 3 页面连通（开发代理）~~（v0.6.4：Python 桥接 + Vite UI；下一步换 C++ Drogon `mystabx-server`）  
+1. ~~骨架：本机 `/api/health` + Vue 3 页面连通（开发代理）~~（v0.6.4）
+1b. ~~行情 SSE：`/api/md/sse` + 首页玉米主力卡片（mock / CTP Md 桥）~~（v0.6.5；下一步换 C++ Drogon `mystabx-server`）  
 2. `gateway` + 仿真登录 / 订阅一个合约 → WS 推送到 Vue 报价  
 3. REST 报撤单 + `risk` 盘前检查 + WS 回报 → 交易闭环  
 4. `catalog` + SQLite 配置  

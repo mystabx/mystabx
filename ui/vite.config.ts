@@ -9,7 +9,18 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      "/api": "http://127.0.0.1:8080",
+      // SSE: disable proxy response buffering so EventSource gets ticks promptly.
+      "/api": {
+        target: "http://127.0.0.1:8080",
+        configure: (proxy) => {
+          proxy.on("proxyReq", (_proxyReq, req) => {
+            if (req.url && req.url.includes("/md/sse")) {
+              // hint for intermediaries; Node http-proxy streams by default
+            }
+          });
+        },
+      },
+      "/md": "http://127.0.0.1:8080",
       "/ws": {
         target: "ws://127.0.0.1:8080",
         ws: true,

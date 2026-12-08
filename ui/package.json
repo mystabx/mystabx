@@ -1,9 +1,9 @@
 {
   "name": "mystabx-ui",
   "private": true,
-  "version": "0.6.4",
+  "version": "0.6.5",
   "type": "module",
-  "description": "mystabx Vue 3 browser UI (minimal local stack)",
+  "description": "mystabx Vue 3 browser UI (health + CTP md SSE card)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

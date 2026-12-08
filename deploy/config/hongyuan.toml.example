@@ -37,3 +37,6 @@ on_disconnect = "flatten_only"
 [data]
 root = "./data"
 ctp_flow = "./data/ctp/hongyuan"
+
+# 行情 SSE 默认合约见 deploy/config/md.toml.example（玉米主力 corn_main，可改）。
+# 真实 Md 推送还需：本机 CTP frameworks/.so + 本文件复制为 hongyuan.local.toml + 构建 mystabx-md-feed。

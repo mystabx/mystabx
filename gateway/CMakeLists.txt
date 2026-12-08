@@ -16,6 +16,8 @@ endif()
 # macOS frameworks live under macos-universal/ (fat x86_64+arm64), sibling of linux-x86_64/
 set(MYSTABX_CTP_MACOS_DIR "${MYSTABX_CTP_ROOT}/macos-universal/lib")
 
+set(_mystabx_ctp_linked FALSE)
+
 if(MYSTABX_WITH_CTP)
   if(NOT EXISTS "${MYSTABX_CTP_ROOT}/include/ThostFtdcMdApi.h")
     message(FATAL_ERROR
@@ -35,6 +37,7 @@ if(MYSTABX_WITH_CTP)
         "-framework thostmduserapi_se"
         "-framework thosttraderapi_se"
       )
+      set(_mystabx_ctp_linked TRUE)
       message(STATUS "mystabx-gateway: MYSTABX_WITH_CTP linked macos-universal frameworks")
     else()
       message(WARNING
@@ -51,6 +54,7 @@ if(MYSTABX_WITH_CTP)
         "${_ctp_md_so}"
         "${_ctp_td_so}"
       )
+      set(_mystabx_ctp_linked TRUE)
       message(STATUS "mystabx-gateway: MYSTABX_WITH_CTP linked linux-x86_64 .so")
     else()
       message(WARNING
@@ -60,4 +64,32 @@ if(MYSTABX_WITH_CTP)
   endif()
 else()
   message(STATUS "mystabx-gateway: building without CTP SDK (MYSTABX_WITH_CTP=OFF)")
+endif()
+
+# JSONL Md feed for Python SSE bridge (api/md/ctp_feed.py). Requires linked CTP.
+if(MYSTABX_WITH_CTP AND _mystabx_ctp_linked)
+  add_executable(mystabx-md-feed
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/md_feed_main.cpp"
+  )
+  target_compile_features(mystabx-md-feed PRIVATE cxx_std_20)
+  target_include_directories(mystabx-md-feed PRIVATE "${MYSTABX_CTP_ROOT}/include")
+  if(APPLE)
+    target_link_libraries(mystabx-md-feed PRIVATE
+      "-F${MYSTABX_CTP_MACOS_DIR}"
+      "-framework thostmduserapi_se"
+    )
+    set_target_properties(mystabx-md-feed PROPERTIES
+      BUILD_RPATH "${MYSTABX_CTP_MACOS_DIR}"
+      INSTALL_RPATH "${MYSTABX_CTP_MACOS_DIR}"
+    )
+  else()
+    target_link_libraries(mystabx-md-feed PRIVATE
+      "${MYSTABX_CTP_ROOT}/linux-x86_64/lib/libthostmduserapi_se.so"
+    )
+    set_target_properties(mystabx-md-feed PROPERTIES
+      BUILD_RPATH "${MYSTABX_CTP_ROOT}/linux-x86_64/lib"
+      INSTALL_RPATH "${MYSTABX_CTP_ROOT}/linux-x86_64/lib"
+    )
+  endif()
+  message(STATUS "mystabx-gateway: mystabx-md-feed executable enabled")
 endif()

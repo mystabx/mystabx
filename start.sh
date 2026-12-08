@@ -71,8 +71,10 @@ Options (start):
 
 Stack (architecture v0.6.x):
   1. api/  → mystabx-server (C++) or api/dev_server.py   http://127.0.0.1:8080/
+           includes GET /api/md/sse (CTP ticks or mock)
   2. ui/   → Vite dev server                             http://127.0.0.1:5173/
-  3. gateway/ → mystabx-gateway                          optional (--with-gateway)
+  3. gateway/ → mystabx-gateway / mystabx-md-feed        optional (--with-gateway;
+           md-feed used by Python SSE when CTP assets ready)
 
 Bootstrap:
   - Missing ui/node_modules → npm install (when package.json present)
@@ -391,6 +393,19 @@ print_urls() {
   blue_link "http://${API_HOST}:${API_PORT}/"
   printf '  health '
   blue_link "http://${API_HOST}:${API_PORT}/api/health"
+  # Default corn main is documented in deploy/config/md.toml.example (override via md.local.toml).
+  local corn_main="c2705"
+  if [[ -f "${ROOT}/deploy/config/md.local.toml" ]]; then
+    local parsed
+    parsed="$(sed -n 's/^[[:space:]]*corn_main[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "${ROOT}/deploy/config/md.local.toml" | head -n1)"
+    [[ -n "${parsed:-}" ]] && corn_main="$parsed"
+  elif [[ -f "${ROOT}/deploy/config/md.toml.example" ]]; then
+    local parsed
+    parsed="$(sed -n 's/^[[:space:]]*corn_main[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "${ROOT}/deploy/config/md.toml.example" | head -n1)"
+    [[ -n "${parsed:-}" ]] && corn_main="$parsed"
+  fi
+  printf '  md sse '
+  blue_link "http://${API_HOST}:${API_PORT}/api/md/sse?inst=${corn_main}"
 }
 
 cmd_check() {
