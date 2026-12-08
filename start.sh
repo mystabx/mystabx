@@ -58,8 +58,10 @@ usage() {
 Usage: ./start.sh [command] [options]
 
 Commands:
-  start          Check deps, bootstrap if needed, start the local stack (default)
-  stop           Stop processes tracked under .run/pids/
+  start          Check deps, bootstrap if needed, start the local stack (default).
+                 If this project's stack already holds the ports (via .run/pids or
+                 identifiable api/ui listeners), stop then restart instead of failing.
+  stop           Stop processes tracked under .run/pids/ (and owned port orphans)
   status         Show pid files, ports, and binary readiness
   check          Dependency / readiness only (no start)
   help           Show this help
@@ -80,8 +82,10 @@ Bootstrap:
   - Missing ui/node_modules → npm install (when package.json present)
   - Missing C++ server_api → use Python api/dev_server.py if available
 
-Stop:
+Stop / restart:
   Ctrl+C in the start terminal, or: ./start.sh stop
+  Re-running ./start.sh with ports already held by mystabx stops via the same
+  path first; unrelated listeners on 8080/5173 still fail with an error.
 EOF
 }
 
@@ -208,6 +212,38 @@ cleanup() {
   exit "$ec"
 }
 
+# True when process command line looks like our api or ui (never gateway-only).
+cmd_looks_ours() {
+  local kind="$1" cmd="$2"
+  case "$kind" in
+    api)
+      [[ "$cmd" == *"api/dev_server.py"* || "$cmd" == *"server_api"* ]]
+      ;;
+    ui)
+      [[ "$cmd" == *"vite"* || "$cmd" == *"${ROOT}/ui"* || "$cmd" == *"npm run dev"* ]]
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
+# True if any TCP listener on port looks like our api/ui. Needs lsof.
+port_held_by_ours() {
+  local _host="$1" port="$2" kind="$3"
+  command -v lsof >/dev/null 2>&1 || return 1
+  local pids pid cmd
+  pids="$(lsof -nP -iTCP:"${port}" -sTCP:LISTEN -t 2>/dev/null || true)"
+  [[ -n "${pids:-}" ]] || return 1
+  for pid in $pids; do
+    cmd="$(ps -p "$pid" -o command= 2>/dev/null || true)"
+    if cmd_looks_ours "$kind" "$cmd"; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 # Kill listeners on host:port when they look like our api/ui (orphans after
 # a detached start or stale pid file). Never kill unrelated processes.
 stop_port_listeners() {
@@ -219,20 +255,10 @@ stop_port_listeners() {
   local pid cmd
   for pid in $pids; do
     cmd="$(ps -p "$pid" -o command= 2>/dev/null || true)"
-    case "$kind" in
-      api)
-        if [[ "$cmd" != *"api/dev_server.py"* && "$cmd" != *"server_api"* ]]; then
-          warn "port ${port} held by unrelated pid ${pid}; leave it alone"
-          continue
-        fi
-        ;;
-      ui)
-        if [[ "$cmd" != *"vite"* && "$cmd" != *"${ROOT}/ui"* && "$cmd" != *"npm run dev"* ]]; then
-          warn "port ${port} held by unrelated pid ${pid}; leave it alone"
-          continue
-        fi
-        ;;
-    esac
+    if ! cmd_looks_ours "$kind" "$cmd"; then
+      warn "port ${port} held by unrelated pid ${pid}; leave it alone"
+      continue
+    fi
     log "stop orphan ${kind} on :${port} (pid ${pid})"
     kill "$pid" >/dev/null 2>&1 || true
     sleep 0.2
@@ -240,6 +266,67 @@ stop_port_listeners() {
       kill -9 "$pid" >/dev/null 2>&1 || true
     fi
   done
+}
+
+# Live pid files under .run/pids → previous ./start.sh session still tracked.
+tracked_stack_alive() {
+  local file pid
+  shopt -s nullglob
+  for file in "${PID_DIR}"/*.pid; do
+    pid="$(tr -d '[:space:]' <"$file" || true)"
+    if [[ -n "${pid:-}" ]] && pid_alive "$pid"; then
+      shopt -u nullglob
+      return 0
+    fi
+  done
+  shopt -u nullglob
+  return 1
+}
+
+# Before start: if this project's stack already owns the ports / pid files,
+# reuse cmd_stop (pids + owned orphans) then continue. Foreign holders still fail.
+ensure_ports_ready_for_start() {
+  local need_stop=0
+  if tracked_stack_alive; then
+    need_stop=1
+  elif port_in_use "$API_HOST" "$API_PORT" && port_held_by_ours "$API_HOST" "$API_PORT" api; then
+    need_stop=1
+  elif port_in_use "$UI_HOST" "$UI_PORT" && port_held_by_ours "$UI_HOST" "$UI_PORT" ui; then
+    need_stop=1
+  fi
+
+  if [[ "$need_stop" -eq 1 ]]; then
+    log "existing mystabx stack detected — stop then restart"
+    cmd_stop
+  fi
+
+  local i
+  for ((i = 1; i <= 15; i++)); do
+    if ! port_in_use "$API_HOST" "$API_PORT" && ! port_in_use "$UI_HOST" "$UI_PORT"; then
+      break
+    fi
+    # Re-attempt owned listeners if stop left an orphan briefly.
+    if port_in_use "$API_HOST" "$API_PORT" && port_held_by_ours "$API_HOST" "$API_PORT" api; then
+      stop_port_listeners "$API_HOST" "$API_PORT" api
+    fi
+    if port_in_use "$UI_HOST" "$UI_PORT" && port_held_by_ours "$UI_HOST" "$UI_PORT" ui; then
+      stop_port_listeners "$UI_HOST" "$UI_PORT" ui
+    fi
+    sleep 0.2
+  done
+
+  if port_in_use "$API_HOST" "$API_PORT"; then
+    if port_held_by_ours "$API_HOST" "$API_PORT" api; then
+      die "API port ${API_HOST}:${API_PORT} still held by mystabx after stop — try: ./start.sh stop"
+    fi
+    die "API port ${API_HOST}:${API_PORT} already in use (not mystabx; leave it alone)"
+  fi
+  if port_in_use "$UI_HOST" "$UI_PORT"; then
+    if port_held_by_ours "$UI_HOST" "$UI_PORT" ui; then
+      die "frontend port ${UI_HOST}:${UI_PORT} still held by mystabx after stop — try: ./start.sh stop"
+    fi
+    die "frontend port ${UI_HOST}:${UI_PORT} already in use (not mystabx; leave it alone)"
+  fi
 }
 
 cmd_stop() {
@@ -549,8 +636,9 @@ start_api() {
     die "no API available — build server_api or keep api/dev_server.py + python3"
   fi
 
+  # Ports should already be free via ensure_ports_ready_for_start; keep a guard.
   if port_in_use "$API_HOST" "$API_PORT"; then
-    die "API port ${API_HOST}:${API_PORT} already in use"
+    die "API port ${API_HOST}:${API_PORT} already in use (not mystabx; leave it alone)"
   fi
 
   local log_file="${LOG_DIR}/api-server.log"
@@ -608,8 +696,9 @@ start_ui() {
   require_cmd npm
   require_cmd node
   ensure_ui_deps bootstrap
+  # Ports should already be free via ensure_ports_ready_for_start; keep a guard.
   if port_in_use "$UI_HOST" "$UI_PORT"; then
-    die "frontend port ${UI_HOST}:${UI_PORT} already in use"
+    die "frontend port ${UI_HOST}:${UI_PORT} already in use (not mystabx; leave it alone)"
   fi
   local log_file="${LOG_DIR}/ui-vite.log"
   log "starting ui (Vite ${UI_HOST}:${UI_PORT}) → ${log_file}"
@@ -629,6 +718,8 @@ cmd_start() {
   log "root: ${ROOT}"
   log "logs: ${LOG_DIR}"
   check_deps hard
+  # Reuse ./start.sh stop (.run/pids + owned orphans) when this stack already runs.
+  ensure_ports_ready_for_start
 
   # Order: optional gateway → api → ui (api before ui so Vite proxy target exists)
   if [[ "$WITH_GATEWAY" -eq 1 ]]; then

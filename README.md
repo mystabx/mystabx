@@ -2,7 +2,7 @@
 
 开源量化交易平台，面向中国期货（CTP），本地单操作者优先。
 
-**当前状态（v0.6.6，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页「CTP 行情推送」卡片经 WebSocket 订阅玉米主力。CTP 仅在 `mystabx-md-feed`；无 CTP 资产时 mock（「模拟」），齐全时 `source=ctp`（「实盘」）。
+**当前状态（v0.6.7，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页「CTP 行情推送」卡片经 WebSocket 订阅玉米主力。CTP 仅在 `mystabx-md-feed`；无 CTP 资产时 mock（「模拟」），齐全时 `source=ctp`（「实盘」）。端口已被本项目栈占用时，`./start.sh` 会先按 `stop`（`.run/pids` + 可识别监听进程）清理再重启，不会误杀无关进程。
 
 ## 默认形态（一句话）
 
@@ -49,13 +49,13 @@ mystabx/
 
 ```bash
 ./start.sh check              # 依赖与就绪检查（不拉起进程）
-./start.sh                    # api (8080) → ui (5173)；缺 node_modules 时自动 npm install
+./start.sh                    # api (8080) → ui (5173)；缺 node_modules 时自动 npm install；端口已被本栈占用则先 stop 再重启
 ./start.sh --with-gateway     # 额外尝试启动 mystabx-gateway（可执行目标落地后）
-./start.sh stop               # 停止 .run/pids 跟踪的进程
+./start.sh stop               # 停止 .run/pids 跟踪的进程（及可识别的 api/ui 孤儿监听）
 ./start.sh help
 ```
 
-默认 URL：UI `http://127.0.0.1:5173/`，API `http://127.0.0.1:8080/`，健康检查 `http://127.0.0.1:8080/api/health`，行情 WS `ws://127.0.0.1:8080/ws/md?inst=c2705`（玉米主力可改，见 `deploy/config/md.toml.example`）。API 优先已构建的 `server_api`（需本机 Drogon），否则回退到 `api/dev_server.py`（stdlib Python，同提供 `/ws/md`）。失败退出时不留下孤儿进程（或用 `./start.sh stop` 清理）。
+默认 URL：UI `http://127.0.0.1:5173/`，API `http://127.0.0.1:8080/`，健康检查 `http://127.0.0.1:8080/api/health`，行情 WS `ws://127.0.0.1:8080/ws/md?inst=c2705`（玉米主力可改，见 `deploy/config/md.toml.example`）。API 优先已构建的 `server_api`（需本机 Drogon），否则回退到 `api/dev_server.py`（stdlib Python，同提供 `/ws/md`）。失败退出时不留下孤儿进程（或用 `./start.sh stop` 清理）。再次 `./start.sh` 时若 8080/5173 仍由本项目 api/ui 占用，会复用同一 stop 路径后重启；非 mystabx 占用则报错并跳过。
 
 ## 如何阅读文档
 
@@ -78,6 +78,7 @@ mystabx/
 | v0.6.4 | 2026-12-08 | 最小可跑本地栈：Python `/api/health` 桥接 + Vue Vite UI；`start.sh` 自动 npm install / API 回退 |
 | v0.6.5 | 2026-12-08 | 首页玉米主力 CTP 行情 SSE 卡片；`/api/md/sse` + mock/CTP Md 桥；`mystabx-md-feed` |
 | v0.6.6 | 2026-12-08 | C++ `server_api`（Drogon）REST+WS；首页改 `/ws/md`；CTP 仅 md-feed 管道，不进 server_api |
+| v0.6.7 | 2026-12-08 | `start.sh`：端口已被本栈占用时先 `stop`（`.run/pids` + 可识别监听）再重启，不误杀无关进程 |
 
 ## 重建说明
 

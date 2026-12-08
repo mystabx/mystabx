@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.6 |
+| 版本 | v0.6.7 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 重建基线；C++ Drogon **`server_api`**（REST + WS，无 CTP 链接）+ Vue 首页玉米主力 WebSocket 卡片；CTP 仅在 `mystabx-md-feed`；无 Drogon/二进制时回退 Python 桥（同提供 `/ws/md`）；无 CTP 资产时 mock |
+| 状态 | 重建基线；C++ Drogon **`server_api`**（REST + WS，无 CTP 链接）+ Vue 首页玉米主力 WebSocket 卡片；CTP 仅在 `mystabx-md-feed`；无 Drogon/二进制时回退 Python 桥（同提供 `/ws/md`）；无 CTP 资产时 mock；`start.sh` 对已占用本栈端口先 stop 再重启 |
 | 默认形态 | **Vue 3 浏览器界面 + 本机 C++ 后端进程，通过 REST + WebSocket 通信** |
 
 配套示意：[assets/architecture-overview.svg](assets/architecture-overview.svg)
@@ -238,7 +238,7 @@ mystabx/
 └── tests/                       # C++ 单测 / API 冒烟 / 前端测试（实现阶段）
 ```
 
-说明：v0.6.1 起按上表落盘**目录骨架与约定占位**；v0.6.2 起补充 `third_party/ctp` 头文件与宏源对接文档/模板、`brand/appicon` 与 `brand/accent`；v0.6.3 起根目录 `start.sh` 串联本机栈；v0.6.4 起 `start.sh` 可在缺少 C++ 二进制时用 `api/dev_server.py` 启动，并在缺少 `ui/node_modules` 时自动 `npm install`；v0.6.5 起 Python 桥提供行情推送与玉米主力卡片；v0.6.6 起 C++ `server_api`（Drogon）提供 REST + `/ws/md`，CTP 仅经 `mystabx-md-feed` 管道，Vue 首页改 WebSocket。旧 Swift / Xcode / 进程内桥路径已从工作区移除，不再作为目标布局。
+说明：v0.6.1 起按上表落盘**目录骨架与约定占位**；v0.6.2 起补充 `third_party/ctp` 头文件与宏源对接文档/模板、`brand/appicon` 与 `brand/accent`；v0.6.3 起根目录 `start.sh` 串联本机栈；v0.6.4 起 `start.sh` 可在缺少 C++ 二进制时用 `api/dev_server.py` 启动，并在缺少 `ui/node_modules` 时自动 `npm install`；v0.6.5 起 Python 桥提供行情推送与玉米主力卡片；v0.6.6 起 C++ `server_api`（Drogon）提供 REST + `/ws/md`，CTP 仅经 `mystabx-md-feed` 管道，Vue 首页改 WebSocket；v0.6.7 起再次 `./start.sh` 若端口已被本栈占用则先 `stop` 再重启。旧 Swift / Xcode / 进程内桥路径已从工作区移除，不再作为目标布局。
 
 ### 5.1 本机启动（`start.sh`）
 
@@ -250,11 +250,11 @@ mystabx/
 
 ```bash
 ./start.sh check    # 只检查依赖 / API 桥接 / UI 就绪（不拉起进程）
-./start.sh          # 启动 api → ui；打印 UI / API / health URL
-./start.sh stop     # 结束 .run/pids 记录的子进程
+./start.sh          # 启动 api → ui；若本栈已占端口则先 stop 再重启
+./start.sh stop     # 结束 .run/pids 记录的子进程（及可识别的 api/ui 孤儿）
 ```
 
-日志按 Asia/Shanghai 日期写入 `.run/logs/YYYY-MM-DD/`（目录已 gitignore）。Python 桥接为无 Drogon/`server_api` 时的回退，**不是** v1 引擎语言；C++ `server_api` 为默认优先路径（见 §10）。
+启动前会检查 `.run/pids` 与 8080/5173 监听进程：若可识别为 `server_api` / `api/dev_server.py` / Vite（本仓库 `ui`），则复用与 `./start.sh stop` 相同的清理路径后再拉起；**不会**杀掉无关进程（仍报 `already in use (not mystabx)`）。日志按 Asia/Shanghai 日期写入 `.run/logs/YYYY-MM-DD/`（目录已 gitignore）。Python 桥接为无 Drogon/`server_api` 时的回退，**不是** v1 引擎语言；C++ `server_api` 为默认优先路径（见 §10）。
 
 ## 6. 技术选型
 
