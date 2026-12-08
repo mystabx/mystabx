@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.29 |
+| 版本 | v0.6.30 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | **v0.6.29**：建立 x.y.z 版本规范与 z 级 changelog（基线种子 v0.6.28）。**v0.6.28**：首页发现区按 §11 落地；`PaidContentCard`；顶栏去掉环境芯片（保留 `EnvStatusChip`）；注册/忘记密码邮箱验证码 stub。**v0.6.27**：游客登录入口。明细见 [changelog.md](changelog.md) |
+| 状态 | **v0.6.30**：Upgrade / PaidContentCard 英文字体改 `--font-sans`（Inter）。**v0.6.29**：x.y.z 版本规范与 changelog。**v0.6.28**：首页发现区 + `PaidContentCard`。明细见 [changelog.md](changelog.md) |
 
 ## 1. 一句话定位
 
@@ -406,7 +406,7 @@ v0.6.24 起，行情 / 交易 / 风控 / 回测等**既是侧栏一级目录**�
 
 | 位置 | 状态 | 说明 |
 | --- | --- | --- |
-| 侧栏用户区上方推广位（`.side-promo`） | v0.6.25：点击打开升级权益弹层；展示积分余额 | 固定在侧栏底部、用户 pill 之上；不再仅跳转 `#/playbook` |
+| 侧栏用户区上方推广位（`PaidContentCard` compact / 旧 `.side-promo`） | v0.6.25：点击打开升级权益弹层；展示积分余额。**v0.6.30**：标题「Mystabx 权益」等用 `--font-sans`（Inter + Hanken），不用 Instrument Serif | 固定在侧栏底部、用户 pill 之上；不再仅跳转 `#/playbook` |
 | 侧栏底部用户信息 | v0.6.27：游客显示登录/注册；已登录显示用户 pill + 退出 | 鉴权为前端 stub（`useAuth`）；真实 OAuth / 会话后期；签到需 signedIn |
 
 ### 10.9 会员升级与积分（UI stub，v0.6.25）
@@ -456,7 +456,7 @@ v0.6.24 起，行情 / 交易 / 风控 / 回测等**既是侧栏一级目录**�
 | --- | --- | --- |
 | 上块 | 8 张期货柜台 / 仿真 / 交易所 / 参考实现卡 | 已落地；链到 `#/brokers/...` |
 | 下块 Start here | Tab：搭建指南（默认）/ 柜台接入 / 命令 / 配置 / 代码示例 / 接口约定（规划中） | 已落地；数据见 `home-discover.ts` |
-| 付费介绍卡 | `PaidContentCard` 全宽 + 侧栏/rail 紧凑变体 | 搭建手册 / 会员权益；主 CTA 打开升级弹层 |
+| 付费介绍卡 | `PaidContentCard` 全宽 + 侧栏/rail 紧凑变体 | 搭建手册 / 会员权益；主 CTA 打开升级弹层；英文标题 `--font-sans`（Inter），中文 UI `--font-ui`（Hanken）（v0.6.30） |
 | 路由 | vue-router hash | `#/{slug}` |
 
 页面顺序（不变）：顶栏 → Hero → **柜台接入（Brokers & platforms 布局位）** → **Start here** → 推广区（搭建手册）→ 页脚。
@@ -714,4 +714,5 @@ v1 静态数据放在 `ui/src/data/home-discover.ts`（或暂留 `App.vue`）；
 - **v0.6.26**：`ui/src` 目录分层（layout / nav / membership / pages / router / api / composables / styles）；vue-router 按 IA slug 挂占位页；侧栏 hover/active/分组样式；会员去掉 Pro+，仅 Lite/Pro/Ultra 并重平衡权益与标价。  
 - **v0.6.27**：游客登录/注册入口（顶栏 + 侧栏底）与 Auth 弹层 stub；`useAuth`；签到依赖登录；侧栏/顶栏防误拖；新增 §10.10。  
 - **v0.6.28**：首页 Brokers / Start here 按 §11 换 mystabx 数据；`PaidContentCard`（全宽 + 紧凑）；顶栏移除环境芯片并抽出 `EnvStatusChip`；注册/忘记密码邮箱+验证码；微信/飞书官方 SVG。  
-- **v0.6.29**：建立产品 **x.y.z** 版本规范（[versioning.md](versioning.md)）与 z 级明细（[changelog.md](changelog.md)）；README 版本表收敛为 x/y 总结。
+- **v0.6.29**：建立产品 **x.y.z** 版本规范（[versioning.md](versioning.md)）与 z 级明细（[changelog.md](changelog.md)）；README 版本表收敛为 x/y 总结。  
+- **v0.6.30**：Upgrade / `PaidContentCard` 英文标题改几何无衬线 `--font-sans`（Inter → Hanken）；中文仍 `--font-ui`；去掉这些标题上的 Instrument Serif。

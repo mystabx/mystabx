@@ -2,7 +2,7 @@
 
 **面向所有人的期货量化系统搭建知识平台**，聚焦国内期货市场（CTP）：任何人都可以在这里浏览、学习并动手搭建期货量化交易系统。本仓库是平台下的**开源参考实现**（Vue 3 浏览器界面 + C++ `server_api`（Drogon，REST / WebSocket）+ CTP `mystabx-md-feed`），交易能力作为可搭建的内容与参考示例，而不是只给本人使用的交易软件。
 
-**当前状态（v0.6.29，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页发现区按 **product-design §11**（柜台接入 / 从这里开始）+ **PaidContentCard**；**`ui/src` 已分层** + vue-router。侧栏 IA + 游客登录/注册（邮箱验证码 + 第三方）；会员 Lite/Pro/Ultra。首页顶栏已去掉环境芯片（组件保留给 debug/admin）。**版本规范**：`x.y.z`（见 [docs/versioning.md](docs/versioning.md)）；z 明细见 [docs/changelog.md](docs/changelog.md)。
+**当前状态（v0.6.30，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页发现区按 **product-design §11**（柜台接入 / 从这里开始）+ **PaidContentCard**；Upgrade / Playbook 英文字体为 Inter（`--font-sans`）。**`ui/src` 已分层** + vue-router。侧栏 IA + 游客登录/注册（邮箱验证码 + 第三方）；会员 Lite/Pro/Ultra。首页顶栏已去掉环境芯片（组件保留给 debug/admin）。**版本规范**：`x.y.z`（见 [docs/versioning.md](docs/versioning.md)）；z 明细见 [docs/changelog.md](docs/changelog.md)。
 
 ## 默认形态（一句话）
 

@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Hanken+Grotesk:wght@100..900&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@100..800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Hanken+Grotesk:wght@100..900&family=Instrument+Serif:ital@0;1&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=JetBrains+Mono:wght@100..800&display=swap");
 
 :root {
   color-scheme: light dark;
@@ -28,8 +28,11 @@
   --shadow-2: 0 2px 4px #15201b0a, 0 12px 32px -8px #15201b24;
   --shadow-3: 0 24px 64px -12px #15201b47;
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  /* UI / 中文：Hanken；拉丁标题几何无衬线优先 Inter，CJK 回落到 Hanken */
   --font-ui: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     "PingFang SC", sans-serif;
+  --font-sans: "Inter", "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", "PingFang SC", sans-serif;
   --font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
   --r-sm: 6px;

@@ -2,9 +2,14 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.29**（2026-12-08，Asia/Shanghai）
+当前版本：**v0.6.30**（2026-12-08，Asia/Shanghai）
 
 ---
+
+## v0.6.30 — 2026-12-08
+
+- 侧栏 Upgrade / `PaidContentCard` 英文标题改用几何无衬线：新增 `--font-sans`（Inter → Hanken Grotesk）；中文 UI 仍走 `--font-ui`（Hanken）。
+- `.paid-title` / `.paid-title-sm`（及同风格 `.promo-band h2` / `.rail-book b`）不再使用 Instrument Serif，避免「Mystabx 权益」等标题衬线突兀。
 
 ## v0.6.29 — 2026-12-08
 
