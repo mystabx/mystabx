@@ -2,9 +2,13 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.40**（2026-12-08，Asia/Shanghai）
+当前版本：**v0.6.41**（2026-12-08，Asia/Shanghai）
 
 ---
+
+## v0.6.41 — 2026-12-08
+
+- 仓库许可由 MIT No Attribution 改为 **GNU AGPL-3.0**：根目录 `LICENSE` 换为完整 AGPL-3.0 正文；README / 产品设计 / 架构文档补充许可说明；页脚链改为 AGPL-3.0；`ui/package.json` 增加 `license: AGPL-3.0-only`。
 
 ## v0.6.40 — 2026-12-08
 

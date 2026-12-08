@@ -7,7 +7,7 @@
       </a>
       <nav aria-label="Footer">
         <a href="https://github.com/mystabx/mystabx" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://github.com/mystabx/mystabx/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
+        <a href="https://github.com/mystabx/mystabx/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a>
       </nav>
     </div>
   </footer>

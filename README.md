@@ -2,7 +2,7 @@
 
 **面向所有人的期货量化系统搭建知识平台**，聚焦国内期货市场（CTP）：任何人都可以在这里浏览、学习并动手搭建期货量化交易系统。本仓库是平台下的**开源参考实现**（Vue 3 浏览器界面 + C++ `server_api`（Drogon，REST / WebSocket）+ CTP `mystabx-md-feed`），交易能力作为可搭建的内容与参考示例，而不是只给本人使用的交易软件。
 
-**当前状态（v0.6.40，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页发现区按 **product-design §11**（柜台接入 / 从这里开始）+ **PaidContentCard**；Upgrade / Playbook 英文字体为 Inter（`--font-sans`）。**`ui/src` 已分层** + vue-router。游客侧栏底显示 Upgrade + 登录/注册；登录后点用户卡打开 UserMenu；顶栏「量化平台演示」进 stub 后台。会员 Lite/Pro/Ultra。首页顶栏已去掉环境芯片（组件保留给 debug/admin）。**版本规范**：`x.y.z`（见 [docs/versioning.md](docs/versioning.md)）；z 明细见 [docs/changelog.md](docs/changelog.md)。
+**当前状态（v0.6.41，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页发现区按 **product-design §11**（柜台接入 / 从这里开始）+ **PaidContentCard**；Upgrade / Playbook 英文字体为 Inter（`--font-sans`）。**`ui/src` 已分层** + vue-router。游客侧栏底显示 Upgrade + 登录/注册；登录后点用户卡打开 UserMenu；顶栏「量化平台演示」进 stub 后台。会员 Lite/Pro/Ultra。首页顶栏已去掉环境芯片（组件保留给 debug/admin）。仓库许可为 **GNU AGPL-3.0**（见 [LICENSE](LICENSE)）。**版本规范**：`x.y.z`（见 [docs/versioning.md](docs/versioning.md)）；z 明细见 [docs/changelog.md](docs/changelog.md)。
 
 ## 默认形态（一句话）
 
@@ -82,6 +82,12 @@ mystabx/
 | --- | --- | --- |
 | v0.5 | 2026-12-08 | 重建文档基线；默认 Swift 原生同进程客户端（已被 v0.6 取代） |
 | v0.6 | 2026-12-08 | Vue 3 + C++ API 重建线：目录骨架与宏源 CTP、`start.sh` 本机栈、`server_api`/WS 行情、知识平台定位与侧栏 IA、会员 Lite/Pro/Ultra 与游客登录、首页发现区与 PaidContentCard；并自 **v0.6.29** 起建立 x.y.z 版本规范与 z 级 changelog（功能基线种子 **v0.6.28**） |
+
+## 许可证
+
+本仓库（开源参考实现）采用 **GNU Affero General Public License v3.0（AGPL-3.0）**。完整条文见根目录 [LICENSE](LICENSE)。Copyright © 2026 小葫芦金。
+
+第三方依赖（如 `third_party/` 下的 CTP SDK）仍遵循各自厂商许可证，不受本仓库 AGPL 覆盖范围改变其条款。
 
 ## 重建说明
 
