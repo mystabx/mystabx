@@ -155,9 +155,9 @@ p {
   height: var(--head-h);
   border-bottom: 1px solid var(--rule);
   flex: none;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
-  padding: 0 14px 0 16px;
+  padding: 0 14px;
   display: flex;
 }
 
@@ -598,6 +598,20 @@ p {
   border-radius: 50%;
   object-fit: cover;
 }
+
+.gh-pill .gh-mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+  display: block;
+}
+
+.theme-btn .theme-moon {
+  width: 18px;
+  height: 18px;
+}
+
 
 .theme-btn {
   width: 36px;
