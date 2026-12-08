@@ -4,10 +4,10 @@
 | --- | --- |
 | 版本 | v0.6.6 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 对接信息与配置占位；行情经 `mystabx-md-feed` → `server_api` WS（见 [ctp-md-ws.md](ctp-md-ws.md)） |
+| 状态 | 对接信息与配置占位；行情经 `mystabx-md-feed` → `server_api` WS（见 [ctp-md-ws.md](../marketdata/ctp-md-ws.md)） |
 | 渠道 | **宏源期货 CTP**（本阶段优先仿真；不含 SimNow） |
 
-配套：SDK 布局见 [../third_party/ctp/README.md](../third_party/ctp/README.md)；可入库模板见 [../deploy/config/hongyuan.toml.example](../deploy/config/hongyuan.toml.example)。
+配套：SDK 布局见 [../../third_party/ctp/README.md](../../third_party/ctp/README.md)；可入库模板见 [../../deploy/config/hongyuan.toml.example](../../deploy/config/hongyuan.toml.example)。
 
 ## 1. 仿真 vs 实盘
 

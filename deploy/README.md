@@ -15,5 +15,5 @@ cp deploy/config/hongyuan.toml.example deploy/config/hongyuan.local.toml
 # 或 export MYSTABX_CTP_USER MYSTABX_CTP_PASSWORD MYSTABX_CTP_APP_ID MYSTABX_CTP_AUTH_CODE
 ```
 
-对接字段说明：[docs/ctp-hongyuan.md](../docs/ctp-hongyuan.md)。  
+对接字段说明：[docs/brokers/ctp-hongyuan.md](../docs/brokers/ctp-hongyuan.md)。  
 CTP SDK：[third_party/ctp/README.md](../third_party/ctp/README.md)。

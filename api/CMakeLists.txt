@@ -22,6 +22,7 @@ endif()
 
 add_executable(server_api
   src/main.cpp
+  src/docs_api.cpp
   src/md_bus.cpp
   src/md_config.cpp
   src/md_bridge.cpp

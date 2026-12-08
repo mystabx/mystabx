@@ -1,6 +1,7 @@
 // server_api — thin Drogon REST + WebSocket (architecture v0.6.x).
 // No CTP / Thost headers. Market ticks via MdBridge (md-feed pipe or mock).
 
+#include "docs_api.hpp"
 #include "md_bridge.hpp"
 #include "md_ws.hpp"
 
@@ -137,6 +138,67 @@ int main(int argc, char** argv) {
         contract["types"] = "hello|tick|pong";
         j["contract"] = contract;
         auto resp = drogon::HttpResponse::newHttpJsonResponse(j);
+        resp->addHeader("Cache-Control", "no-store");
+        cb(resp);
+      },
+      {drogon::Get});
+
+  drogon::app().registerHandler(
+      "/api/docs",
+      [](const drogon::HttpRequestPtr&,
+         std::function<void(const drogon::HttpResponsePtr&)>&& cb) {
+        auto resp =
+            drogon::HttpResponse::newHttpJsonResponse(mystabx::docs::ListCountsJson());
+        resp->addHeader("Cache-Control", "no-store");
+        cb(resp);
+      },
+      {drogon::Get});
+
+  drogon::app().registerHandler(
+      "/api/docs/{slug}",
+      [](const drogon::HttpRequestPtr& req,
+         std::function<void(const drogon::HttpResponsePtr&)>&& cb,
+         const std::string& slug) {
+        auto listed = mystabx::docs::ListFilesJson(slug);
+        if (!listed) {
+          Json::Value err(Json::objectValue);
+          err["ok"] = false;
+          err["error"] = "unknown_slug";
+          err["slug"] = slug;
+          auto resp = drogon::HttpResponse::newHttpJsonResponse(err);
+          resp->setStatusCode(drogon::k404NotFound);
+          resp->addHeader("Cache-Control", "no-store");
+          cb(resp);
+          return;
+        }
+        (void)req;
+        auto resp = drogon::HttpResponse::newHttpJsonResponse(*listed);
+        resp->addHeader("Cache-Control", "no-store");
+        cb(resp);
+      },
+      {drogon::Get});
+
+  drogon::app().registerHandler(
+      "/api/docs/{slug}/{name}",
+      [](const drogon::HttpRequestPtr& req,
+         std::function<void(const drogon::HttpResponsePtr&)>&& cb,
+         const std::string& slug,
+         const std::string& name) {
+        auto body = mystabx::docs::ReadFileJson(slug, name);
+        if (!body) {
+          Json::Value err(Json::objectValue);
+          err["ok"] = false;
+          err["error"] = "not_found";
+          err["slug"] = slug;
+          err["name"] = name;
+          auto resp = drogon::HttpResponse::newHttpJsonResponse(err);
+          resp->setStatusCode(drogon::k404NotFound);
+          resp->addHeader("Cache-Control", "no-store");
+          cb(resp);
+          return;
+        }
+        (void)req;
+        auto resp = drogon::HttpResponse::newHttpJsonResponse(*body);
         resp->addHeader("Cache-Control", "no-store");
         cb(resp);
       },

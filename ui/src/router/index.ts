@@ -1,15 +1,34 @@
 import { createRouter, createWebHashHistory } from "vue-router";
-import { browseNav, homeNav, learnNav } from "../components/nav/navConfig";
+import {
+  backendHomeNav,
+  backendNav,
+  docsSlugs,
+  homeNav,
+  iaLabels,
+} from "../components/nav/navConfig";
 import { useAuth } from "../composables/useAuth";
 import BackendHomePage from "../pages/BackendHomePage.vue";
+import DocsArticlePage from "../pages/DocsArticlePage.vue";
+import DocsCatalogPage from "../pages/DocsCatalogPage.vue";
 import HomePage from "../pages/HomePage.vue";
 import PlaceholderPage from "../pages/PlaceholderPage.vue";
 
-const placeholderRoutes = [...browseNav, ...learnNav.filter((n) => !n.later)].map((item) => ({
-  path: `/${item.slug}`,
-  name: item.slug,
+const portalDocRoutes = docsSlugs.map((slug) => ({
+  path: `/${slug}`,
+  name: slug,
+  component: DocsCatalogPage,
+  meta: { title: iaLabels[slug] || slug, shell: "portal" },
+}));
+
+const backendStubRoutes = backendNav.map((item) => ({
+  path: `/backend/${item.slug.replace(/^backend-/, "")}`,
+  name: item.routeName || item.slug,
   component: PlaceholderPage,
-  meta: { title: item.label },
+  meta: {
+    title: item.label,
+    shell: "backend",
+    requiresAuth: true,
+  },
 }));
 
 export const router = createRouter({
@@ -20,15 +39,27 @@ export const router = createRouter({
       path: `/${homeNav.slug}`,
       name: homeNav.slug,
       component: HomePage,
-      meta: { title: homeNav.label },
+      meta: { title: homeNav.label, shell: "portal" },
     },
     {
       path: "/backend/home",
-      name: "backend-home",
+      name: backendHomeNav.routeName || "backend-home",
       component: BackendHomePage,
-      meta: { title: "量化平台演示", requiresAuth: true },
+      meta: { title: "量化平台演示", shell: "backend", requiresAuth: true },
     },
-    ...placeholderRoutes,
+    ...backendStubRoutes,
+    ...portalDocRoutes,
+    {
+      path: "/:slug/:name",
+      name: "docs-article",
+      component: DocsArticlePage,
+      meta: { title: "文档", shell: "portal" },
+      beforeEnter(to) {
+        const slug = String(to.params.slug || "");
+        if (!docsSlugs.includes(slug)) return { name: homeNav.slug };
+        return true;
+      },
+    },
     { path: "/:pathMatch(.*)*", redirect: { name: homeNav.slug } },
   ],
   scrollBehavior() {

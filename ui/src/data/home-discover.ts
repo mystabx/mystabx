@@ -133,12 +133,12 @@ export const homeBrokers: BrokerCard[] = homeBrokersRaw.map((b) => ({
 }));
 
 export const startTabs: StartTab[] = [
-  { id: "guides", label: "搭建指南", visibility: "on", count: 4 },
-  { id: "brokers", label: "柜台接入", visibility: "on", count: 8 },
-  { id: "commands", label: "命令", visibility: "on", count: 4 },
-  { id: "config", label: "配置", visibility: "on", count: 2 },
-  { id: "examples", label: "代码示例", visibility: "on", count: 3 },
-  { id: "api", label: "接口约定", visibility: "soon", count: 2 },
+  { id: "guides", label: "搭建指南", visibility: "on", count: 1 },
+  { id: "brokers", label: "柜台接入", visibility: "on", count: 1 },
+  { id: "commands", label: "命令", visibility: "on", count: 1 },
+  { id: "config", label: "配置", visibility: "on", count: 1 },
+  { id: "examples", label: "代码示例", visibility: "on", count: 1 },
+  { id: "api", label: "接口约定", visibility: "soon", count: 1 },
 ];
 
 export const startCards: Record<StartTabId, StartCard[]> = {
@@ -204,7 +204,7 @@ export const startCards: Record<StartTabId, StartCard[]> = {
       id: "hongyuan-sim",
       tab: "brokers",
       name: "宏源仿真",
-      desc: "优先对接；字段与凭证约定见 docs/ctp-hongyuan.md。",
+      desc: "优先对接；字段与凭证约定见 docs/brokers/ctp-hongyuan.md。",
       source: "official",
       env: "paper",
       recommended: true,

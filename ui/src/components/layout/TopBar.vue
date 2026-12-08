@@ -1,20 +1,35 @@
 <script setup lang="ts">
-import { useRouter } from "vue-router";
+import { computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useAuth } from "../../composables/useAuth";
 import { useChromeGlass } from "../../composables/useChromeGlass";
 import { useTheme } from "../../composables/useTheme";
 
+const route = useRoute();
 const router = useRouter();
 const { chromeGlass } = useChromeGlass();
 const { theme, toggleTheme } = useTheme();
 const { isGuest, openAuth } = useAuth();
 
+const isBackend = computed(
+  () => route.meta.shell === "backend" || String(route.path).startsWith("/backend"),
+);
+
+function openBackendTab() {
+  const url = `${window.location.origin}${window.location.pathname}#/backend/home`;
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
 function onDemoPlatform() {
+  if (isBackend.value) {
+    void router.push({ name: "home" });
+    return;
+  }
   if (isGuest.value) {
     openAuth("login");
     return;
   }
-  void router.push({ name: "backend-home" });
+  openBackendTab();
 }
 </script>
 
@@ -69,10 +84,16 @@ function onDemoPlatform() {
         type="button"
         class="demo-pill"
         draggable="false"
-        :title="isGuest ? '登录后进入量化平台演示' : '进入量化平台演示后台'"
+        :title="
+          isBackend
+            ? '返回知识平台门户'
+            : isGuest
+              ? '登录后在新标签打开量化平台演示后台'
+              : '在新标签打开量化平台演示后台'
+        "
         @click="onDemoPlatform"
       >
-        量化平台演示
+        {{ isBackend ? "知识平台" : "量化平台演示" }}
       </button>
 
       <a

@@ -2,9 +2,15 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.41**（2026-12-08，Asia/Shanghai）
+当前版本：**v0.6.42**（2026-12-08，Asia/Shanghai）
 
 ---
+
+## v0.6.42 — 2026-12-08
+
+- **知识平台（门户）docs 浏览**：侧栏 Browse/Learn 每项 ↔ `docs/<slug>/`；`GET /api/docs`、`/api/docs/{slug}`、`/api/docs/{slug}/{name}`（C++ `server_api` + Python 桥）；前端列表 + markdown 渲染；侧栏计数 = 目录内 `.md` 文件数。
+- 文档归集：CTP 文迁入 `docs/brokers/`、`docs/marketdata/`；各 slug 种子页；约定见 `docs/README.md`。
+- **命名**：知识平台 = 门户；量化平台演示 = 后台。顶栏「量化平台演示」登录后**新标签**打开后台；同壳层，侧栏菜单不同。
 
 ## v0.6.41 — 2026-12-08
 

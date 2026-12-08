@@ -30,4 +30,4 @@ cd ui && npm install && npm run dev
 
 可选：复制 `.env.development.example` → `.env.development.local`，填入 `VITE_LOCAL_TEST_EMAIL` / `VITE_LOCAL_TEST_PASSWORD`，开发态 Auth 登录框会预填（仅 `import.meta.env.DEV`；生产构建不读该文件）。
 
-开发期由 Vite 代理 `/api` 与 `/ws` 到 `http://127.0.0.1:8080`。行情合同见 [../docs/ctp-md-ws.md](../docs/ctp-md-ws.md)。
+开发期由 Vite 代理 `/api` 与 `/ws` 到 `http://127.0.0.1:8080`。行情合同见 [../docs/marketdata/ctp-md-ws.md](../docs/marketdata/ctp-md-ws.md)。

@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.41（本文结构修订主线止于 v0.6.8；产品当前见 [changelog.md](changelog.md)） |
+| 版本 | v0.6.42（本文结构修订主线止于 v0.6.8；产品当前见 [changelog.md](changelog.md)） |
 | 日期 | 2026-12-08（Asia/Shanghai） |
 | 状态 | 重建基线；C++ Drogon **`server_api`**（REST + WS，无 CTP 链接）+ Vue quant.land 风格首页（顶栏次要 WS 报价芯片）；CTP 仅在 `mystabx-md-feed`；无 Drogon/二进制时回退 Python 桥（同提供 `/ws/md`）；无 CTP 资产时 mock；`start.sh` 对已占用本栈端口先 stop 再重启；版本规则见 [versioning.md](versioning.md) |
 | 许可证 | 本仓库 **GNU AGPL-3.0**（根目录 `LICENSE`）；`third_party/` CTP 等随厂商要求 |
@@ -71,7 +71,10 @@
 | 类型 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/health` | 后端存活、版本、环境（仿真 / 实盘）；现含 `md` 行情源状态 |
-| WS | `/ws/md?inst=` | **WebSocket** 行情推送（信封 `type/env/seq/data`）；详见 [ctp-md-ws.md](ctp-md-ws.md) |
+| WS | `/ws/md?inst=` | **WebSocket** 行情推送（信封 `type/env/seq/data`）；详见 [ctp-md-ws.md](marketdata/ctp-md-ws.md) |
+| GET | `/api/docs` | 知识平台目录计数（`docs/<slug>/`） |
+| GET | `/api/docs/{slug}` | 某侧栏目录的 markdown 列表 |
+| GET | `/api/docs/{slug}/{name}` | 读取一篇 markdown 正文 |
 | GET | `/api/md` | 行情合同摘要与默认玉米主力 |
 | GET | `/api/instruments` | 合约目录 |
 | GET | `/api/account` | 资金快照 |
@@ -163,7 +166,7 @@ CTP Md 回调线程（mystabx-md-feed）
 
 要点：CTP 不进 `server_api`；回调线程不做浏览器网络发送；丢包策略显式（界面允许合帧丢中间值，策略侧另议）。
 
-下面两张图**按当前代码绘制**（`gateway/src/md_feed_main.cpp`、`api/src/md_bridge.cpp`、`api/src/md_bus.cpp`、`api/src/md_ws.cpp`、`ui/src/App.vue`，以及回退桥 `api/dev_server.py` + `api/md/`），不是纯设计稿。合同细节见 [ctp-md-ws.md](ctp-md-ws.md)。
+下面两张图**按当前代码绘制**（`gateway/src/md_feed_main.cpp`、`api/src/md_bridge.cpp`、`api/src/md_bus.cpp`、`api/src/md_ws.cpp`、`ui/src/App.vue`，以及回退桥 `api/dev_server.py` + `api/md/`），不是纯设计稿。合同细节见 [ctp-md-ws.md](marketdata/ctp-md-ws.md)。
 
 #### 4.1.1 数据交付架构
 
@@ -323,7 +326,7 @@ mystabx/
 
 - **异步模型**：所有 Td/Md 回调按厂商线程模型入队；`gateway` 是唯一直接依赖 CTP 头文件的模块（理想状态）。  
 - **SDK 布局**：官方头文件与合规文件在 `third_party/ctp/`；macOS frameworks 放 `macos-universal/lib/`（官方包为 `x86_64`+`arm64` universal，故不用 `macos-arm64`）；Linux `.so` 放 `linux-x86_64/lib/`（均 gitignore）。构建选项 `MYSTABX_WITH_CTP`（默认 OFF）。详见 [../third_party/ctp/README.md](../third_party/ctp/README.md)。  
-- **宏源对接**：公开前置与凭证键见 [ctp-hongyuan.md](ctp-hongyuan.md)；可入库模板 `deploy/config/hongyuan.toml.example`；本机 `*.local.toml` 不入库。本阶段优先宏源仿真，不含 SimNow。  
+- **宏源对接**：公开前置与凭证键见 [ctp-hongyuan.md](brokers/ctp-hongyuan.md)；可入库模板 `deploy/config/hongyuan.toml.example`；本机 `*.local.toml` 不入库。本阶段优先宏源仿真，不含 SimNow。  
 - **SimNow / 宏源仿真 / 实盘**：分配置 profile；所有 REST 响应与 WS 消息携带环境标识；界面常驻环境徽章；行情源类型写入审计。  
 - **结算与登录状态机**：由 `runtime` 统一，Vue 只渲染状态。  
 - **实盘操作确认**：实盘 profile 下的报单在界面做显式确认，后端仍以环境门闩校验。
@@ -368,8 +371,8 @@ v1 建议规则类别（实现可裁剪）：
 - [versioning.md](versioning.md) — 产品 x.y.z 版本规则  
 - [changelog.md](changelog.md) — 每次 z 的变更明细  
  
-- [ctp-hongyuan.md](ctp-hongyuan.md) — 宏源 CTP 对接字段与凭证约定  
-- [ctp-md-ws.md](ctp-md-ws.md) — 行情 WebSocket 合同、玉米主力、mock/CTP 降级  
+- [ctp-hongyuan.md](brokers/ctp-hongyuan.md) — 宏源 CTP 对接字段与凭证约定  
+- [ctp-md-ws.md](marketdata/ctp-md-ws.md) — 行情 WebSocket 合同、玉米主力、mock/CTP 降级  
 - [assets/marketdata-delivery.svg](assets/marketdata-delivery.svg) · [assets/marketdata-flow.svg](assets/marketdata-flow.svg) — CTP 行情数据交付架构 / tick 流转流程  
 - [../third_party/ctp/README.md](../third_party/ctp/README.md) — SDK 安装与 CMake  
 - [../gateway/README.md](../gateway/README.md)  

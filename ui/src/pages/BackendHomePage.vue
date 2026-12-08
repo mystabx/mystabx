@@ -11,14 +11,12 @@ const tierName = computed(() => tierById(loadStoredTier()).name);
 <template>
   <div class="page">
     <main class="content backend-home">
-      <p class="hero-kicker">量化平台演示 · stub</p>
-      <h1>后台首页</h1>
+      <p class="hero-kicker">量化平台演示 · 后台</p>
+      <h1>工作台</h1>
       <p class="lede">
-        这是登录后的<strong>量化平台演示</strong>后台入口占位（
+        这里是<strong>量化平台演示</strong>（后台）首页占位（
         <code>#/backend/home</code>
-        ）。真实交易台 / 风控台后续按产品设计接入；当前仅验证
-        <code>useAuth</code>
-        登录态门禁。
+        ）。与<strong>知识平台</strong>（门户）共用顶栏 / 侧栏壳层，仅侧栏菜单不同；顶栏「量化平台演示」在门户以<strong>新标签</strong>打开本页。真实交易台后续接入。
       </p>
 
       <section class="bh-card" aria-label="当前会话">
@@ -44,7 +42,7 @@ const tierName = computed(() => tierById(loadStoredTier()).name);
       </section>
 
       <p class="bh-back">
-        <RouterLink :to="{ name: 'home' }">← 返回知识首页</RouterLink>
+        <RouterLink :to="{ name: 'home' }">← 返回知识平台门户</RouterLink>
       </p>
     </main>
   </div>

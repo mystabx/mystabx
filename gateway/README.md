@@ -26,8 +26,8 @@ cmake --build build --target mystabx-md-feed
 
 ## 宏源对接
 
-公开前置与凭证键名见 [docs/ctp-hongyuan.md](../docs/ctp-hongyuan.md)；  
+公开前置与凭证键名见 [docs/brokers/ctp-hongyuan.md](../docs/brokers/ctp-hongyuan.md)；  
 配置模板：`deploy/config/hongyuan.toml.example`（复制为 `*.local.toml`，勿提交真实口令）。  
-行情 WebSocket 与玉米主力默认值见 [docs/ctp-md-ws.md](../docs/ctp-md-ws.md)、`deploy/config/md.toml.example`。
+行情 WebSocket 与玉米主力默认值见 [docs/marketdata/ctp-md-ws.md](../docs/marketdata/ctp-md-ws.md)、`deploy/config/md.toml.example`。
 
 INTERFACE 库 `mystabx-gateway` 仍为领域封装占位；`mystabx-md-feed` 是当前可运行的 Md→JSONL 桥。

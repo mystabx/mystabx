@@ -29,6 +29,7 @@ _API_DIR = Path(__file__).resolve().parent
 if str(_API_DIR) not in sys.path:
     sys.path.insert(0, str(_API_DIR))
 
+import docs_lib  # noqa: E402
 from md.bus import parse_inst_query  # noqa: E402
 from md.service import MdService  # noqa: E402
 from md.ws_util import (  # noqa: E402
@@ -144,10 +145,44 @@ class Handler(BaseHTTPRequestHandler):
                     "service": "mystabx-api",
                     "impl": "python-dev",
                     "health": "/api/health",
+                    "docs": "/api/docs",
                     "md_ws": "/ws/md?inst=" + MD.settings.corn_main,
                 },
             )
             return
+
+        if path == "/api/docs":
+            self._send_json(200, {"ok": True, "dirs": docs_lib.list_dir_counts()})
+            return
+
+        if path.startswith("/api/docs/"):
+            parts = [p for p in path.split("/") if p]
+            # api, docs, slug[, name]
+            if len(parts) == 3:
+                listed = docs_lib.list_files(parts[2])
+                if listed is None:
+                    self._send_json(
+                        404,
+                        {"ok": False, "error": "unknown_slug", "slug": parts[2]},
+                    )
+                    return
+                self._send_json(200, listed)
+                return
+            if len(parts) == 4:
+                body = docs_lib.read_file(parts[2], parts[3])
+                if body is None:
+                    self._send_json(
+                        404,
+                        {
+                            "ok": False,
+                            "error": "not_found",
+                            "slug": parts[2],
+                            "name": parts[3],
+                        },
+                    )
+                    return
+                self._send_json(200, body)
+                return
 
         self._send_json(404, {"ok": False, "error": "not_found", "path": path})
 

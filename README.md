@@ -2,7 +2,7 @@
 
 **面向所有人的期货量化系统搭建知识平台**，聚焦国内期货市场（CTP）：任何人都可以在这里浏览、学习并动手搭建期货量化交易系统。本仓库是平台下的**开源参考实现**（Vue 3 浏览器界面 + C++ `server_api`（Drogon，REST / WebSocket）+ CTP `mystabx-md-feed`），交易能力作为可搭建的内容与参考示例，而不是只给本人使用的交易软件。
 
-**当前状态（v0.6.41，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页发现区按 **product-design §11**（柜台接入 / 从这里开始）+ **PaidContentCard**；Upgrade / Playbook 英文字体为 Inter（`--font-sans`）。**`ui/src` 已分层** + vue-router。游客侧栏底显示 Upgrade + 登录/注册；登录后点用户卡打开 UserMenu；顶栏「量化平台演示」进 stub 后台。会员 Lite/Pro/Ultra。首页顶栏已去掉环境芯片（组件保留给 debug/admin）。仓库许可为 **GNU AGPL-3.0**（见 [LICENSE](LICENSE)）。**版本规范**：`x.y.z`（见 [docs/versioning.md](docs/versioning.md)）；z 明细见 [docs/changelog.md](docs/changelog.md)。
+**当前状态（v0.6.42，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`** + **`/api/docs`**，不链接 Thost）；无二进制时回退 Python 桥。知识平台（门户）侧栏 Browse/Learn ↔ `docs/<slug>/` markdown 列表与渲染；计数为文件数。顶栏「量化平台演示」登录后**新标签**打开后台（同壳、侧栏菜单不同）。Vue 首页发现区按 **product-design §11** + **PaidContentCard**。游客侧栏底 Upgrade + 登录/注册；登录后 UserMenu。会员 Lite/Pro/Ultra。仓库许可 **GNU AGPL-3.0**（见 [LICENSE](LICENSE)）。**版本规范**：`x.y.z`（见 [docs/versioning.md](docs/versioning.md)）；z 明细见 [docs/changelog.md](docs/changelog.md)。
 
 ## 默认形态（一句话）
 
@@ -61,18 +61,19 @@ mystabx/
 
 ## 如何阅读文档
 
-1. [docs/product-design.md](docs/product-design.md) — 目标、范围、模块清单、非目标；§10 侧栏信息架构（v0.6.24 按实际功能命名：首页 / 浏览〔柜台接入、行情、交易、风控、回测、搭建指南…〕/ 学习〔系统学习、社区、搭建手册〕；含 §10.0 旧→新对照与 slug）；§11 首页发现区（柜台接入 / Start here，Tab 默认搭建指南）  
-2. [docs/architecture.md](docs/architecture.md) — 分层、进程/线程、API、行情与报单路径、技术取舍  
-3. [docs/versioning.md](docs/versioning.md) — **x.y.z** 版本规则（何时升 z、主文档 vs changelog 分工）  
-4. [docs/changelog.md](docs/changelog.md) — 每一次 **z** 的功能与变更明细  
-5. [docs/ctp-hongyuan.md](docs/ctp-hongyuan.md) — 宏源 CTP 对接字段与凭证约定  
-6. [docs/ctp-md-ws.md](docs/ctp-md-ws.md) — 行情 WebSocket 合同、玉米主力、mock/CTP 降级  
-7. [docs/assets/architecture-overview.svg](docs/assets/architecture-overview.svg) — 分层示意  
-8. [docs/assets/marketdata-delivery.svg](docs/assets/marketdata-delivery.svg) — CTP 行情数据交付架构（按当前代码）  
-9. [docs/assets/marketdata-flow.svg](docs/assets/marketdata-flow.svg) — CTP 行情 tick 数据流转流程（含重连 / 背压现状）  
-10. [third_party/ctp/README.md](third_party/ctp/README.md) — CTP SDK 安装与 `MYSTABX_WITH_CTP`  
-11. [docs/assets/sidebar-ia.svg](docs/assets/sidebar-ia.svg) — 侧栏信息架构与优先级示意  
-12. [docs/assets/home-discover.svg](docs/assets/home-discover.svg) — 首页发现区（Brokers & platforms / Start here）开发规格示意  
+1. [docs/README.md](docs/README.md) — 侧栏 slug ↔ `docs/<subdir>/` 归集约定与 `/api/docs`  
+2. [docs/product-design.md](docs/product-design.md) — 目标、范围、模块清单、非目标；§10 侧栏 IA；§11 首页发现区  
+3. [docs/architecture.md](docs/architecture.md) — 分层、进程/线程、API、行情与报单路径、技术取舍  
+4. [docs/versioning.md](docs/versioning.md) — **x.y.z** 版本规则（何时升 z、主文档 vs changelog 分工）  
+5. [docs/changelog.md](docs/changelog.md) — 每一次 **z** 的功能与变更明细  
+6. [docs/brokers/ctp-hongyuan.md](docs/brokers/ctp-hongyuan.md) — 宏源 CTP 对接字段与凭证约定  
+7. [docs/marketdata/ctp-md-ws.md](docs/marketdata/ctp-md-ws.md) — 行情 WebSocket 合同、玉米主力、mock/CTP 降级  
+8. [docs/assets/architecture-overview.svg](docs/assets/architecture-overview.svg) — 分层示意  
+9. [docs/assets/marketdata-delivery.svg](docs/assets/marketdata-delivery.svg) — CTP 行情数据交付架构（按当前代码）  
+10. [docs/assets/marketdata-flow.svg](docs/assets/marketdata-flow.svg) — CTP 行情 tick 数据流转流程（含重连 / 背压现状）  
+11. [third_party/ctp/README.md](third_party/ctp/README.md) — CTP SDK 安装与 `MYSTABX_WITH_CTP`  
+12. [docs/assets/sidebar-ia.svg](docs/assets/sidebar-ia.svg) — 侧栏信息架构与优先级示意  
+13. [docs/assets/home-discover.svg](docs/assets/home-discover.svg) — 首页发现区开发规格示意  
 
 ## 版本记录
 

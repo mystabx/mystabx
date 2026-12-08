@@ -62,4 +62,4 @@ cmake --build build --target mystabx-gateway
 
 ## 渠道说明
 
-柜台前置账号 / 口令 / 授权码属运行期凭证，勿提交仓库。宏源对接见 [docs/ctp-hongyuan.md](../../docs/ctp-hongyuan.md) 与 [deploy/config/hongyuan.toml.example](../../deploy/config/hongyuan.toml.example)。
+柜台前置账号 / 口令 / 授权码属运行期凭证，勿提交仓库。宏源对接见 [docs/brokers/ctp-hongyuan.md](../../docs/brokers/ctp-hongyuan.md) 与 [deploy/config/hongyuan.toml.example](../../deploy/config/hongyuan.toml.example)。

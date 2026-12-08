@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.41 |
+| 版本 | v0.6.42 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | **v0.6.41**：仓库改用 GNU AGPL-3.0。明细见 [changelog.md](changelog.md) |
+| 状态 | **v0.6.42**：门户 docs 子目录浏览 + 后台新标签同壳；GNU AGPL-3.0。明细见 [changelog.md](changelog.md) |
 | 许可证 | **GNU AGPL-3.0**（根目录 [LICENSE](../LICENSE)）；第三方 CTP 等仍随厂商要求 |
 
 ## 1. 一句话定位
@@ -247,7 +247,7 @@ mystabx 是**面向所有人的期货量化系统搭建知识平台**：任何�
 - **列表页**：卡片（名称、环境标签仿真 / 实盘、平台、关联资源数）；筛选：仿真 / 实盘 / 交易所 / 参考实现；对比入口（仿真 vs 实盘字段差异）。
 - **详情页**：连接信息（Md/Td 前置、BrokerID、AppID 约定）、接入步骤、与参考实现配置文件对应关系、差异说明、排错、关联搭建指南 / 命令 / 配置。
 - **与期货量化搭建的关系**：没有正确的柜台接入就跑不通行情与交易；是搭建路径的第一块硬知识。
-- **仓库对应**：`docs/ctp-hongyuan.md`、`gateway/`、`third_party/ctp/`、宏源 / SimNow 配置模板。
+- **仓库对应**：`docs/brokers/ctp-hongyuan.md`、`gateway/`、`third_party/ctp/`、宏源 / SimNow 配置模板。
 
 ##### 行情 (marketdata)
 
@@ -256,7 +256,7 @@ mystabx 是**面向所有人的期货量化系统搭建知识平台**：任何�
 - **列表页**：按主题（管道总览、合约订阅、WebSocket 合同、mock 降级、交易所品种笔记）列出条目。
 - **详情页**：架构图、tick 流转、字段说明、示例订阅、关联命令与接口约定。
 - **与期货量化搭建的关系**：行情是一切研究与交易的输入；读者可对照 `mystabx-md-feed` → `server_api` → `/ws/md` 搭自己的通路。
-- **仓库对应**：`marketdata/`、`docs/ctp-md-ws.md`、`docs/ctp-md-sse.md`、相关 SVG。
+- **仓库对应**：`marketdata/`、`docs/marketdata/ctp-md-ws.md`、`docs/marketdata/ctp-md-sse.md`、相关 SVG。
 
 ##### 交易 (trading)
 
@@ -327,7 +327,7 @@ mystabx 是**面向所有人的期货量化系统搭建知识平台**：任何�
 - **列表页**：按协议（REST / WS）与资源（health、md、orders…）列出；标注稳定 / 草案。
 - **详情页**：路径、方法、请求 / 响应 JSON 示例、错误码、版本、关联 schemas 文件。
 - **与期货量化搭建的关系**：别人要对接或复刻参考实现时，先看清合同再写客户端。
-- **仓库对应**：`api/`、`schemas/`、`docs/ctp-md-ws.md`。
+- **仓库对应**：`api/`、`schemas/`、`docs/marketdata/ctp-md-ws.md`。
 
 ##### 专题 (topics) ← 原 Collections
 
@@ -393,7 +393,7 @@ v0.6.24 起，行情 / 交易 / 风控 / 回测等**既是侧栏一级目录**�
 | 交易 | `runtime/`、`gateway/` Td | 交易 (`trading`)；搭建指南、搭建手册 | 流程、仿真闭环、检查清单 |
 | 风控 | `risk/` | 风控 (`risk`)；搭建指南、专题 | 规则说明、检查清单 |
 | 回测 | `engine/` | 回测 (`backtest`)；代码示例、搭建指南 | 教程、示例代码 |
-| 柜台 / CTP | `gateway/`、`docs/ctp-*.md`、`third_party/ctp/` | 柜台接入 (`brokers`) | 对接指南、差异表 |
+| 柜台 / CTP | `gateway/`、`docs/brokers/`、`docs/marketdata/`、`third_party/ctp/` | 柜台接入 (`brokers`) | 对接指南、差异表 |
 | 配置 / 环境 | 配置模板、`catalog/` | 配置 (`config`)；柜台接入 | 配置模板、隔离说明 |
 | HTTP / WS 合同 | `api/`、`schemas/` | 接口约定 (`api`) | 路径、JSON、版本 |
 | 本地启停 | `start.sh`、`cmake/` | 命令 (`commands`) | 可复制命令 |
@@ -401,9 +401,11 @@ v0.6.24 起，行情 / 交易 / 风控 / 回测等**既是侧栏一级目录**�
 
 ### 10.6 与当前首页的关系
 
-- Vue 首页（v0.6.9 克隆，经 v0.6.10–v0.6.25 迭代）：**侧栏已按 §10.1 显示**首页 / 浏览（柜台接入…专题）/ 学习（系统学习、社区规划中、搭建手册 Ebook）；图标 key 对齐新 slug（`SideNavIcon.vue`）。  
-- 首页发现区两块（柜台接入卡 + Start here）的开发规格见 §11；**主栏 Tab / Brokers 样例数据仍待**按 §11 替换为新 slug 内容（另任务）。  
-- 游客侧栏底部 **Upgrade & guide** 打开会员升级弹层（§10.9）；已登录改为点用户区打开。搭建手册仍在学习分组 `#/playbook`。
+- Vue 首页（v0.6.9 克隆，经 v0.6.10–v0.6.42 迭代）：**侧栏已按 §10.1 显示**首页 / 浏览（柜台接入…专题）/ 学习（系统学习、社区规划中、搭建手册 Ebook）；图标 key 对齐新 slug（`SideNavIcon.vue`）。  
+- **v0.6.42**：浏览 / 学习各项映射 `docs/<slug>/`；列表页列出该目录 `.md`，详情页渲染正文；侧栏计数 = 文件数（见 [README.md](README.md)）。  
+- **命名**：知识平台 = **门户**；量化平台演示 = **后台**（同壳层，侧栏菜单不同；顶栏入口新标签打开）。  
+- 首页发现区两块见 §11（`home-discover.ts` 已落地）。  
+- 游客侧栏底部 **Upgrade & guide** 打开会员升级弹层（§10.9）；已登录点用户区打开。搭建手册仍在 `#/playbook`。
 
 ### 10.7 侧栏底部与推广位
 
@@ -431,7 +433,7 @@ v0.6.24 起，行情 / 交易 / 风控 / 回测等**既是侧栏一级目录**�
 
 | 项 | 说明 |
 | --- | --- |
-| 顶栏右侧 | **v0.6.31**：游客不再显示登录/注册（保留 GitHub 胶囊）。**v0.6.38**：主题旁「量化平台演示」——游客 → Auth；已登录 → `#/backend/home` stub。**v0.6.40**：去掉顶栏用户芯片，用户入口仅侧栏 |
+| 顶栏右侧 | **v0.6.31**：游客不再显示登录/注册（保留 GitHub 胶囊）。**v0.6.38**：主题旁「量化平台演示」。**v0.6.42**：知识平台=门户、量化平台演示=后台；已登录在**新标签**打开后台（同壳层、侧栏菜单不同）；游客 → Auth。**v0.6.40**：去掉顶栏用户芯片，用户入口仅侧栏 |
 | 侧栏底部 | 游客：Upgrade 卡 + 登录引导 + 登录/注册（**游客鉴权主入口**）。**v0.6.35**：登录后隐藏 Upgrade 卡与登录区；仅用户 pill。**v0.6.37**：点 pill 打开 `UserMenu` |
 | 用户菜单 | **v0.6.37**：`UserMenu` 弹出层——头像/姓名/档位/积分；升级权益 CTA；每日签到；邀请 stub；列表（我的账户/消息/语言/主题/设置…）；底部退出登录。**v0.6.39**：右上角关闭（X）。**v0.6.40**：主题子菜单暗色/亮色/跟随系统（勾选） |
 | 弹层 | 登录 / 注册 Tab；注册与忘记密码：邮箱 + 验证码 + 密码（`api/authMail.ts` stub）；第三方：微信、飞书、GitHub（官方 SVG，固定 20×20 方框 + `object-fit: contain`）；底部为柔和免责说明（无刺眼 monospace 路径） |
@@ -521,7 +523,7 @@ export interface BrokerCard {
 
 | # | id | 显示名 | env | 备注 |
 | --- | --- | --- | --- | --- |
-| 1 | `hongyuan-sim` | 宏源仿真 | sim | 优先；有 `docs/ctp-hongyuan.md` |
+| 1 | `hongyuan-sim` | 宏源仿真 | sim | 优先；有 `docs/brokers/ctp-hongyuan.md` |
 | 2 | `simnow` | SimNow | sim | 官方仿真 |
 | 3 | `hongyuan-live` | 宏源实盘 | live | 风险提示 |
 | 4 | `mystabx-ref` | mystabx 参考实现 | reference | Vue3 + C++ + CTP |
@@ -731,6 +733,7 @@ v1 静态数据放在 `ui/src/data/home-discover.ts`（或暂留 `App.vue`）；
 - **v0.6.36**：用户卡隐藏退出、头像英文首字母/中文末两字；会员计费加连续包月并默认；弹层间距与柔和表面打磨。  
 - **v0.6.37**：用户卡改为 `UserMenu` 弹出层（升级 CTA / 签到 / 邀请 stub / 账户列表 / 退出）；升级再打开 `MembershipModal`。  
 - **v0.6.38**：顶栏「量化平台演示」：游客打开 Auth；已登录进入 `#/backend/home` stub 后台首页。  
+- **v0.6.42**：门户 docs 子目录浏览（`/api/docs*` + 列表/渲染）；知识平台=门户、量化平台演示=后台；演示入口新标签打开；后台同壳不同侧栏。  
 - **v0.6.39**：`UserMenu` 右上角增加关闭（X）按钮。  
 - **v0.6.40**：去掉顶栏用户芯片；`UserMenu` 主题子菜单（暗色 / 亮色 / 跟随系统）接入 `useTheme`。  
 - **v0.6.41**：仓库许可改为 **GNU AGPL-3.0**（完整 `LICENSE` + README/文档说明）。

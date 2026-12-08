@@ -17,11 +17,14 @@ cmake --build build --target server_api
 | 类型 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/health` | 存活、版本、`md` 行情源状态 |
+| GET | `/api/docs` | 知识平台目录计数（`docs/<slug>/`） |
+| GET | `/api/docs/{slug}` | 某侧栏目录的 markdown 列表 |
+| GET | `/api/docs/{slug}/{name}` | 读取一篇 markdown 正文 |
 | GET | `/api/md` | WS 合同摘要与默认玉米主力 |
 | WS | `/ws/md?inst=` | 行情推送（信封 `type/env/seq/data`） |
 | WS | `/ws?inst=` | 别名 |
 
-布局：`include/`、`src/`（`main`、`md_bus`、`md_config`、`md_bridge`、`md_ws`）。
+布局：`include/`、`src/`（`main`、`docs_api`、`md_bus`、`md_config`、`md_bridge`、`md_ws`）。门户约定见 [../docs/README.md](../docs/README.md)。
 
 ## Python 开发桥接（回退）
 
@@ -35,4 +38,4 @@ python3 api/dev_server.py --host 127.0.0.1 --port 8080
 
 `./start.sh` 优先 `build/**/server_api`；否则 `api/dev_server.py`。
 
-行情合同：[../docs/ctp-md-ws.md](../docs/ctp-md-ws.md)。
+行情合同：[../docs/marketdata/ctp-md-ws.md](../docs/marketdata/ctp-md-ws.md)。

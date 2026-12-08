@@ -1,0 +1,191 @@
+#include "docs_api.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string_view>
+#include <unordered_set>
+#include <vector>
+
+namespace fs = std::filesystem;
+
+namespace mystabx::docs {
+namespace {
+
+const std::unordered_set<std::string> kSlugs = {
+    "brokers",  "marketdata", "trading", "risk",     "backtest",
+    "guides",   "examples",   "commands", "config",  "api",
+    "topics",   "learn",      "playbook",
+};
+
+const std::vector<std::string> kSlugOrder = {
+    "brokers",  "marketdata", "trading", "risk",     "backtest",
+    "guides",   "examples",   "commands", "config",  "api",
+    "topics",   "learn",      "playbook",
+};
+
+bool SafeSlugShape(std::string_view s) {
+  if (s.empty() || s.size() > 64) return false;
+  if (!std::islower(static_cast<unsigned char>(s[0]))) return false;
+  for (char c : s) {
+    const auto u = static_cast<unsigned char>(c);
+    if (!(std::islower(u) || std::isdigit(u) || c == '-')) return false;
+  }
+  return true;
+}
+
+bool SafeStem(std::string_view s) {
+  if (s.empty() || s.size() > 128) return false;
+  if (!(std::isalnum(static_cast<unsigned char>(s[0])))) return false;
+  for (char c : s) {
+    const auto u = static_cast<unsigned char>(c);
+    if (!(std::isalnum(u) || c == '.' || c == '_' || c == '-')) return false;
+  }
+  if (s.find("..") != std::string_view::npos) return false;
+  return true;
+}
+
+std::string StemFromParam(std::string name) {
+  if (name.size() > 3 && name.ends_with(".md")) {
+    name.resize(name.size() - 3);
+  }
+  return name;
+}
+
+std::string TitleFromMd(const std::string& text, const std::string& fallback) {
+  std::istringstream in(text);
+  std::string line;
+  while (std::getline(in, line)) {
+    auto start = line.find_first_not_of(" \t");
+    if (start == std::string::npos) continue;
+    if (line.compare(start, 2, "# ") == 0) {
+      auto t = line.substr(start + 2);
+      auto end = t.find_last_not_of(" \t\r");
+      if (end == std::string::npos) return fallback;
+      return t.substr(0, end + 1);
+    }
+  }
+  return fallback;
+}
+
+std::string ReadAll(const fs::path& p) {
+  std::ifstream in(p, std::ios::binary);
+  if (!in) return {};
+  std::ostringstream ss;
+  ss << in.rdbuf();
+  return ss.str();
+}
+
+}  // namespace
+
+std::string DocsRoot() {
+  if (const char* env = std::getenv("MYSTABX_ROOT"); env && env[0]) {
+    return (fs::path(env) / "docs").string();
+  }
+  return (fs::current_path() / "docs").string();
+}
+
+bool IsAllowedSlug(const std::string& slug) {
+  return SafeSlugShape(slug) && kSlugs.count(slug) > 0;
+}
+
+Json::Value ListCountsJson() {
+  Json::Value root(Json::objectValue);
+  root["ok"] = true;
+  Json::Value dirs(Json::arrayValue);
+  const fs::path base(DocsRoot());
+  for (const auto& slug : kSlugOrder) {
+    Json::Value row(Json::objectValue);
+    row["slug"] = slug;
+    int count = 0;
+    const fs::path dir = base / slug;
+    std::error_code ec;
+    if (fs::is_directory(dir, ec)) {
+      for (const auto& ent : fs::directory_iterator(dir, ec)) {
+        if (ec) break;
+        if (!ent.is_regular_file()) continue;
+        if (ent.path().extension() == ".md") ++count;
+      }
+    }
+    row["count"] = count;
+    dirs.append(row);
+  }
+  root["dirs"] = dirs;
+  return root;
+}
+
+std::optional<Json::Value> ListFilesJson(const std::string& slug) {
+  if (!IsAllowedSlug(slug)) return std::nullopt;
+  Json::Value root(Json::objectValue);
+  root["ok"] = true;
+  root["slug"] = slug;
+  Json::Value files(Json::arrayValue);
+  const fs::path dir = fs::path(DocsRoot()) / slug;
+  std::error_code ec;
+  std::vector<fs::path> paths;
+  if (fs::is_directory(dir, ec)) {
+    for (const auto& ent : fs::directory_iterator(dir, ec)) {
+      if (ec) break;
+      if (!ent.is_regular_file()) continue;
+      if (ent.path().extension() != ".md") continue;
+      paths.push_back(ent.path());
+    }
+  }
+  std::sort(paths.begin(), paths.end(), [](const fs::path& a, const fs::path& b) {
+    auto la = a.filename().string();
+    auto lb = b.filename().string();
+    std::transform(la.begin(), la.end(), la.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    std::transform(lb.begin(), lb.end(), lb.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return la < lb;
+  });
+  for (const auto& p : paths) {
+    const auto stem = p.stem().string();
+    const auto text = ReadAll(p);
+    Json::Value row(Json::objectValue);
+    row["name"] = stem;
+    row["file"] = p.filename().string();
+    row["title"] = TitleFromMd(text, stem);
+    files.append(row);
+  }
+  root["files"] = files;
+  root["count"] = static_cast<int>(files.size());
+  return root;
+}
+
+std::optional<Json::Value> ReadFileJson(const std::string& slug,
+                                        const std::string& name) {
+  if (!IsAllowedSlug(slug)) return std::nullopt;
+  const auto stem = StemFromParam(name);
+  if (!SafeStem(stem)) return std::nullopt;
+
+  std::error_code ec;
+  const fs::path base = fs::weakly_canonical(fs::path(DocsRoot()) / slug, ec);
+  if (ec || !fs::is_directory(base, ec)) return std::nullopt;
+  const fs::path file =
+      fs::weakly_canonical(base / (stem + ".md"), ec);
+  if (ec || !fs::is_regular_file(file, ec)) return std::nullopt;
+  // Containment check
+  const auto base_s = base.string();
+  const auto file_s = file.string();
+  if (file_s.compare(0, base_s.size(), base_s) != 0) return std::nullopt;
+  if (file_s.size() > base_s.size() && file_s[base_s.size()] != fs::path::preferred_separator) {
+    return std::nullopt;
+  }
+
+  const auto content = ReadAll(file);
+  Json::Value root(Json::objectValue);
+  root["ok"] = true;
+  root["slug"] = slug;
+  root["name"] = stem;
+  root["file"] = file.filename().string();
+  root["title"] = TitleFromMd(content, stem);
+  root["content"] = content;
+  return root;
+}
+
+}  // namespace mystabx::docs

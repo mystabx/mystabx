@@ -1,21 +1,34 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { RouterLink } from "vue-router";
+import { RouterLink, useRoute } from "vue-router";
 import { userAvatarLabel } from "../../api/userDisplay";
 import PaidContentCard from "../home/PaidContentCard.vue";
 import NavItem from "../nav/NavItem.vue";
-import { browseNav, homeNav, learnNav } from "../nav/navConfig";
+import {
+  backendHomeNav,
+  backendNav,
+  browseNav,
+  homeNav,
+  learnNav,
+} from "../nav/navConfig";
 import { useAuth } from "../../composables/useAuth";
 import { useChromeGlass } from "../../composables/useChromeGlass";
+import { useDocsCounts } from "../../composables/useDocsCounts";
 import { useMembership } from "../../composables/useMembership";
 import { useTheme } from "../../composables/useTheme";
 import { useUserMenu } from "../../composables/useUserMenu";
 
+const route = useRoute();
 const { chromeGlass } = useChromeGlass();
 const { theme } = useTheme();
 const { openUpgrade, pointsBalance } = useMembership();
 const { isGuest, isSignedIn, user, openAuth } = useAuth();
 const { toggleUserMenu } = useUserMenu();
+useDocsCounts();
+
+const isBackend = computed(
+  () => route.meta.shell === "backend" || String(route.path).startsWith("/backend"),
+);
 
 const sidePaidDesc = computed(
   () => `积分 ${pointsBalance.value}。升级解锁搭建手册完整章节与模板。`,
@@ -27,15 +40,22 @@ const wordmark = computed(() =>
 
 const avatarLabel = computed(() => userAvatarLabel(user.value?.displayName));
 const avatarWide = computed(() => avatarLabel.value.length > 1);
+
+const brandAria = computed(() =>
+  isBackend.value ? "mystabx 量化平台演示" : "mystabx 知识平台",
+);
+const brandTo = computed(() =>
+  isBackend.value ? { name: "backend-home" } : { name: "home" },
+);
 </script>
 
 <template>
-  <aside class="side no-drag-chrome" aria-label="侧栏导航">
+  <aside class="side no-drag-chrome" :aria-label="isBackend ? '后台侧栏导航' : '门户侧栏导航'">
     <div class="side-top" :class="{ 'is-glass': chromeGlass }">
       <RouterLink
         class="brand"
-        :to="{ name: 'home' }"
-        aria-label="mystabx home"
+        :to="brandTo"
+        :aria-label="brandAria"
         draggable="false"
       >
         <img class="brand-wordmark" :src="wordmark" alt="mystabx" height="28" draggable="false" />
@@ -43,23 +63,32 @@ const avatarWide = computed(() => avatarLabel.value.length > 1);
     </div>
 
     <nav class="side-nav" @dragstart.capture.prevent>
-      <NavItem :item="homeNav" />
+      <template v-if="isBackend">
+        <NavItem :item="backendHomeNav" :show-count="false" />
+        <div class="side-section">
+          <div class="side-h">模块 Modules</div>
+          <NavItem v-for="item in backendNav" :key="item.slug" :item="item" :show-count="false" />
+        </div>
+      </template>
+      <template v-else>
+        <NavItem :item="homeNav" :show-count="false" />
 
-      <div class="side-section">
-        <div class="side-h">浏览 Browse</div>
-        <NavItem v-for="item in browseNav" :key="item.slug" :item="item" />
-      </div>
+        <div class="side-section">
+          <div class="side-h">浏览 Browse</div>
+          <NavItem v-for="item in browseNav" :key="item.slug" :item="item" />
+        </div>
 
-      <div class="side-section">
-        <div class="side-h">学习 Learn</div>
-        <NavItem v-for="item in learnNav" :key="item.slug" :item="item" />
-      </div>
+        <div class="side-section">
+          <div class="side-h">学习 Learn</div>
+          <NavItem v-for="item in learnNav" :key="item.slug" :item="item" />
+        </div>
+      </template>
     </nav>
 
     <div class="side-foot">
-      <!-- Guest only: Upgrade promo + login/register. Hidden after sign-in. -->
       <template v-if="isGuest">
         <PaidContentCard
+          v-if="!isBackend"
           variant="compact"
           eyebrow="Upgrade & guide"
           title="Mystabx"

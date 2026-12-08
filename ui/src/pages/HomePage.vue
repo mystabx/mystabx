@@ -40,8 +40,8 @@ const railGuides = [
 const railDocs = [
   { title: "产品设计 · 侧栏 IA", id: "docs/product-design.md" },
   { title: "架构设计", id: "docs/architecture.md" },
-  { title: "宏源 CTP 对接", id: "docs/ctp-hongyuan.md" },
-  { title: "行情 WebSocket 合同", id: "docs/ctp-md-ws.md" },
+  { title: "宏源 CTP 对接", id: "docs/brokers/ctp-hongyuan.md" },
+  { title: "行情 WebSocket 合同", id: "docs/marketdata/ctp-md-ws.md" },
 ];
 
 function selectTab(id: StartTabId, soon: boolean) {
