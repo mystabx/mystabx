@@ -342,23 +342,16 @@ p {
   display: flex;
   position: sticky;
   top: 0;
-  transform: translateY(0);
   transition: background 0.22s var(--ease), backdrop-filter 0.22s var(--ease),
-    -webkit-backdrop-filter 0.22s var(--ease), box-shadow 0.22s var(--ease),
-    transform 0.22s var(--ease);
+    -webkit-backdrop-filter 0.22s var(--ease), box-shadow 0.22s var(--ease);
 }
 
-/* Sticky glass chrome — active on upward scroll / when content sits under the bar */
+/* Sticky glass chrome — always visible; glass once content sits under the bar */
 .head.is-glass {
   background: color-mix(in srgb, var(--paper) 58%, transparent);
   -webkit-backdrop-filter: saturate(1.55) blur(18px);
   backdrop-filter: saturate(1.55) blur(18px);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--rule) 55%, transparent);
-}
-
-.head.is-hidden {
-  transform: translateY(-100%);
-  pointer-events: none;
 }
 
 .search-btn {

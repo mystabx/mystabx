@@ -71,9 +71,8 @@ const mdMode = ref("");
 const feedEnv = ref("");
 const activeTab = ref("MCP servers");
 const theme = ref<"light" | "dark">("light");
-/** Sticky top chrome: glass on upward scroll; hide while scrolling down. */
+/** Sticky top chrome: always visible; glass once scrolled past the top. */
 const chromeGlass = ref(false);
-const chromeHidden = ref(false);
 /** Placeholder until login wires a real session. */
 const currentUser = ref<CurrentUser>({
   id: null,
@@ -89,28 +88,11 @@ const userInitial = computed(() => {
 let ws: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let intentionalClose = false;
-let lastScrollY = 0;
 let scrollTicking = false;
 
 function onScrollChrome() {
   const y = window.scrollY || 0;
-  const delta = y - lastScrollY;
-  const pastTop = y > 12;
-
-  if (!pastTop) {
-    chromeGlass.value = false;
-    chromeHidden.value = false;
-  } else if (delta < -2) {
-    // Upward scroll: sticky glass chrome
-    chromeGlass.value = true;
-    chromeHidden.value = false;
-  } else if (delta > 4) {
-    // Downward scroll: tuck chrome away
-    chromeHidden.value = true;
-    chromeGlass.value = false;
-  }
-
-  lastScrollY = y < 0 ? 0 : y;
+  chromeGlass.value = y > 12;
 }
 
 function onScrollRaf() {
@@ -562,7 +544,6 @@ function connectWs(inst: string) {
 
 onMounted(async () => {
   initTheme();
-  lastScrollY = window.scrollY || 0;
   window.addEventListener("scroll", onScrollRaf, { passive: true });
   onScrollChrome();
   try {
@@ -596,7 +577,7 @@ onUnmounted(() => {
 <template>
   <div class="app-shell">
     <aside class="side" aria-label="Browse">
-      <div class="side-top" :class="{ 'is-glass': chromeGlass && !chromeHidden }">
+      <div class="side-top" :class="{ 'is-glass': chromeGlass }">
         <a class="brand" href="#" aria-label="mystabx home">
           <img
             class="brand-wordmark"
@@ -691,7 +672,7 @@ onUnmounted(() => {
     <div class="main">
       <header
         class="head"
-        :class="{ 'is-glass': chromeGlass, 'is-hidden': chromeHidden }"
+        :class="{ 'is-glass': chromeGlass }"
       >
         <button class="search-btn" type="button" aria-label="Search">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
