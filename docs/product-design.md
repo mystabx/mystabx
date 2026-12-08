@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.32 |
+| 版本 | v0.6.33 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | **v0.6.32**：柜台接入侧栏图标改插头/网关。**v0.6.31**：顶栏去掉游客登录/注册；Auth OAuth 打磨。明细见 [changelog.md](changelog.md) |
+| 状态 | **v0.6.33**：柜台接入图标改古典三角楣+三柱。**v0.6.31**：顶栏去掉游客登录/注册。明细见 [changelog.md](changelog.md) |
 
 ## 1. 一句话定位
 
@@ -717,4 +717,5 @@ v1 静态数据放在 `ui/src/data/home-discover.ts`（或暂留 `App.vue`）；
 - **v0.6.29**：建立产品 **x.y.z** 版本规范（[versioning.md](versioning.md)）与 z 级明细（[changelog.md](changelog.md)）；README 版本表收敛为 x/y 总结。  
 - **v0.6.30**：Upgrade / `PaidContentCard` 英文标题改几何无衬线 `--font-sans`（Inter → Hanken）；中文仍 `--font-ui`；去掉这些标题上的 Instrument Serif。  
 - **v0.6.31**：顶栏移除游客登录/注册（侧栏底保留）；Auth 微信/飞书换官方方标 SVG 并锁定 20×20；底部 stub 说明改为免责式排版。  
-- **v0.6.32**：`SideNavIcon`「柜台接入」由楼房改为插头→网关/终端方口隐喻（同套 stroke 1.75）。
+- **v0.6.32**：`SideNavIcon`「柜台接入」短暂改为插头→网关。  
+- **v0.6.33**：`SideNavIcon`「柜台接入」对齐 Brokers 参考——古典三角楣 + 三柱 + 基座（同套 stroke 1.75）。

@@ -22,14 +22,13 @@ defineProps<{ name: string }>();
       <path d="M6 9.75V20h12V9.75" />
     </template>
 
-    <!-- brokers: CTP gateway / plug → counter API (not a building) -->
-    <template v-else-if="name === 'broker' || name === 'brokers' || name === 'plug'">
-      <path d="M9 3.5v5M15 3.5v5" />
-      <path d="M7.5 8.5h9" />
-      <path d="M8.5 8.5v1.75a3.5 3.5 0 0 0 7 0V8.5" />
-      <path d="M12 13.75v2.5" />
-      <rect x="7.5" y="16.25" width="9" height="4.25" rx="1.25" />
-      <path d="M10 18.4h.01M14 18.4h.01" />
+    <!-- brokers: classical pediment + 3 columns + base (Brokers / landmark) -->
+    <template v-else-if="name === 'broker' || name === 'brokers'">
+      <path d="M4 10 12 3.75 20 10" />
+      <path d="M4.75 10h14.5" />
+      <path d="M7.5 10v7.25M12 10v7.25M16.5 10v7.25" />
+      <path d="M5.25 17.25h13.5" />
+      <path d="M3.5 20h17" />
     </template>
 
     <!-- marketdata -->
@@ -128,5 +127,11 @@ defineProps<{ name: string }>();
       <path d="M11 4v8.5a3.5 3.5 0 1 0 3.5 3.5" />
     </template>
 
+    <template v-else-if="name === 'plug'">
+      <path d="M9 5v5M15 5v5" />
+      <path d="M7 10h10" />
+      <path d="M8 10v1.5a4 4 0 0 0 8 0V10" />
+      <path d="M12 15.5V19" />
+    </template>
   </svg>
 </template>
