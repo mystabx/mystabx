@@ -13,7 +13,12 @@ Json::Value Envelope(const std::string& type, const Json::Value& data,
                      Json::UInt64 seq = 0) {
   Json::Value env(Json::objectValue);
   env["type"] = type;
-  env["env"] = "sim";
+  // CTP md-feed ⇒ live; mock stays sim (matches /api/health env).
+  const char* run_env = "sim";
+  if (g_rt && g_rt->bridge && g_rt->bridge->mode() == "ctp") {
+    run_env = "live";
+  }
+  env["env"] = run_env;
   if (seq > 0) {
     env["seq"] = seq;
   }

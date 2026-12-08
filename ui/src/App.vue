@@ -46,6 +46,12 @@ type ResourceCard = {
 };
 type Guide = { title: string; source: string };
 type Paper = { title: string; id: string };
+/** Sidebar bottom user chip — stub until auth lands. */
+type CurrentUser = {
+  id: string | null;
+  displayName: string;
+  avatarUrl: string | null;
+};
 
 const THEME_KEY = "mystabx-theme";
 
@@ -57,30 +63,58 @@ const wsDetail = ref("连接中…");
 const mdMode = ref("");
 const activeTab = ref("MCP servers");
 const theme = ref<"light" | "dark">("light");
+/** Placeholder until login wires a real session. */
+const currentUser = ref<CurrentUser>({
+  id: null,
+  displayName: "Display name",
+  avatarUrl: null,
+});
+
+const userInitial = computed(() => {
+  const n = currentUser.value.displayName.trim();
+  return n ? n.charAt(0).toUpperCase() : "?";
+});
 
 let ws: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let intentionalClose = false;
 
+/** Effective md source: tick > hello/health mode. ctp ⇒ live/实盘. */
+const mdSource = computed(() => {
+  const s = (tick.value?.source || mdMode.value || health.value?.md?.mode || "").toLowerCase();
+  if (s === "ctp" || s === "live") return "ctp";
+  if (s === "mock" || s === "sim") return "mock";
+  return s;
+});
+
 const envLabel = computed(() => {
+  // Prefer md: CTP feed = live/实盘; mock = sim.
+  if (mdSource.value === "ctp") return "live";
+  if (mdSource.value === "mock") return "sim";
   const e = (health.value?.env || "").toLowerCase();
   if (e === "sim" || e === "simulation" || e === "paper") return "sim";
-  if (e === "live" || e === "prod" || e === "production" || e === "real") return "live";
+  if (e === "live" || e === "prod" || e === "production" || e === "real" || e === "ctp") return "live";
   return e || "—";
 });
 
 const envBadgeClass = computed(() => {
+  if (wsState.value === "error") return "bad";
   if (envLabel.value === "live") return "live";
   if (envLabel.value === "sim") return "mock";
-  if (wsState.value === "error") return "bad";
   return "";
 });
 
+const envBadgeText = computed(() => {
+  if (wsState.value === "connecting") return "连接中";
+  if (wsState.value === "error") return "中断";
+  if (envLabel.value === "live") return "实盘";
+  return "SIM";
+});
+
 const mdSourceLabel = computed(() => {
-  const s = tick.value?.source || mdMode.value;
-  if (s === "mock") return "mock";
-  if (s === "ctp") return "ctp";
-  return s || "";
+  if (mdSource.value === "mock") return "mock";
+  if (mdSource.value === "ctp") return "ctp";
+  return mdSource.value || "";
 });
 
 function applyTheme(next: "light" | "dark") {
@@ -591,10 +625,25 @@ onUnmounted(() => {
       </nav>
 
       <div class="side-foot">
-        <a class="btn btn-ink btn-sm follow-btn" href="#">
-          <span class="av" aria-hidden="true" style="background: linear-gradient(135deg, #243447, #0e1311)"></span>
-          Follow @mystabx
-        </a>
+        <!-- Stub: reserved for logged-in user (avatar + display name). -->
+        <button
+          type="button"
+          class="user-pill"
+          aria-disabled="true"
+          :aria-label="`当前用户 ${currentUser.displayName}`"
+          title="登录后显示用户信息（占位）"
+        >
+          <img
+            v-if="currentUser.avatarUrl"
+            class="av"
+            :src="currentUser.avatarUrl"
+            width="24"
+            height="24"
+            alt=""
+          />
+          <span v-else class="av user-av-fallback" aria-hidden="true">{{ userInitial }}</span>
+          <span class="user-name">{{ currentUser.displayName }}</span>
+        </button>
       </div>
     </aside>
 
@@ -618,31 +667,46 @@ onUnmounted(() => {
           >
             <span class="q-label">环境</span>
             <span class="q-last">{{ envLabel }}</span>
-            <span class="q-badge" :class="envBadgeClass">
-              {{ wsState === "connecting" ? "连接中" : wsState === "error" ? "中断" : envLabel === "live" ? "live" : "sim" }}
-            </span>
+            <span class="q-badge" :class="envBadgeClass">{{ envBadgeText }}</span>
             <span v-if="mdSourceLabel" class="q-detail">md·{{ mdSourceLabel }}</span>
           </div>
 
           <button
-            class="icon-btn theme-btn"
+            class="theme-btn"
             type="button"
             :aria-label="theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'"
             @click="toggleTheme"
           >
-            <svg v-if="theme === 'dark'" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke-linecap="round" />
+            <!-- Dark: show sun (switch to light). Light: show moon (switch to dark). -->
+            <svg
+              v-if="theme === 'dark'"
+              class="theme-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="3.6" />
+              <path d="M12 2.75v2.1M12 19.15v2.1M4.55 4.55l1.5 1.5M17.95 17.95l1.5 1.5M2.75 12h2.1M19.15 12h2.1M4.55 19.45l1.5-1.5M17.95 6.05l1.5-1.5" />
             </svg>
-            <svg v-else class="icon theme-moon" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M14.3 2.1a1 1 0 0 1 .7 1.7 7.2 7.2 0 1 0 5.2 5.2 1 1 0 0 1 1.7.7A9.2 9.2 0 1 1 12.3 2.05a1 1 0 0 1 2 .05Z"
-              />
+            <svg
+              v-else
+              class="theme-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20.2 14.05A7.85 7.85 0 0 1 9.95 3.8 8.6 8.6 0 1 0 20.2 14.05Z" />
             </svg>
           </button>
           <a
-            class="btn btn-sm gh-pill head-follow"
+            class="btn btn-sm gh-pill"
             href="https://github.com/mystabx/mystabx"
             target="_blank"
             rel="noopener"
@@ -842,28 +906,16 @@ onUnmounted(() => {
       </div>
 
       <footer class="foot">
-        <a class="x-line" href="https://github.com/mystabx/mystabx" target="_blank" rel="noopener">
-          <img class="av" src="/brand-icon.png" width="28" height="28" alt="" />
-          Made by @mystabx. Open source quant stack for CTP.
-        </a>
-        <nav aria-label="Footer">
-          <a href="#">Learn</a>
-          <a href="#">Community</a>
-          <a href="#">Collections</a>
-          <a href="#">The Claude Quant Playbook</a>
-          <a href="#">llms.txt</a>
-          <a href="#">Catalog API</a>
-          <a href="https://github.com/mystabx/mystabx" target="_blank" rel="noopener">GitHub</a>
-        </nav>
-        <p>
-          Educational resources, not financial advice. Tools wired here can place real orders; nothing
-          here tells you what to buy or sell. Trading involves risk of loss. Paper trade first.
-        </p>
-        <p>
-          Projects belong to their authors and are listed with links to their source. Brand names and
-          logos identify the companies named and are trademarks of their owners; mystabx is not
-          affiliated with them or with Anthropic.
-        </p>
+        <div class="foot-row">
+          <a class="x-line" href="https://github.com/mystabx/mystabx" target="_blank" rel="noopener">
+            <img class="av" src="/brand-icon.png" width="24" height="24" alt="" />
+            Made by @mystabx
+          </a>
+          <nav aria-label="Footer">
+            <a href="https://github.com/mystabx/mystabx" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/mystabx/mystabx/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
+          </nav>
+        </div>
       </footer>
     </div>
   </div>

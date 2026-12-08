@@ -46,6 +46,11 @@ ENV = "sim"
 MD = MdService()
 
 
+def run_env() -> str:
+    # CTP md-feed ⇒ live/实盘 for clients (chip badge); mock stays sim.
+    return "live" if MD.status().get("mode") == "ctp" else ENV
+
+
 def health_payload() -> dict:
     md = MD.status()
     return {
@@ -53,7 +58,7 @@ def health_payload() -> dict:
         "service": "mystabx-api",
         "impl": "python-dev",
         "version": VERSION,
-        "env": ENV,
+        "env": run_env(),
         "note": "Thin bridge; prefer C++ server_api when built",
         "md": md,
     }
@@ -172,11 +177,14 @@ class Handler(BaseHTTPRequestHandler):
             "note": MD.status().get("note"),
         }
         try:
-            sock.sendall(encode_text(envelope("hello", hello)))
+            env = run_env()
+            sock.sendall(encode_text(envelope("hello", hello, env=env)))
             for tick in MD.bus.latest(instruments):
                 sock.sendall(
                     encode_text(
-                        envelope("tick", tick, seq=int(tick.get("seq") or 0))
+                        envelope(
+                            "tick", tick, seq=int(tick.get("seq") or 0), env=env
+                        )
                     )
                 )
 
@@ -204,7 +212,11 @@ class Handler(BaseHTTPRequestHandler):
                             if isinstance(msg, dict) and msg.get("type") == "ping":
                                 sock.sendall(
                                     encode_text(
-                                        envelope("pong", {"t": int(time.time())})
+                                        envelope(
+                                            "pong",
+                                            {"t": int(time.time())},
+                                            env=env,
+                                        )
                                     )
                                 )
                     try:
@@ -217,14 +229,19 @@ class Handler(BaseHTTPRequestHandler):
                             sock.sendall(
                                 encode_text(
                                     envelope(
-                                        "tick", tick, seq=int(tick.get("seq") or 0)
+                                        "tick",
+                                        tick,
+                                        seq=int(tick.get("seq") or 0),
+                                        env=env,
                                     )
                                 )
                             )
                     now = time.monotonic()
                     if now - last_ping >= 15.0:
                         sock.sendall(
-                            encode_text(envelope("ping", {"t": int(now)}))
+                            encode_text(
+                                envelope("ping", {"t": int(now)}, env=env)
+                            )
                         )
                         last_ping = now
             finally:

@@ -1,12 +1,14 @@
 # mystabx
 
-开源量化交易平台，面向中国期货（CTP），本地单操作者优先。
+**面向所有人的期货量化系统搭建知识平台**，聚焦中国期货（CTP）：任何人都可以在这里浏览、学习并动手搭建期货量化交易系统。本仓库是平台下的**开源参考实现**（Vue 3 浏览器界面 + C++ `server_api`（Drogon，REST / WebSocket）+ CTP `mystabx-md-feed`），交易能力作为可搭建的内容与参考示例，而不是只给本人使用的交易软件。
 
-**当前状态（v0.6.10，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页为 quant.land / quants.md 风格布局（顶栏环境芯片 / 主题切换 / GitHub 浅色胶囊 / MYSTABX 像素标题 / 居中页脚）；CTP 行情 WebSocket 仍订阅玉米主力，顶栏改为展示 `/api/health` 的 `env`（sim/live）。端口已被本项目栈占用时，`./start.sh` 会先按 `stop` 清理再重启，不会误杀无关进程。
+**当前状态（v0.6.13，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页为 quant.land / quants.md 风格布局（顶栏环境芯片按 md 显示 **实盘**/SIM、主题切换、GitHub 浅色胶囊、MYSTABX 像素标题、精简页脚；侧栏底为用户信息占位）。CTP 行情 WebSocket 仍订阅玉米主力；`/api/health.env` 在 `md.mode=ctp` 时为 `live`。端口已被本项目栈占用时，`./start.sh` 会先按 `stop` 清理再重启，不会误杀无关进程。
 
 ## 默认形态（一句话）
 
 **浏览器里的 Vue 3 界面，通过 REST + WebSocket 对接本机（或局域网）C++ 后端；行情、交易、风控与回测核心全部在 C++。**
+
+**产品定位**：知识平台（公开只读的目录式内容：Home / BROWSE / RESOURCES）为主；参考实现（上面的 Vue 3 + C++ + CTP 栈）是平台上可学习、可本地运行的示例。参考实现运行时为单操作者本机，不代表平台只服务一个人。详见 [docs/product-design.md](docs/product-design.md) §1 与 §10。
 
 ## 技术栈（规划）
 
@@ -59,7 +61,7 @@ mystabx/
 
 ## 如何阅读文档
 
-1. [docs/product-design.md](docs/product-design.md) — 目标、范围、模块清单、非目标  
+1. [docs/product-design.md](docs/product-design.md) — 目标、范围、模块清单、非目标；§10 侧栏信息架构与功能规划（知识平台目录：Home / BROWSE / RESOURCES）  
 2. [docs/architecture.md](docs/architecture.md) — 分层、进程/线程、API、行情与报单路径、技术取舍  
 3. [docs/ctp-hongyuan.md](docs/ctp-hongyuan.md) — 宏源 CTP 对接字段与凭证约定  
 4. [docs/ctp-md-ws.md](docs/ctp-md-ws.md) — 行情 WebSocket 合同、玉米主力、mock/CTP 降级  
@@ -67,6 +69,7 @@ mystabx/
 6. [docs/assets/marketdata-delivery.svg](docs/assets/marketdata-delivery.svg) — CTP 行情数据交付架构（按当前代码）  
 7. [docs/assets/marketdata-flow.svg](docs/assets/marketdata-flow.svg) — CTP 行情 tick 数据流转流程（含重连 / 背压现状）  
 8. [third_party/ctp/README.md](third_party/ctp/README.md) — CTP SDK 安装与 `MYSTABX_WITH_CTP`  
+9. [docs/assets/sidebar-ia.svg](docs/assets/sidebar-ia.svg) — 侧栏信息架构与优先级示意  
 
 ## 版本记录
 
@@ -84,6 +87,9 @@ mystabx/
 | v0.6.8 | 2026-12-08 | 新增 CTP 行情 WebSocket 数据交付架构图与 tick 流转流程图（按当前代码），写入 `docs/architecture.md` §4.1 |
 | v0.6.9 | 2026-12-08 | Vue 首页克隆 quant.land / quants.md 布局；WS 玉米主力报价收为顶栏次要芯片 |
 | v0.6.10 | 2026-12-08 | 首页页脚还原；顶栏环境芯片/主题切换/GitHub 浅色胶囊；MYSTABX 像素标题与 wordmark 品牌 |
+| v0.6.11 | 2026-12-08 | `docs/product-design.md` 新增 §10 侧栏信息架构与功能规划：按参考侧栏 Home / BROWSE（MCP servers、Skills、Agents、Commands、Hooks、Settings、Plugins、Libraries、Brokers、Collections）/ RESOURCES（Learn、Community、The Playbook）定义 mystabx 功能与优先级；新增 `docs/assets/sidebar-ia.svg` |
+| v0.6.12 | 2026-12-08 | 产品重新定位为「面向所有人的期货量化系统搭建知识平台」，本仓库为平台下的开源参考实现；`docs/product-design.md` §1–§8 与 §10 侧栏规划按知识目录重写（交易能力作为可搭建的内容与参考实现）；更新 `docs/assets/sidebar-ia.svg` 与 README 简介 |
+| v0.6.13 | 2026-12-08 | 顶栏主题按钮对齐；页脚精简为署名+GitHub/License；侧栏底用户信息占位；环境芯片按 CTP md 显示实盘/SIM，health/WS `env` 同步 |
 
 ## 重建说明
 

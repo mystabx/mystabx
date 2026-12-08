@@ -76,8 +76,10 @@ def try_read_text(buf: bytearray) -> tuple[Optional[str], Optional[str]]:
     return None, None
 
 
-def envelope(msg_type: str, data: dict[str, Any], seq: int = 0) -> str:
-    body: dict[str, Any] = {"type": msg_type, "env": "sim", "data": data}
+def envelope(
+    msg_type: str, data: dict[str, Any], seq: int = 0, env: str = "sim"
+) -> str:
+    body: dict[str, Any] = {"type": msg_type, "env": env, "data": data}
     if seq:
         body["seq"] = seq
     return json.dumps(body, ensure_ascii=False, separators=(",", ":"))

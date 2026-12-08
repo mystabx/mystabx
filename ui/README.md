@@ -2,7 +2,7 @@
 
 Vue 3 + Vite + TypeScript 浏览器界面。
 
-首页为 **quant.land / quants.md 风格布局克隆**：顶栏（搜索、**环境芯片**、主题切换、GitHub `@mystabx` 浅色胶囊）、左侧 Browse（**wordmark** 品牌）、主栏（**MYSTABX LIBRARY** 像素标题 + 品牌图标、统计、Brokers、Start here、Playbook）、右侧 guides/papers、居中页脚（署名 / 链接 / 免责）、水印底纹。无底部 Follow 浮动胶囊。CTP `/ws/md` 仍订阅玉米主力；顶栏芯片展示 `/api/health` 的 `env`（sim/live）。
+首页为 **quant.land / quants.md 风格布局克隆**：顶栏（搜索、**环境芯片**、主题切换、GitHub `@mystabx` 浅色胶囊）、左侧 Browse（**wordmark** 品牌）、主栏（**MYSTABX LIBRARY** 像素标题 + 品牌图标、统计、Brokers、Start here、Playbook）、右侧 guides/papers、精简页脚（署名 + GitHub/License）、水印底纹。侧栏底部深色胶囊为**用户信息占位**（头像 + Display name，待登录接入）。CTP `/ws/md` 仍订阅玉米主力；环境芯片按 `md.mode`/`source` 显示 **实盘**（ctp）或 **SIM**（mock），并与 `/api/health.env` 对齐。
 
 ```bash
 cd ui && npm install && npm run dev
