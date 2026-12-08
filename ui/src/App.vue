@@ -8,7 +8,13 @@ type Health = {
   version?: string;
   env?: string;
   error?: string;
-  md?: { mode?: string; note?: string; corn_main?: string };
+  md?: {
+    mode?: string;
+    note?: string;
+    corn_main?: string;
+    env_mode?: string;
+    trading_env?: string;
+  };
 };
 
 type Tick = {
@@ -61,6 +67,8 @@ const tick = ref<Tick | null>(null);
 const wsState = ref<"connecting" | "live" | "error">("connecting");
 const wsDetail = ref("连接中…");
 const mdMode = ref("");
+/** Trading env from health/WS (hongyuan env_mode); never infer live from source=ctp. */
+const feedEnv = ref("");
 const activeTab = ref("MCP servers");
 const theme = ref<"light" | "dark">("light");
 /** Placeholder until login wires a real session. */
@@ -79,22 +87,31 @@ let ws: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let intentionalClose = false;
 
-/** Effective md source: tick > hello/health mode. ctp ⇒ live/实盘. */
+function normalizeTradingEnv(raw: string | undefined | null): "sim" | "live" | "" {
+  const e = (raw || "").toLowerCase().trim();
+  if (e === "sim" || e === "simulation" || e === "paper") return "sim";
+  if (e === "live" || e === "prod" || e === "production" || e === "real") return "live";
+  return "";
+}
+
+/** Effective md source: tick > hello/health mode. source=ctp is feed type, not 实盘. */
 const mdSource = computed(() => {
   const s = (tick.value?.source || mdMode.value || health.value?.md?.mode || "").toLowerCase();
-  if (s === "ctp" || s === "live") return "ctp";
-  if (s === "mock" || s === "sim") return "mock";
+  if (s === "ctp") return "ctp";
+  if (s === "mock") return "mock";
   return s;
 });
 
 const envLabel = computed(() => {
-  // Prefer md: CTP feed = live/实盘; mock = sim.
-  if (mdSource.value === "ctp") return "live";
+  // Prefer WS/health trading env (from hongyuan env_mode). CTP sim stays sim.
+  const fromFeed = normalizeTradingEnv(feedEnv.value);
+  if (fromFeed) return fromFeed;
+  const fromHealth = normalizeTradingEnv(
+    health.value?.env || health.value?.md?.trading_env || health.value?.md?.env_mode,
+  );
+  if (fromHealth) return fromHealth;
   if (mdSource.value === "mock") return "sim";
-  const e = (health.value?.env || "").toLowerCase();
-  if (e === "sim" || e === "simulation" || e === "paper") return "sim";
-  if (e === "live" || e === "prod" || e === "production" || e === "real" || e === "ctp") return "live";
-  return e || "—";
+  return "—";
 });
 
 const envBadgeClass = computed(() => {
@@ -108,6 +125,7 @@ const envBadgeText = computed(() => {
   if (wsState.value === "connecting") return "连接中";
   if (wsState.value === "error") return "中断";
   if (envLabel.value === "live") return "实盘";
+  if (envLabel.value === "sim") return "仿真";
   return "SIM";
 });
 
@@ -413,26 +431,6 @@ const papers: Paper[] = [
   { title: "Execution realism and reproducibility in LLM-based trading systems", id: "arXiv 2606.08285" },
 ];
 
-const asciiOne = `███╗   ███╗██╗   ██╗███████╗████████╗ █████╗ ██████╗ ██╗  ██╗    ██╗     ██╗██████╗ ██████╗  █████╗ ██████╗ ██╗   ██╗
-████╗ ████║╚██╗ ██╔╝██╔════╝╚══██╔══╝██╔══██╗██╔══██╗╚██╗██╔╝    ██║     ██║██╔══██╗██╔══██╗██╔══██╗██╔══██╗╚██╗ ██╔╝
-██╔████╔██║ ╚████╔╝ ███████╗   ██║   ███████║██████╔╝ ╚███╔╝     ██║     ██║██████╔╝██████╔╝███████║██████╔╝ ╚████╔╝
-██║╚██╔╝██║  ╚██╔╝  ╚════██║   ██║   ██╔══██║██╔══██╗ ██╔██╗     ██║     ██║██╔══██╗██╔══██╗██╔══██║██╔══██╗  ╚██╔╝
-██║ ╚═╝ ██║   ██║   ███████║   ██║   ██║  ██║██████╔╝██╔╝ ██╗    ███████╗██║██████╔╝██║  ██║██║  ██║██║  ██║   ██║
-╚═╝     ╚═╝   ╚═╝   ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚═════╝ ╚═╝  ╚═╝    ╚══════╝╚═╝╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝`;
-
-const asciiTwo = `███╗   ███╗██╗   ██╗███████╗████████╗ █████╗ ██████╗ ██╗  ██╗
-████╗ ████║╚██╗ ██╔╝██╔════╝╚══██╔══╝██╔══██╗██╔══██╗╚██╗██╔╝
-██╔████╔██║ ╚████╔╝ ███████╗   ██║   ███████║██████╔╝ ╚███╔╝
-██║╚██╔╝██║  ╚██╔╝  ╚════██║   ██║   ██╔══██║██╔══██╗ ██╔██╗
-██║ ╚═╝ ██║   ██║   ███████║   ██║   ██║  ██║██████╔╝██╔╝ ██╗
-╚═╝     ╚═╝   ╚═╝   ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚═════╝ ╚═╝  ╚═╝
-██╗     ██╗██████╗ ██████╗  █████╗ ██████╗ ██╗   ██╗
-██║     ██║██╔══██╗██╔══██╗██╔══██╗██╔══██╗╚██╗ ██╔╝
-██║     ██║██████╔╝██████╔╝███████║██████╔╝ ╚████╔╝
-██║     ██║██╔══██╗██╔══██╗██╔══██║██╔══██╗  ╚██╔╝
-███████╗██║██████╔╝██║  ██║██║  ██║██║  ██║   ██║
-╚══════╝╚═╝╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝`;
-
 const visibleCards = computed(() => startCards[activeTab.value] || startCards["MCP servers"]);
 
 const allLinkLabel = computed(() => {
@@ -494,6 +492,7 @@ function connectWs(inst: string) {
       const body = JSON.parse(String(ev.data)) as WsEnvelope;
       const type = body.type;
       const data = body.data || {};
+      if (body.env) feedEnv.value = body.env;
       if (type === "hello") {
         if (data.mode) mdMode.value = data.mode;
         if (data.corn_main) cornInst.value = data.corn_main;
@@ -535,6 +534,9 @@ onMounted(async () => {
     if (res.ok && body.ok) {
       if (body.md?.corn_main) cornInst.value = body.md.corn_main;
       if (body.md?.mode) mdMode.value = body.md.mode;
+      if (body.env || body.md?.trading_env || body.md?.env_mode) {
+        feedEnv.value = body.env || body.md?.trading_env || body.md?.env_mode || "";
+      }
     }
   } catch {
     /* health optional for layout clone */
@@ -725,39 +727,48 @@ onUnmounted(() => {
       <div class="page">
         <main class="content">
           <section class="hero" aria-labelledby="hero-h">
-            <div class="wm">
-              <div class="wm-row">
-                <pre class="wm-art wm-one" aria-hidden="true">{{ asciiOne }}</pre>
-                <pre class="wm-art wm-two" aria-hidden="true">{{ asciiTwo }}</pre>
-                <img class="wm-bull brand-hero-icon" src="/brand-icon-fullbleed.png" alt="mystabx" width="84" height="84" />
+            <div class="hero-tile">
+              <div class="hero-copy">
+                <p class="hero-kicker">期货量化 · 开源参考实现</p>
+                <h1 id="hero-h">面向所有人的期货量化系统搭建知识平台</h1>
+                <p class="hero-lede">
+                  mystabx 帮你浏览、学习并动手搭建中国期货（CTP）量化交易系统。参考栈覆盖 CTP 行情网关
+                  <code>mystabx-md-feed</code>、C++ <code>server_api</code>（REST / WebSocket）与 Vue
+                  研究界面：本地可切模拟 / 仿真行情，按架构扩展策略、风控与回测。
+                </p>
+                <div class="stats" aria-label="参考技术栈">
+                  <div class="stat">
+                    <span class="stat-n">CTP</span>
+                    <span class="stat-l">行情网关</span>
+                  </div>
+                  <div class="stat">
+                    <span class="stat-n">C++</span>
+                    <span class="stat-l">server_api</span>
+                  </div>
+                  <div class="stat">
+                    <span class="stat-n">Vue</span>
+                    <span class="stat-l">研究界面</span>
+                  </div>
+                  <div class="stat">
+                    <span class="stat-n">2</span>
+                    <span class="stat-l">模拟 / 仿真</span>
+                  </div>
+                </div>
               </div>
-            </div>
-
-            <h1 id="hero-h">The best Claude Code components for traders, ready to install</h1>
-            <p class="hero-lede">
-              MCP servers, skills, agents, hooks, commands and settings for trading with Claude Code.
-              Connect your broker, your data and TradingView, then add the guardrails that keep it on
-              paper until you say otherwise. Each resource links to its source and is tagged by whether
-              it can trade with real money.
-            </p>
-
-            <div class="stats" aria-label="Library stats">
-              <a class="stat" href="#">
-                <span class="stat-n">263</span>
-                <span class="stat-l">Resources</span>
-              </a>
-              <a class="stat" href="#">
-                <span class="stat-n">24</span>
-                <span class="stat-l">Brokers &amp; platforms</span>
-              </a>
-              <a class="stat" href="#">
-                <span class="stat-n">34</span>
-                <span class="stat-l">Official</span>
-              </a>
-              <a class="stat" href="#">
-                <span class="stat-n">914,154</span>
-                <span class="stat-l">GitHub stars</span>
-              </a>
+              <div class="hero-visual" aria-hidden="true">
+                <img
+                  class="brand-hero-letter"
+                  src="/mystabx-lettermark.png"
+                  width="120"
+                  height="120"
+                  alt=""
+                />
+                <img
+                  class="brand-hero-wordmark"
+                  :src="theme === 'dark' ? '/brand-wordmark-light.png' : '/brand-wordmark-dark.png'"
+                  alt="mystabx"
+                />
+              </div>
             </div>
           </section>
 
@@ -908,7 +919,7 @@ onUnmounted(() => {
       <footer class="foot">
         <div class="foot-row">
           <a class="x-line" href="https://github.com/mystabx/mystabx" target="_blank" rel="noopener">
-            <img class="av" src="/brand-icon.png" width="24" height="24" alt="" />
+            <img class="av" src="/mystabx-lettermark-64.png" width="24" height="24" alt="" />
             Made by @mystabx
           </a>
           <nav aria-label="Footer">

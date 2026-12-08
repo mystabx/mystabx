@@ -47,8 +47,8 @@ MD = MdService()
 
 
 def run_env() -> str:
-    # CTP md-feed ⇒ live/实盘 for clients (chip badge); mock stays sim.
-    return "live" if MD.status().get("mode") == "ctp" else ENV
+    # Badge from hongyuan env_mode / trading_env; CTP sim ≠ 实盘.
+    return MD.trading_env()
 
 
 def health_payload() -> dict:

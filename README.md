@@ -2,7 +2,7 @@
 
 **面向所有人的期货量化系统搭建知识平台**，聚焦中国期货（CTP）：任何人都可以在这里浏览、学习并动手搭建期货量化交易系统。本仓库是平台下的**开源参考实现**（Vue 3 浏览器界面 + C++ `server_api`（Drogon，REST / WebSocket）+ CTP `mystabx-md-feed`），交易能力作为可搭建的内容与参考示例，而不是只给本人使用的交易软件。
 
-**当前状态（v0.6.13，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页为 quant.land / quants.md 风格布局（顶栏环境芯片按 md 显示 **实盘**/SIM、主题切换、GitHub 浅色胶囊、MYSTABX 像素标题、精简页脚；侧栏底为用户信息占位）。CTP 行情 WebSocket 仍订阅玉米主力；`/api/health.env` 在 `md.mode=ctp` 时为 `live`。端口已被本项目栈占用时，`./start.sh` 会先按 `stop` 清理再重启，不会误杀无关进程。
+**当前状态（v0.6.16，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页为 quant.land / quants.md 风格布局；hero 为左右分栏 + 中文产品定位，视觉用品牌字标/字母标（非蓝底 M）。顶栏环境芯片按宏源 `env_mode` / `trading_env` 显示 **仿真**/实盘（CTP 仿真前置 ≠ 实盘）。CTP 行情 WebSocket 仍订阅玉米主力。端口已被本项目栈占用时，`./start.sh` 会先按 `stop` 清理再重启，不会误杀无关进程。
 
 ## 默认形态（一句话）
 
@@ -61,7 +61,7 @@ mystabx/
 
 ## 如何阅读文档
 
-1. [docs/product-design.md](docs/product-design.md) — 目标、范围、模块清单、非目标；§10 侧栏信息架构与功能规划（知识平台目录：Home / BROWSE / RESOURCES）  
+1. [docs/product-design.md](docs/product-design.md) — 目标、范围、模块清单、非目标；§10 侧栏信息架构与功能规划（知识平台目录：Home / BROWSE / RESOURCES；§10.3–§10.4 逐项菜单功能：列表页、详情页、优先级）  
 2. [docs/architecture.md](docs/architecture.md) — 分层、进程/线程、API、行情与报单路径、技术取舍  
 3. [docs/ctp-hongyuan.md](docs/ctp-hongyuan.md) — 宏源 CTP 对接字段与凭证约定  
 4. [docs/ctp-md-ws.md](docs/ctp-md-ws.md) — 行情 WebSocket 合同、玉米主力、mock/CTP 降级  
@@ -90,6 +90,10 @@ mystabx/
 | v0.6.11 | 2026-12-08 | `docs/product-design.md` 新增 §10 侧栏信息架构与功能规划：按参考侧栏 Home / BROWSE（MCP servers、Skills、Agents、Commands、Hooks、Settings、Plugins、Libraries、Brokers、Collections）/ RESOURCES（Learn、Community、The Playbook）定义 mystabx 功能与优先级；新增 `docs/assets/sidebar-ia.svg` |
 | v0.6.12 | 2026-12-08 | 产品重新定位为「面向所有人的期货量化系统搭建知识平台」，本仓库为平台下的开源参考实现；`docs/product-design.md` §1–§8 与 §10 侧栏规划按知识目录重写（交易能力作为可搭建的内容与参考实现）；更新 `docs/assets/sidebar-ia.svg` 与 README 简介 |
 | v0.6.13 | 2026-12-08 | 顶栏主题按钮对齐；页脚精简为署名+GitHub/License；侧栏底用户信息占位；环境芯片按 CTP md 显示实盘/SIM，health/WS `env` 同步 |
+| v0.6.14 | 2026-12-08 | 首页 hero 改为期货量化参考栈产品定位（CTP gateway / `server_api` / Vue research UI）；统计去掉 marketplace 占位数字 |
+| v0.6.15 | 2026-12-08 | Hero 换 `brand/appicon`、favicon 同源；环境芯片按 hongyuan `env_mode`/`trading_env`（宏源仿真 ⇒ 仿真，不再因 `source=ctp` 标实盘） |
+| v0.6.16 | 2026-12-08 | Hero 左右分栏 + 中文专业文案；视觉改为品牌字标/字母标（替换蓝底 M）；favicon/页脚同步 |
+| v0.6.16 | 2026-12-08 | `docs/product-design.md` §10 深化每个侧栏菜单项的功能规划（是什么 / 列表页 / 详情页 / 与期货量化搭建的关系 / 优先级），§10.4 改为优先级与功能汇总表，新增 §10.7 侧栏底部推广位（可选，The Mystabx Playbook）、§10.8 公共页面要素；同步 `docs/assets/sidebar-ia.svg` |
 
 ## 重建说明
 

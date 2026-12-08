@@ -15,6 +15,14 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CORN_MAIN = "c2705"
 
 
+def normalize_trading_env(raw: Optional[str]) -> str:
+    """Normalize env_mode / trading_env; unknown → sim (safe default)."""
+    v = (raw or "").strip().lower().replace(" ", "")
+    if v in ("live", "prod", "production", "real"):
+        return "live"
+    return "sim"
+
+
 @dataclass(frozen=True)
 class MdSettings:
     corn_main: str
@@ -25,6 +33,8 @@ class MdSettings:
     hongyuan_path: Optional[Path]
     md_front: str
     broker_id: str
+    # From hongyuan [channel] env_mode / trading_env (sim | live). CTP ≠ live.
+    env_mode: str
     user_id: str
     password: str
     flow_dir: Path
@@ -33,6 +43,10 @@ class MdSettings:
     def ctp_assets_ready(self) -> bool:
         """True when frameworks (or Linux .so) and hongyuan.local.toml both exist."""
         return self.ctp_frameworks_present and self.hongyuan_local_present
+
+    @property
+    def trading_env(self) -> str:
+        return normalize_trading_env(self.env_mode)
 
 
 def _simple_toml_map(text: str) -> Dict[str, str]:
@@ -129,6 +143,14 @@ def load_md_settings(root: Optional[Path] = None) -> MdSettings:
     flow = merged.get("ctp_flow") or "./data/ctp/hongyuan"
     flow_dir = (root / flow).resolve() if not Path(flow).is_absolute() else Path(flow)
 
+    env_mode = normalize_trading_env(
+        os.environ.get("MYSTABX_TRADING_ENV")
+        or os.environ.get("MYSTABX_ENV_MODE")
+        or merged.get("trading_env")
+        or merged.get("env_mode")
+        or "sim"
+    )
+
     hy_path = hy_local if hy_local.is_file() else None
     # Credentials via env alone also count as "local config present" for bridge attempt
     # when a local.toml exists OR both user+password are exported (still need frameworks).
@@ -143,6 +165,7 @@ def load_md_settings(root: Optional[Path] = None) -> MdSettings:
         hongyuan_path=hy_path,
         md_front=md_front,
         broker_id=broker_id,
+        env_mode=env_mode,
         user_id=user_id,
         password=password,
         flow_dir=flow_dir,

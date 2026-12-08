@@ -75,10 +75,8 @@ Json::Value HealthJson(mystabx::MdRuntime& rt) {
   j["note"] = "Thin Drogon REST+WS; CTP stays in mystabx-md-feed";
   if (rt.bridge) {
     j["md"] = rt.bridge->status_json();
-    // CTP md-feed ⇒ live/实盘 for clients (chip badge); mock stays sim.
-    if (rt.bridge->mode() == "ctp") {
-      j["env"] = "live";
-    }
+    // Badge env from hongyuan env_mode / trading_env (CTP sim ≠ 实盘).
+    j["env"] = rt.bridge->trading_env();
   }
   return j;
 }

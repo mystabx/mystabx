@@ -29,6 +29,8 @@ class MdBridge {
   const Settings& settings() const { return settings_; }
   std::string mode() const;  // mock | ctp
   std::string note() const;
+  // Badge env: mock ⇒ sim; ctp ⇒ settings.env_mode (sim|live). Never ctp⇒live.
+  std::string trading_env() const;
   Json::Value status_json() const;
 
  private:

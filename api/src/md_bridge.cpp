@@ -172,6 +172,15 @@ std::string MdBridge::note() const {
   return note_;
 }
 
+std::string MdBridge::trading_env() const {
+  std::lock_guard<std::mutex> lock(mu_);
+  // Mock feed is always simulation data; CTP uses hongyuan env_mode / trading_env.
+  if (mode_ != "ctp") {
+    return "sim";
+  }
+  return settings_.trading_env();
+}
+
 Json::Value MdBridge::status_json() const {
   std::lock_guard<std::mutex> lock(mu_);
   Json::Value j(Json::objectValue);
@@ -182,6 +191,8 @@ Json::Value MdBridge::status_json() const {
   j["ctp_frameworks"] = settings_.ctp_frameworks_present;
   j["hongyuan_local"] = settings_.hongyuan_local_present;
   j["md_feed_bin"] = settings_.md_feed_bin.has_value();
+  j["env_mode"] = settings_.env_mode;
+  j["trading_env"] = (mode_ != "ctp") ? "sim" : settings_.trading_env();
   j["subscribers"] = bus_.subscriber_count();
   return j;
 }

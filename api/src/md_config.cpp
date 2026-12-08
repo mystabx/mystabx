@@ -153,6 +153,25 @@ Settings LoadSettings(const std::filesystem::path& repo_root) {
   s.user_id = ExpandEnv(pick("MYSTABX_CTP_USER", "user_id", ""));
   s.password = ExpandEnv(pick("MYSTABX_CTP_PASSWORD", "password", ""));
 
+  // Prefer explicit trading_env / env_mode; MYSTABX_TRADING_ENV overrides toml.
+  {
+    auto e = env_or("MYSTABX_TRADING_ENV");
+    if (e.empty()) {
+      e = env_or("MYSTABX_ENV_MODE");
+    }
+    if (e.empty()) {
+      if (auto it = merged.find("trading_env"); it != merged.end()) {
+        e = it->second;
+      }
+    }
+    if (e.empty()) {
+      if (auto it = merged.find("env_mode"); it != merged.end()) {
+        e = it->second;
+      }
+    }
+    s.env_mode = NormalizeTradingEnv(e);
+  }
+
   std::string flow = "./data/ctp/hongyuan";
   if (auto it = merged.find("ctp_flow"); it != merged.end() && !it->second.empty()) {
     flow = it->second;
@@ -166,5 +185,24 @@ Settings LoadSettings(const std::filesystem::path& repo_root) {
   s.md_feed_bin = FindMdFeedBin(repo_root);
   return s;
 }
+
+std::string NormalizeTradingEnv(const std::string& raw) {
+  std::string v;
+  v.reserve(raw.size());
+  for (char ch : raw) {
+    if (ch >= 'A' && ch <= 'Z') {
+      v.push_back(static_cast<char>(ch - 'A' + 'a'));
+    } else if (ch != ' ' && ch != '\t') {
+      v.push_back(ch);
+    }
+  }
+  if (v == "live" || v == "prod" || v == "production" || v == "real") {
+    return "live";
+  }
+  // sim / simulation / paper / empty / unknown → sim (Hongyuan default).
+  return "sim";
+}
+
+std::string Settings::trading_env() const { return NormalizeTradingEnv(env_mode); }
 
 }  // namespace mystabx::md

@@ -4,7 +4,7 @@
 | --- | --- |
 | 版本 | v0.6.13 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | 本机可跑：C++ `server_api`（Drogon）优先；否则 Python 桥。有 frameworks + `hongyuan.local.toml` + `mystabx-md-feed` 时 `source=ctp` / `md.mode=ctp`（顶栏徽章「实盘」、`/api/health.env=live`）；否则 mock（徽章「SIM」、`env=sim`） |
+| 状态 | 本机可跑：C++ `server_api`（Drogon）优先；否则 Python 桥。有 frameworks + `hongyuan.local.toml` + `mystabx-md-feed` 时 `source=ctp` / `md.mode=ctp`；**顶栏徽章与 `/api/health.env` 读 `hongyuan` 的 `env_mode` / `trading_env`（宏源仿真 ⇒ `sim` /「仿真」，勿因 `source=ctp` 标成实盘）**；否则 mock（徽章「仿真」、`env=sim`） |
 
 配套：宏源凭证见 [ctp-hongyuan.md](ctp-hongyuan.md)。旧 SSE 路径仍可由 Python 桥提供，首页已切到 WebSocket。
 

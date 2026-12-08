@@ -84,6 +84,12 @@ class MdService:
             if self._ctp:
                 self._ctp.ensure_instruments(instruments)
 
+    def trading_env(self) -> str:
+        """Badge env: mock ⇒ sim; ctp ⇒ hongyuan env_mode. Never equate ctp with live."""
+        if self._mode != "ctp":
+            return "sim"
+        return self.settings.trading_env
+
     def status(self) -> Dict[str, Any]:
         return {
             "mode": self._mode,
@@ -93,5 +99,7 @@ class MdService:
             "ctp_frameworks": self.settings.ctp_frameworks_present,
             "hongyuan_local": self.settings.hongyuan_local_present,
             "md_feed_bin": bool(self.settings.md_feed_bin),
+            "env_mode": self.settings.env_mode,
+            "trading_env": self.trading_env(),
             "subscribers": self.bus.subscriber_count(),
         }
