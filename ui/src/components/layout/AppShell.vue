@@ -36,7 +36,7 @@ const { menuOpen } = useUserMenu();
   <div class="app-shell" :class="{ 'is-backend': isBackend }">
     <SideBar />
     <div class="main">
-      <TopBar />
+      <TopBar v-if="!isBackend" />
       <RouterView />
       <SiteFooter v-if="!isBackend" />
     </div>

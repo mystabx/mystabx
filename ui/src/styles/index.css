@@ -532,7 +532,7 @@ p {
   padding: 28px 0 56px;
 }
 
-/* 后台：主内容区铺满 sidebar+topbar 之间，去掉门户窄栏/居中留白 */
+/* 后台：无 TopBar（AppShell 不渲染），主内容从视口顶沿铺满侧栏右侧；侧栏 logo 仍用 --head-h */
 .app-shell.is-backend .main > .page {
   max-width: none;
   width: 100%;
