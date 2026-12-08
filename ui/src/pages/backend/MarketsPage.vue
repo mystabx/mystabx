@@ -7,7 +7,11 @@ import MdConnectionBar from "../../components/markets/MdConnectionBar.vue";
 import QuoteBoard from "../../components/markets/QuoteBoard.vue";
 import TickTape from "../../components/markets/TickTape.vue";
 import WatchlistPanel from "../../components/markets/WatchlistPanel.vue";
-import { normalizeInstCode } from "../../data/instruments.stub";
+import {
+  isMainInstrument,
+  mainInstrumentStubs,
+  normalizeInstCode,
+} from "../../data/instruments.stub";
 import {
   FALLBACK_CORN_MAIN,
   useWatchlist,
@@ -16,8 +20,24 @@ import { useMdSocket } from "../../composables/useMdSocket";
 
 const HISTORY_CAP = 48;
 
+const props = withDefaults(
+  defineProps<{
+    /** watchlist = 行情自选; all = 数据页主力合约目录 */
+    listMode?: "watchlist" | "all";
+  }>(),
+  { listMode: "watchlist" },
+);
+
 const route = useRoute();
 const router = useRouter();
+
+const routeName = computed(() =>
+  props.listMode === "all" ? "backend-data" : "backend-markets",
+);
+
+const panelMode = computed(() =>
+  props.listMode === "all" ? ("all" as const) : ("watch" as const),
+);
 
 const {
   watchlist,
@@ -43,14 +63,22 @@ const sessionBase = reactive<Record<string, number>>({});
 const sessionHigh = reactive<Record<string, number>>({});
 const sessionLow = reactive<Record<string, number>>({});
 
-/** Subscribe set = watchlist + temporary deep-link inst if not in list. */
+/**
+ * WS subscribe = watchlist + selected (+ corn_main).
+ * Data page browses all 主力 without opening WS for every stub —
+ * list shows prices when the inst is already subscribed.
+ */
 const subscribeInstruments = computed(() => {
   if (!hydrated.value) return [] as string[];
   const list = watchlist.value.slice();
-  const sel = normalizeInstCode(selectedInst.value);
-  if (sel && !list.some((c) => c.toLowerCase() === sel.toLowerCase())) {
-    list.push(sel);
-  }
+  const pushUnique = (raw: string) => {
+    const code = normalizeInstCode(raw);
+    if (!code) return;
+    if (list.some((c) => c.toLowerCase() === code.toLowerCase())) return;
+    list.push(code);
+  };
+  pushUnique(selectedInst.value);
+  pushUnique(cornMain.value || FALLBACK_CORN_MAIN);
   return list;
 });
 
@@ -91,6 +119,12 @@ const inWatchlist = computed(() =>
   selectedInst.value ? has(selectedInst.value) : false,
 );
 
+const selectedIsMain = computed(() =>
+  selectedInst.value
+    ? isMainInstrument(selectedInst.value, displayCornMain.value)
+    : false,
+);
+
 const selectedKey = computed(() =>
   normalizeInstCode(selectedInst.value).toLowerCase(),
 );
@@ -124,7 +158,7 @@ function syncUrl(inst: string) {
   const cur = typeof route.query.inst === "string" ? route.query.inst : "";
   if ((code || "") === (cur || "")) return;
   router.replace({
-    name: "backend-markets",
+    name: routeName.value,
     query: code ? { inst: code } : {},
   });
 }
@@ -133,6 +167,20 @@ function selectInst(code: string) {
   const next = normalizeInstCode(code);
   selectedInst.value = next;
   syncUrl(next);
+}
+
+function defaultInstForMode(): string {
+  if (props.listMode === "all") {
+    const mains = mainInstrumentStubs({
+      cornMain: cornMain.value || FALLBACK_CORN_MAIN,
+    });
+    return (
+      mains[0]?.code ||
+      cornMain.value ||
+      FALLBACK_CORN_MAIN
+    );
+  }
+  return watchlist.value[0] || cornMain.value || FALLBACK_CORN_MAIN;
 }
 
 function ensureSelection() {
@@ -144,6 +192,12 @@ function ensureSelection() {
     selectedInst.value = q;
     return;
   }
+  if (props.listMode === "all") {
+    if (selectedInst.value) return;
+    selectedInst.value = defaultInstForMode();
+    syncUrl(selectedInst.value);
+    return;
+  }
   if (
     selectedInst.value &&
     watchlist.value.some(
@@ -152,7 +206,7 @@ function ensureSelection() {
   ) {
     return;
   }
-  selectedInst.value = watchlist.value[0] || cornMain.value || FALLBACK_CORN_MAIN;
+  selectedInst.value = defaultInstForMode();
   syncUrl(selectedInst.value);
 }
 
@@ -225,6 +279,10 @@ watch(
 
 watch(watchlist, () => {
   if (!hydrated.value) return;
+  if (props.listMode === "all") {
+    if (!selectedInst.value) selectInst(defaultInstForMode());
+    return;
+  }
   if (!watchlist.value.length) {
     if (
       !(
@@ -278,6 +336,7 @@ onMounted(async () => {
       <div class="markets-grid">
         <WatchlistPanel
           class="col-watch"
+          :mode="panelMode"
           :watchlist="watchlist"
           :selected-inst="selectedInst"
           :quotes="quotes"
@@ -303,10 +362,16 @@ onMounted(async () => {
           :session-high="selectedHigh"
           :session-low="selectedLow"
           :corn-main="displayCornMain"
+          :mark-as-main="selectedIsMain"
           :stale="stale"
           :loading="bootLoading"
           :in-watchlist="inWatchlist"
-          :empty-watchlist="hydrated && !watchlist.length && !selectedInst"
+          :empty-watchlist="
+            props.listMode === 'watchlist' &&
+            hydrated &&
+            !watchlist.length &&
+            !selectedInst
+          "
           @add-to-watchlist="onAddSelectedToWatchlist"
         />
 

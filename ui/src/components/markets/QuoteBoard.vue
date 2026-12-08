@@ -11,20 +11,25 @@ import {
   sessionChange,
 } from "./format";
 
-const props = defineProps<{
-  inst: string;
-  quote: Tick | null;
-  ticks: Tick[];
-  priceSeries: number[];
-  sessionBase: number | null;
-  sessionHigh: number | null;
-  sessionLow: number | null;
-  cornMain: string;
-  stale: boolean;
-  loading: boolean;
-  inWatchlist: boolean;
-  emptyWatchlist: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    inst: string;
+    quote: Tick | null;
+    ticks: Tick[];
+    priceSeries: number[];
+    sessionBase: number | null;
+    sessionHigh: number | null;
+    sessionLow: number | null;
+    cornMain: string;
+    /** When true, show 主力 badge even if inst ≠ cornMain (multi-product mains). */
+    markAsMain?: boolean;
+    stale: boolean;
+    loading: boolean;
+    inWatchlist: boolean;
+    emptyWatchlist: boolean;
+  }>(),
+  { markAsMain: false },
+);
 
 const emit = defineEmits<{
   "add-to-watchlist": [];
@@ -37,8 +42,9 @@ const prevLast = ref<number | null>(null);
 const name = computed(() => (props.inst ? instrumentName(props.inst) : "—"));
 const isMain = computed(
   () =>
-    Boolean(props.cornMain) &&
-    props.inst.toLowerCase() === props.cornMain.toLowerCase(),
+    props.markAsMain ||
+    (Boolean(props.cornMain) &&
+      props.inst.toLowerCase() === props.cornMain.toLowerCase()),
 );
 
 const chg = computed(() =>

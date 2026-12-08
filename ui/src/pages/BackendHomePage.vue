@@ -39,6 +39,8 @@ const tierName = computed(() => tierById(loadStoredTier()).name);
           <p class="bh-shortcut-row">
             <RouterLink :to="{ name: 'backend-markets' }">行情</RouterLink>
             <span class="bh-sep">·</span>
+            <RouterLink :to="{ name: 'backend-data' }">数据</RouterLink>
+            <span class="bh-sep">·</span>
             <RouterLink :to="{ name: 'backend-trading' }">交易台</RouterLink>
             <span class="bh-sep">·</span>
             <RouterLink :to="{ name: 'backend-portfolio' }">组合</RouterLink>

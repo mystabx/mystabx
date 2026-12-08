@@ -8,6 +8,7 @@ import {
 } from "../components/nav/navConfig";
 import { useAuth } from "../composables/useAuth";
 import BackendHomePage from "../pages/BackendHomePage.vue";
+import DataPage from "../pages/backend/DataPage.vue";
 import MarketsPage from "../pages/backend/MarketsPage.vue";
 import BackendStubPage from "../pages/BackendStubPage.vue";
 import DocsArticlePage from "../pages/DocsArticlePage.vue";
@@ -23,6 +24,7 @@ const portalDocRoutes = docsSlugs.map((slug) => ({
 
 const backendPageByRoute: Record<string, typeof BackendStubPage> = {
   "backend-markets": MarketsPage,
+  "backend-data": DataPage,
 };
 
 /** Fixed backend menus (§12) — paths from navConfig, never docs/<slug>. */

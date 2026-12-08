@@ -5,6 +5,7 @@ import {
   EXCHANGE_LABELS,
   EXCHANGE_ORDER,
   instrumentName,
+  mainInstrumentStubs,
   resolveExchange,
   type ExchangeId,
 } from "../../data/instruments.stub";
@@ -16,18 +17,23 @@ import {
   tickDir,
 } from "./format";
 
-const props = defineProps<{
-  watchlist: string[];
-  selectedInst: string;
-  quotes: Record<string, Tick>;
-  /** Per-inst chronological last prices for sparklines. */
-  priceHistory: Record<string, number[]>;
-  /** Session baseline last (first seen) for change %. */
-  sessionBase: Record<string, number>;
-  cornMain: string;
-  stale: boolean;
-  loading: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    /** watch = 自选 only（行情）; all = 主力合约 catalog（数据） */
+    mode?: "watch" | "all";
+    watchlist: string[];
+    selectedInst: string;
+    quotes: Record<string, Tick>;
+    /** Per-inst chronological last prices for sparklines. */
+    priceHistory: Record<string, number[]>;
+    /** Session baseline last (first seen) for change %. */
+    sessionBase: Record<string, number>;
+    cornMain: string;
+    stale: boolean;
+    loading: boolean;
+  }>(),
+  { mode: "watch" },
+);
 
 const emit = defineEmits<{
   select: [code: string];
@@ -46,6 +52,8 @@ const collapsed = ref<Record<string, boolean>>({});
 
 type Group = { exchange: ExchangeId; label: string; codes: string[] };
 
+const isAllMode = computed(() => props.mode === "all");
+
 const filteredWatchlist = computed(() => {
   const q = query.value.trim().toLowerCase();
   if (!q) return props.watchlist;
@@ -55,9 +63,26 @@ const filteredWatchlist = computed(() => {
   });
 });
 
+/** 主力-only catalog for「数据」; corn code follows live cornMain. */
+const mainCodes = computed(() => {
+  const q = query.value.trim().toLowerCase();
+  const stubs = mainInstrumentStubs({ cornMain: props.cornMain });
+  const list = q
+    ? stubs.filter(
+        (s) =>
+          s.code.toLowerCase().includes(q) || s.name.toLowerCase().includes(q),
+      )
+    : stubs;
+  return list.map((s) => s.code);
+});
+
+const activeCodes = computed(() =>
+  isAllMode.value ? mainCodes.value : filteredWatchlist.value,
+);
+
 const groups = computed<Group[]>(() => {
   const map = new Map<ExchangeId, string[]>();
-  for (const code of filteredWatchlist.value) {
+  for (const code of activeCodes.value) {
     const ex = resolveExchange(code);
     const list = map.get(ex) || [];
     list.push(code);
@@ -71,6 +96,7 @@ const groups = computed<Group[]>(() => {
 });
 
 const showAddFromSearch = computed(() => {
+  if (isAllMode.value) return false;
   const q = query.value.trim();
   if (!q) return false;
   if (filteredWatchlist.value.length > 0) return false;
@@ -85,9 +111,20 @@ function toggleGroup(ex: string) {
 }
 
 function isMain(code: string) {
+  if (isAllMode.value) return true;
   return (
     props.cornMain && code.toLowerCase() === props.cornMain.toLowerCase()
   );
+}
+
+function inWatchlist(code: string) {
+  const key = code.toLowerCase();
+  return props.watchlist.some((c) => c.toLowerCase() === key);
+}
+
+function onFavClick(code: string, ev: MouseEvent) {
+  ev.stopPropagation();
+  emit("add", code);
 }
 
 function quoteOf(code: string): Tick | undefined {
@@ -146,13 +183,13 @@ function runRemove(code: string) {
 </script>
 
 <template>
-  <aside class="wl" :class="{ 'is-stale': stale }">
+  <aside class="wl" :class="{ 'is-stale': stale, 'mode-all': isAllMode }">
     <div class="wl-search">
       <input
         v-model="query"
         type="search"
-        placeholder="代码 / 名称"
-        aria-label="搜索自选合约"
+        :placeholder="isAllMode ? '搜索主力合约' : '代码 / 名称'"
+        :aria-label="isAllMode ? '搜索主力合约' : '搜索自选合约'"
         autocomplete="off"
       />
     </div>
@@ -168,7 +205,7 @@ function runRemove(code: string) {
       <div class="skel-row" /><div class="skel-row" /><div class="skel-row" />
     </div>
 
-    <div v-else-if="!watchlist.length" class="wl-empty">
+    <div v-else-if="!isAllMode && !watchlist.length" class="wl-empty">
       <p>暂无自选</p>
       <button type="button" class="wl-link" @click="addOpen = true">+ 添加自选</button>
       <button type="button" class="wl-link" @click="emit('restore-default')">
@@ -184,7 +221,7 @@ function runRemove(code: string) {
       </p>
 
       <div
-        v-else-if="query.trim() && !filteredWatchlist.length"
+        v-else-if="query.trim() && !activeCodes.length"
         class="wl-empty tiny"
       >
         无匹配合约
@@ -234,6 +271,18 @@ function runRemove(code: string) {
                 {{ formatPct(changeOf(code).pct) }}
               </span>
               <button
+                v-if="isAllMode"
+                type="button"
+                class="wl-fav"
+                :class="{ on: inWatchlist(code) }"
+                :aria-label="inWatchlist(code) ? '已在自选' : '加入自选'"
+                :title="inWatchlist(code) ? '已在自选' : '加入自选'"
+                @click="onFavClick(code, $event)"
+              >
+                {{ inWatchlist(code) ? "★" : "☆" }}
+              </button>
+              <button
+                v-else
                 type="button"
                 class="wl-more"
                 aria-label="自选操作"
@@ -255,7 +304,7 @@ function runRemove(code: string) {
       </div>
     </template>
 
-    <div class="wl-foot">
+    <div v-if="!isAllMode" class="wl-foot">
       <button
         v-if="!addOpen"
         type="button"
@@ -424,6 +473,31 @@ function runRemove(code: string) {
 .wl-last.chg-down,
 .wl-pct.chg-down {
   color: var(--up);
+}
+
+.wl-fav {
+  border: none;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  font-size: 12px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.wl-fav:hover {
+  color: var(--accent);
+}
+
+.wl-fav.on {
+  color: var(--accent);
+  cursor: default;
 }
 
 .wl-more {
