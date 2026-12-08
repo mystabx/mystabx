@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.30 |
+| 版本 | v0.6.31 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | **v0.6.30**：Upgrade / PaidContentCard 英文字体改 `--font-sans`（Inter）。**v0.6.29**：x.y.z 版本规范与 changelog。**v0.6.28**：首页发现区 + `PaidContentCard`。明细见 [changelog.md](changelog.md) |
+| 状态 | **v0.6.31**：顶栏去掉游客登录/注册；Auth OAuth 方标与底部说明打磨。**v0.6.30**：PaidContentCard `--font-sans`。明细见 [changelog.md](changelog.md) |
 
 ## 1. 一句话定位
 
@@ -427,9 +427,9 @@ v0.6.24 起，行情 / 交易 / 风控 / 回测等**既是侧栏一级目录**�
 
 | 项 | 说明 |
 | --- | --- |
-| 顶栏右侧 | 游客：登录 / 注册；已登录：用户芯片 + 退出（保留 GitHub 胶囊） |
-| 侧栏底部 | 游客：登录引导文案 + 登录/注册；已登录：用户 pill + 退出；Upgrade 卡保留 |
-| 弹层 | 登录 / 注册 Tab；注册与忘记密码：邮箱 + 验证码 + 密码（`api/authMail.ts` stub）；第三方：微信、飞书、GitHub（官方 SVG） |
+| 顶栏右侧 | **v0.6.31**：游客不再显示登录/注册；已登录：用户芯片 + 退出（保留 GitHub 胶囊） |
+| 侧栏底部 | 游客：登录引导文案 + 登录/注册（**游客鉴权主入口**）；已登录：用户 pill + 退出；Upgrade 卡保留 |
+| 弹层 | 登录 / 注册 Tab；注册与忘记密码：邮箱 + 验证码 + 密码（`api/authMail.ts` stub）；第三方：微信、飞书、GitHub（官方 SVG，固定 20×20 方框 + `object-fit: contain`）；底部为柔和免责说明（无刺眼 monospace 路径） |
 | 状态 | `composables/useAuth`：`guest \| signedIn`，localStorage 持久化 |
 | 防误拖 | 侧栏/顶栏 `user-select` / `-webkit-user-drag: none` + `dragstart` preventDefault |
 | 环境芯片 | 首页顶栏已移除；可复用 `components/debug/EnvStatusChip.vue`（debug/admin） |
@@ -715,4 +715,5 @@ v1 静态数据放在 `ui/src/data/home-discover.ts`（或暂留 `App.vue`）；
 - **v0.6.27**：游客登录/注册入口（顶栏 + 侧栏底）与 Auth 弹层 stub；`useAuth`；签到依赖登录；侧栏/顶栏防误拖；新增 §10.10。  
 - **v0.6.28**：首页 Brokers / Start here 按 §11 换 mystabx 数据；`PaidContentCard`（全宽 + 紧凑）；顶栏移除环境芯片并抽出 `EnvStatusChip`；注册/忘记密码邮箱+验证码；微信/飞书官方 SVG。  
 - **v0.6.29**：建立产品 **x.y.z** 版本规范（[versioning.md](versioning.md)）与 z 级明细（[changelog.md](changelog.md)）；README 版本表收敛为 x/y 总结。  
-- **v0.6.30**：Upgrade / `PaidContentCard` 英文标题改几何无衬线 `--font-sans`（Inter → Hanken）；中文仍 `--font-ui`；去掉这些标题上的 Instrument Serif。
+- **v0.6.30**：Upgrade / `PaidContentCard` 英文标题改几何无衬线 `--font-sans`（Inter → Hanken）；中文仍 `--font-ui`；去掉这些标题上的 Instrument Serif。  
+- **v0.6.31**：顶栏移除游客登录/注册（侧栏底保留）；Auth 微信/飞书换官方方标 SVG 并锁定 20×20；底部 stub 说明改为免责式排版。

@@ -22,7 +22,7 @@ src/
   assets/brand/           # 预留；运行时字标仍用 public/
 ```
 
-首页为 **quant.land / quants.md 风格布局克隆**。左侧 **§10.1 IA**（首页 / 浏览 / 学习）带 hover/active 与防误拖；游客在顶栏右侧与侧栏底部显示 **登录 / 注册**；已登录显示用户 stub + 退出。Upgrade & guide 打开会员弹层（**Lite / Pro / Ultra**）。PaidContentCard / Upgrade 英文标题用 **Inter**（`--font-sans`），中文 UI 用 **Hanken**（`--font-ui`）。CTP `/ws/md` 仍订阅玉米主力。
+首页为 **quant.land / quants.md 风格布局克隆**。左侧 **§10.1 IA**（首页 / 浏览 / 学习）带 hover/active 与防误拖；游客 **登录 / 注册** 在侧栏底部（顶栏不放）；已登录显示用户 stub + 退出。Upgrade & guide 打开会员弹层（**Lite / Pro / Ultra**）。PaidContentCard / Upgrade 英文标题用 **Inter**（`--font-sans`），中文 UI 用 **Hanken**（`--font-ui`）。CTP `/ws/md` 仍订阅玉米主力。
 
 ```bash
 cd ui && npm install && npm run dev

@@ -5,7 +5,7 @@ import { useTheme } from "../../composables/useTheme";
 
 const { chromeGlass } = useChromeGlass();
 const { theme, toggleTheme } = useTheme();
-const { isGuest, isSignedIn, user, openAuth, signOut } = useAuth();
+const { isSignedIn, user, signOut } = useAuth();
 </script>
 
 <template>
@@ -55,15 +55,7 @@ const { isGuest, isSignedIn, user, openAuth, signOut } = useAuth();
         </svg>
       </button>
 
-      <div v-if="isGuest" class="auth-actions">
-        <button type="button" class="btn btn-sm auth-login" draggable="false" @click="openAuth('login')">
-          登录
-        </button>
-        <button type="button" class="btn btn-sm btn-primary auth-register" draggable="false" @click="openAuth('register')">
-          注册
-        </button>
-      </div>
-      <div v-else-if="isSignedIn" class="auth-user-chip">
+      <div v-if="isSignedIn" class="auth-user-chip">
         <button
           type="button"
           class="user-chip"
