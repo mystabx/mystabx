@@ -35,14 +35,22 @@ function getChannel(): BroadcastChannel | null {
   return channel;
 }
 
-function openNamed(role: ShellTabRole) {
+function openNamed(role: ShellTabRole): boolean {
   // Do not use noopener — named targets must stay addressable for reuse.
+  // Must run inside the click turn; awaiting first lets the browser block the popup.
   const w = window.open(urlFor(role), WINDOW_NAME[role]);
+  if (!w || w.closed) return false;
   try {
-    w?.focus();
+    w.focus();
   } catch {
     /* ignore */
   }
+  return true;
+}
+
+/** Last resort when popup is blocked: navigate this tab. */
+function navigateHere(role: ShellTabRole) {
+  window.location.hash = role === "backend" ? "/backend/home" : "/home";
 }
 
 function requestFocus(role: ShellTabRole): Promise<boolean> {
@@ -102,8 +110,8 @@ export function bindShellTabRole(role: ShellTabRole) {
   });
 }
 
-/** Open or focus 量化平台演示（后台）. Portal tab stays. */
-export async function openOrFocusBackendTab() {
+/** Open or focus 量化平台演示（后台）. Portal tab stays when popup allowed. */
+export function openOrFocusBackendTab() {
   if (typeof window === "undefined") return;
   if (localRole === "backend") {
     try {
@@ -113,12 +121,14 @@ export async function openOrFocusBackendTab() {
     }
     return;
   }
-  const focused = await requestFocus("backend");
-  if (!focused) openNamed("backend");
+  // Named window.open first (sync, gesture-safe) — reuses mystabx-backend if open.
+  // BroadcastChannel is best-effort for peers that lost window.name.
+  void requestFocus("backend");
+  if (!openNamed("backend")) navigateHere("backend");
 }
 
-/** Open or focus 知识平台（门户）. Backend tab stays. */
-export async function openOrFocusPortalTab() {
+/** Open or focus 知识平台（门户）. Backend tab stays when popup allowed. */
+export function openOrFocusPortalTab() {
   if (typeof window === "undefined") return;
   if (localRole === "portal") {
     try {
@@ -128,8 +138,8 @@ export async function openOrFocusPortalTab() {
     }
     return;
   }
-  const focused = await requestFocus("portal");
-  if (!focused) openNamed("portal");
+  void requestFocus("portal");
+  if (!openNamed("portal")) navigateHere("portal");
 }
 
 /** @deprecated use openOrFocusBackendTab */
