@@ -1,0 +1,85 @@
+:root {
+  color-scheme: light;
+  --bg0: #0f1419;
+  --bg1: #1a2332;
+  --fg: #e8eef7;
+  --muted: #8b9bb4;
+  --ok: #3ecf8e;
+  --bad: #f07178;
+  --accent: #5b9fd4;
+  font-family: "IBM Plex Sans", "Segoe UI", "PingFang SC", sans-serif;
+  line-height: 1.45;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, #24344a 0%, transparent 55%),
+    radial-gradient(900px 500px at 90% 0%, #1c2a22 0%, transparent 50%),
+    linear-gradient(160deg, var(--bg0), var(--bg1));
+  color: var(--fg);
+}
+
+.shell {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 3.5rem 1.5rem 4rem;
+}
+
+.brand {
+  font-size: 2.25rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  margin: 0 0 0.5rem;
+}
+
+.lede {
+  margin: 0 0 1.75rem;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.panel {
+  border: 1px solid rgba(232, 238, 247, 0.12);
+  background: rgba(15, 20, 25, 0.45);
+  padding: 1rem 1.15rem;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.35rem 0;
+}
+
+.label {
+  color: var(--muted);
+}
+
+.value.ok {
+  color: var(--ok);
+}
+
+.value.bad {
+  color: var(--bad);
+}
+
+.meta {
+  margin-top: 1.25rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+a {
+  color: var(--accent);
+}

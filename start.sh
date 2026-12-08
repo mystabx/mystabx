@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# mystabx local stack launcher (docs/architecture.md §3 — Vue + C++ API)
-# Default: api (mystabx-server) then ui (Vite). Gateway is optional (--with-gateway).
+# mystabx local stack launcher (docs/architecture.md §3 — Vue + API)
+# Default: api (mystabx-server or python bridge) then ui (Vite). Gateway optional.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,6 +28,8 @@ GATEWAY_BIN_CANDIDATES=(
   "${ROOT}/build/mystabx-gateway"
   "${ROOT}/build/bin/mystabx-gateway"
 )
+# Thin Python bridge until C++ mystabx-server is built.
+API_PY_SCRIPT="${ROOT}/api/dev_server.py"
 
 WITH_GATEWAY=0
 CMD="start"
@@ -35,6 +37,7 @@ PIDS=()
 CHILD_NAMES=()
 CLEANED=0
 EXIT_CODE=0
+API_IMPL="" # cpp | python
 
 blue_link() {
   local url="$1"
@@ -55,10 +58,10 @@ usage() {
 Usage: ./start.sh [command] [options]
 
 Commands:
-  start          Check deps and start the local stack (default)
+  start          Check deps, bootstrap if needed, start the local stack (default)
   stop           Stop processes tracked under .run/pids/
   status         Show pid files, ports, and binary readiness
-  check          Dependency / scaffold readiness only (no start)
+  check          Dependency / readiness only (no start)
   help           Show this help
 
 Options (start):
@@ -67,9 +70,13 @@ Options (start):
   --ui-port N      Vite port (default 5173)
 
 Stack (architecture v0.6.x):
-  1. api/  → mystabx-server   REST/WS   http://127.0.0.1:8080/
-  2. ui/   → Vite dev server            http://127.0.0.1:5173/
-  3. gateway/ → mystabx-gateway         optional (--with-gateway)
+  1. api/  → mystabx-server (C++) or api/dev_server.py   http://127.0.0.1:8080/
+  2. ui/   → Vite dev server                             http://127.0.0.1:5173/
+  3. gateway/ → mystabx-gateway                          optional (--with-gateway)
+
+Bootstrap:
+  - Missing ui/node_modules → npm install (when package.json present)
+  - Missing C++ mystabx-server → use Python api/dev_server.py if available
 
 Stop:
   Ctrl+C in the start terminal, or: ./start.sh stop
@@ -101,6 +108,35 @@ find_bin() {
       return 0
     fi
   done
+  return 1
+}
+
+resolve_python() {
+  if command -v python3 >/dev/null 2>&1; then
+    command -v python3
+    return 0
+  fi
+  if command -v python >/dev/null 2>&1; then
+    command -v python
+    return 0
+  fi
+  return 1
+}
+
+# Sets API_IMPL to cpp|python; prints a human label on stdout when found.
+resolve_api() {
+  local server py
+  if server="$(find_bin "${SERVER_BIN_CANDIDATES[@]}")"; then
+    API_IMPL="cpp"
+    printf '%s\n' "$server"
+    return 0
+  fi
+  if [[ -f "$API_PY_SCRIPT" ]] && py="$(resolve_python)"; then
+    API_IMPL="python"
+    printf '%s\n' "${py} ${API_PY_SCRIPT}"
+    return 0
+  fi
+  API_IMPL=""
   return 1
 }
 
@@ -214,13 +250,16 @@ cmd_status() {
   log "root: ${ROOT}"
   log "logs: ${LOG_DIR}"
   echo
-  log "binaries:"
-  local server gateway
+  log "binaries / api:"
+  local server
   if server="$(find_bin "${SERVER_BIN_CANDIDATES[@]}")"; then
     printf '  mystabx-server   %s\n' "$server"
+  elif [[ -f "$API_PY_SCRIPT" ]]; then
+    printf '  api (python)     %s\n' "$API_PY_SCRIPT"
   else
-    printf '  mystabx-server   (missing — api/ still scaffold)\n'
+    printf '  api              (missing)\n'
   fi
+  local gateway
   if gateway="$(find_bin "${GATEWAY_BIN_CANDIDATES[@]}")"; then
     printf '  mystabx-gateway  %s\n' "$gateway"
   else
@@ -250,13 +289,41 @@ cmd_status() {
   fi
 }
 
+ensure_ui_deps() {
+  local mode="${1:-soft}" # soft=warn; hard=die; bootstrap=npm install then hard
+  if [[ ! -f "${ROOT}/ui/package.json" ]]; then
+    if [[ "$mode" == "soft" ]]; then
+      warn "ui/package.json missing"
+      return 1
+    fi
+    die "ui/package.json missing — cannot start Vite UI"
+  fi
+  if [[ -d "${ROOT}/ui/node_modules" ]]; then
+    ok "ui/node_modules present"
+    return 0
+  fi
+  if [[ "$mode" == "soft" ]]; then
+    warn "ui/node_modules missing — start will run: (cd ui && npm install)"
+    return 1
+  fi
+  require_cmd npm
+  require_cmd node
+  log "ui/node_modules missing — running npm install"
+  (
+    cd "${ROOT}/ui"
+    npm install
+  ) || die "npm install failed in ui/"
+  [[ -d "${ROOT}/ui/node_modules" ]] || die "ui/node_modules still missing after npm install"
+  ok "ui deps installed"
+  return 0
+}
+
 check_deps() {
   local mode="${1:-soft}" # soft = warn; hard = die on missing for start
   local ok_all=1
 
   if ! command -v cmake >/dev/null 2>&1; then
-    warn "cmake not found (needed to build C++ api/gateway)"
-    ok_all=0
+    warn "cmake not found (needed later to build C++ api/gateway; Python bridge does not need it)"
   else
     ok "cmake: $(command -v cmake)"
   fi
@@ -279,8 +346,12 @@ check_deps() {
     warn "ui/package.json missing"
     ok_all=0
   elif [[ ! -d "${ROOT}/ui/node_modules" ]]; then
-    warn "ui/node_modules missing — when UI deps land: (cd ui && npm install)"
-    ok_all=0
+    if [[ "$mode" == "hard" ]]; then
+      ensure_ui_deps bootstrap || ok_all=0
+    else
+      warn "ui/node_modules missing — will auto npm install on start"
+      # Not a hard blocker for check: bootstrap is available.
+    fi
   else
     ok "ui/node_modules present"
   fi
@@ -288,8 +359,10 @@ check_deps() {
   local server
   if server="$(find_bin "${SERVER_BIN_CANDIDATES[@]}")"; then
     ok "mystabx-server: ${server}"
+  elif [[ -f "$API_PY_SCRIPT" ]] && resolve_python >/dev/null; then
+    ok "api bridge: ${API_PY_SCRIPT} (python; C++ mystabx-server not built yet)"
   else
-    warn "mystabx-server binary not built yet (api/ is scaffold; expected under build/)"
+    warn "no API: need mystabx-server under build/ or ${API_PY_SCRIPT} + python3"
     ok_all=0
   fi
 
@@ -305,22 +378,27 @@ check_deps() {
 
   if [[ "$mode" == "hard" && "$ok_all" -ne 1 ]]; then
     echo
-    die "stack not ready — scaffold placeholders only. Implement api (mystabx-server) and ui deps, then re-run. Use: ./start.sh check"
+    die "stack not ready — install node/npm, ensure api/dev_server.py or mystabx-server, then re-run. Use: ./start.sh check"
   fi
 
   return 0
 }
 
+print_urls() {
+  printf '  UI     '
+  blue_link "http://${UI_HOST}:${UI_PORT}/"
+  printf '  API    '
+  blue_link "http://${API_HOST}:${API_PORT}/"
+  printf '  health '
+  blue_link "http://${API_HOST}:${API_PORT}/api/health"
+}
+
 cmd_check() {
-  log "dependency / scaffold check (no processes started)"
+  log "dependency / readiness check (no processes started)"
   check_deps soft
   echo
   log "URLs (when running):"
-  printf '  UI   '
-  blue_link "http://${UI_HOST}:${UI_PORT}/"
-  printf '  API  '
-  blue_link "http://${API_HOST}:${API_PORT}/"
-  printf '  health (planned): http://%s:%s/api/health\n' "$API_HOST" "$API_PORT"
+  print_urls
   if [[ "$WITH_GATEWAY" -eq 1 ]]; then
     log "gateway: requested (--with-gateway); starts only if executable exists"
   else
@@ -348,22 +426,32 @@ wait_for_port() {
 }
 
 start_api() {
-  local server
-  server="$(find_bin "${SERVER_BIN_CANDIDATES[@]}")" \
-    || die "mystabx-server not found under build/ — api/ still scaffold"
+  local resolved
+  if ! resolved="$(resolve_api)"; then
+    die "no API available — build mystabx-server or keep api/dev_server.py + python3"
+  fi
 
   if port_in_use "$API_HOST" "$API_PORT"; then
     die "API port ${API_HOST}:${API_PORT} already in use"
   fi
 
   local log_file="${LOG_DIR}/api-server.log"
-  log "starting api (mystabx-server ${API_HOST}:${API_PORT}) → ${log_file}"
-  (
-    # Prefer env knobs when the binary supports them; ignore if not.
-    export MYSTABX_API_HOST="$API_HOST"
-    export MYSTABX_API_PORT="$API_PORT"
-    "$server" --host "$API_HOST" --port "$API_PORT"
-  ) >"$log_file" 2>&1 &
+  export MYSTABX_API_HOST="$API_HOST"
+  export MYSTABX_API_PORT="$API_PORT"
+
+  if [[ "$API_IMPL" == "cpp" ]]; then
+    log "starting api (mystabx-server ${API_HOST}:${API_PORT}) → ${log_file}"
+    (
+      "$resolved" --host "$API_HOST" --port "$API_PORT"
+    ) >"$log_file" 2>&1 &
+  else
+    local py
+    py="$(resolve_python)" || die "python3 not found (needed for api/dev_server.py)"
+    log "starting api (python bridge ${API_HOST}:${API_PORT}) → ${log_file}"
+    (
+      "$py" "$API_PY_SCRIPT" --host "$API_HOST" --port "$API_PORT"
+    ) >"$log_file" 2>&1 &
+  fi
   local pid=$!
   track "api-server" "$pid"
   wait_for_port "api" "$API_HOST" "$API_PORT" "$pid" "$log_file" 25
@@ -386,13 +474,10 @@ start_gateway() {
     # Historical mock binaries often smoke-start then exit; treat clean exit as OK.
     ok "gateway started (process exited; see ${log_file} if unexpected)"
     clear_pid "gateway"
-    # Remove from tracked long-running wait list by leaving CLEANED path alone —
-    # drop last track entry if it matches this short-lived pid.
     local last=$(( ${#PIDS[@]} - 1 ))
     if [[ "$last" -ge 0 && "${PIDS[$last]}" == "$pid" ]]; then
       unset "PIDS[$last]"
       unset "CHILD_NAMES[$last]"
-      # Compact arrays (bash 3.2 / macOS)
       PIDS=("${PIDS[@]+"${PIDS[@]}"}")
       CHILD_NAMES=("${CHILD_NAMES[@]+"${CHILD_NAMES[@]}"}")
     fi
@@ -404,9 +489,7 @@ start_gateway() {
 start_ui() {
   require_cmd npm
   require_cmd node
-  if [[ ! -d "${ROOT}/ui/node_modules" ]]; then
-    die "ui/node_modules missing — run: (cd ui && npm install)"
-  fi
+  ensure_ui_deps bootstrap
   if port_in_use "$UI_HOST" "$UI_PORT"; then
     die "frontend port ${UI_HOST}:${UI_PORT} already in use"
   fi
@@ -418,7 +501,7 @@ start_ui() {
   ) >"$log_file" 2>&1 &
   local pid=$!
   track "ui-vite" "$pid"
-  wait_for_port "ui" "$UI_HOST" "$UI_PORT" "$pid" "$log_file" 30
+  wait_for_port "ui" "$UI_HOST" "$UI_PORT" "$pid" "$log_file" 40
 }
 
 cmd_start() {
@@ -440,11 +523,12 @@ cmd_start() {
 
   echo
   log "stack ready"
-  printf '  UI   '
-  blue_link "http://${UI_HOST}:${UI_PORT}/"
-  printf '  API  '
-  blue_link "http://${API_HOST}:${API_PORT}/"
-  printf '  health (planned): http://%s:%s/api/health\n' "$API_HOST" "$API_PORT"
+  print_urls
+  if [[ "$API_IMPL" == "python" ]]; then
+    log "api impl: python bridge (api/dev_server.py) — replace with C++ mystabx-server when ready"
+  else
+    log "api impl: mystabx-server (C++)"
+  fi
   if [[ "$WITH_GATEWAY" -eq 1 ]]; then
     log "gateway: included"
   fi

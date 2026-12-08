@@ -1,7 +1,13 @@
 # ui
 
-Vue 3 + Vite + TypeScript 浏览器界面（规划目录）。
+Vue 3 + Vite + TypeScript 浏览器界面。
 
-本阶段仅占位：`package.json`、`vite.config.ts`、`src/`。实现阶段再接入页面、图表与后端代理。
+最小可运行本地栈：`index.html`、`src/App.vue`（拉取 `/api/health`）、Vite 开发代理。
 
-开发期由 Vite 代理 `/api` 与 `/ws` 到本机 C++ 后端；生产期构建产物由后端托管。
+```bash
+cd ui && npm install && npm run dev
+```
+
+开发期由 Vite 代理 `/api` 与 `/ws` 到 `http://127.0.0.1:8080`；生产期构建产物将由 C++ 后端托管。
+
+`./start.sh` 在缺少 `node_modules` 时会自动执行 `npm install`。
