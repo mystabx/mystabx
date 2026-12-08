@@ -72,6 +72,8 @@ router.beforeEach((to) => {
   if (!to.meta.requiresAuth) return true;
   const { isSignedIn, openAuth } = useAuth();
   if (isSignedIn.value) return true;
-  openAuth("login");
+  // Guest hit a backend URL (e.g. pasted hash): after login, stay in this tab on that route.
+  const hash = to.fullPath.startsWith("/") ? to.fullPath : `/${to.fullPath}`;
+  openAuth("login", { continue: { kind: "backend_route", hash } });
   return { name: homeNav.slug };
 });

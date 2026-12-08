@@ -2,9 +2,14 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.51**（2026-12-08，Asia/Shanghai）
+当前版本：**v0.6.52**（2026-12-08，Asia/Shanghai）
 
 ---
+
+## v0.6.52 — 2026-12-08
+
+- 游客从顶栏「量化平台演示」打开 Auth：登录成功后**新标签**打开 `#/backend/home`；侧栏等门户入口登录仍留在门户。
+- 直达后台路由被守卫拦下时，登录成功后本页进入目标后台 hash；`useAuth` 增加 `AuthContinue` / `openBackendInNewTab`。
 
 ## v0.6.51 — 2026-12-08
 

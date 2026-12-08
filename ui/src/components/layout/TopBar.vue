@@ -9,16 +9,11 @@ const route = useRoute();
 const router = useRouter();
 const { chromeGlass } = useChromeGlass();
 const { theme, toggleTheme } = useTheme();
-const { isGuest, openAuth } = useAuth();
+const { isGuest, openAuth, openBackendInNewTab } = useAuth();
 
 const isBackend = computed(
   () => route.meta.shell === "backend" || String(route.path).startsWith("/backend"),
 );
-
-function openBackendTab() {
-  const url = `${window.location.origin}${window.location.pathname}#/backend/home`;
-  window.open(url, "_blank", "noopener,noreferrer");
-}
 
 function onDemoPlatform() {
   if (isBackend.value) {
@@ -26,10 +21,11 @@ function onDemoPlatform() {
     return;
   }
   if (isGuest.value) {
-    openAuth("login");
+    // After login, open 后台 in a new tab (same as signed-in demo flow).
+    openAuth("login", { continue: { kind: "backend_new_tab" } });
     return;
   }
-  openBackendTab();
+  openBackendInNewTab();
 }
 </script>
 

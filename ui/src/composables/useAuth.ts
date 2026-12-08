@@ -6,6 +6,12 @@ export type AuthStatus = "guest" | "signedIn";
 export type AuthMode = "login" | "register" | "forgot";
 export type AuthProvider = "wechat" | "feishu" | "github" | "email";
 
+/** After successful auth: portal stays put; demo / backend guard continues. */
+export type AuthContinue =
+  | null
+  | { kind: "backend_new_tab" }
+  | { kind: "backend_route"; hash?: string };
+
 export type AuthUser = {
   id: string;
   displayName: string;
@@ -15,11 +21,21 @@ export type AuthUser = {
 };
 
 const AUTH_KEY = "mystabx-auth-user";
+const BACKEND_HOME_HASH = "/backend/home";
 
 const user = ref<AuthUser | null>(null);
 const authOpen = ref(false);
 const authMode = ref<AuthMode>("login");
 const authFlash = ref("");
+const authContinue = ref<AuthContinue>(null);
+
+export function backendHomeUrl(): string {
+  return `${window.location.origin}${window.location.pathname}#${BACKEND_HOME_HASH}`;
+}
+
+export function openBackendInNewTab(): void {
+  window.open(backendHomeUrl(), "_blank", "noopener,noreferrer");
+}
 
 function loadUser(): AuthUser | null {
   try {
@@ -60,14 +76,38 @@ function markRegistered() {
 }
 
 export function useAuth() {
-  function openAuth(mode: AuthMode = "login") {
+  function openAuth(mode: AuthMode = "login", opts?: { continue?: AuthContinue }) {
     authMode.value = mode;
     authFlash.value = "";
+    // Portal login/register omits continue → stay on portal after success.
+    authContinue.value = opts?.continue ?? null;
     authOpen.value = true;
   }
 
   function closeAuth() {
     authOpen.value = false;
+    authContinue.value = null;
+  }
+
+  function fulfillAuthContinue() {
+    const next = authContinue.value;
+    authContinue.value = null;
+    if (!next) return;
+    if (next.kind === "backend_new_tab") {
+      openBackendInNewTab();
+      return;
+    }
+    if (next.kind === "backend_route") {
+      const hash = next.hash || BACKEND_HOME_HASH;
+      window.location.hash = hash.startsWith("#") ? hash.slice(1) : hash;
+    }
+  }
+
+  function finishSignedIn(flash: string) {
+    markRegistered();
+    authFlash.value = flash;
+    authOpen.value = false;
+    fulfillAuthContinue();
   }
 
   function signInLocal(email: string, password: string) {
@@ -90,9 +130,7 @@ export function useAuth() {
       avatarUrl: null,
       provider: "email",
     });
-    markRegistered();
-    authFlash.value = localCheck === true ? "登录成功（本地测试账号）" : "登录成功（本地 stub）";
-    authOpen.value = false;
+    finishSignedIn(localCheck === true ? "登录成功（本地测试账号）" : "登录成功（本地 stub）");
     return true;
   }
 
@@ -120,9 +158,7 @@ export function useAuth() {
       provider: "email",
     });
     clearCode(trimmed, "register");
-    markRegistered();
-    authFlash.value = "注册成功（邮箱验证 stub）";
-    authOpen.value = false;
+    finishSignedIn("注册成功（邮箱验证 stub）");
     return true;
   }
 
@@ -147,9 +183,7 @@ export function useAuth() {
       avatarUrl: null,
       provider: "email",
     });
-    markRegistered();
-    authFlash.value = "密码已重置（stub）并登录";
-    authOpen.value = false;
+    finishSignedIn("密码已重置（stub）并登录");
     return true;
   }
 
@@ -168,14 +202,13 @@ export function useAuth() {
       avatarUrl: null,
       provider,
     });
-    markRegistered();
-    authFlash.value = `${label}登录成功（OAuth 占位）`;
-    authOpen.value = false;
+    finishSignedIn(`${label}登录成功（OAuth 占位）`);
   }
 
   function signOut() {
     persist(null);
     authFlash.value = "";
+    authContinue.value = null;
   }
 
   return {
@@ -188,6 +221,7 @@ export function useAuth() {
     authFlash,
     openAuth,
     closeAuth,
+    openBackendInNewTab,
     signInLocal,
     requestCode,
     registerWithCode,
