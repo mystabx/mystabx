@@ -111,7 +111,12 @@ function toggleThemeSubmenu() {
 
 function onPickTheme(pref: ThemePreference) {
   setThemePreference(pref);
-  stubNote.value = "";
+  stubNote.value =
+    pref === "system"
+      ? "已跟随系统外观（prefers-color-scheme）"
+      : pref === "dark"
+        ? "已切换到暗色"
+        : "已切换到亮色";
 }
 
 function onSignOut() {

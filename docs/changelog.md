@@ -2,9 +2,13 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.42**（2026-12-08，Asia/Shanghai）
+当前版本：**v0.6.43**（2026-12-08，Asia/Shanghai）
 
 ---
+
+## v0.6.43 — 2026-12-08
+
+- 主题「跟随系统」加固：`prefers-color-scheme` 解析 + 单一 `change` 监听（legacy `addListener` 回退）；选中时立即同步 OS；`html` 同步 `color-scheme`。
 
 ## v0.6.42 — 2026-12-08
 

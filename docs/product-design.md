@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.42 |
+| 版本 | v0.6.43 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | **v0.6.42**：门户 docs 子目录浏览 + 后台新标签同壳；GNU AGPL-3.0。明细见 [changelog.md](changelog.md) |
+| 状态 | **v0.6.43**：跟随系统主题加固（prefers-color-scheme + change）。明细见 [changelog.md](changelog.md) |
 | 许可证 | **GNU AGPL-3.0**（根目录 [LICENSE](../LICENSE)）；第三方 CTP 等仍随厂商要求 |
 
 ## 1. 一句话定位
