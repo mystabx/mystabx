@@ -15,9 +15,11 @@ import {
   savePointsBalance,
   saveStoredTier,
   tierById,
-} from "./membership";
+} from "../../api/membership";
+import { useAuth } from "../../composables/useAuth";
 
 const open = defineModel<boolean>("open", { default: false });
+const { isSignedIn, openAuth } = useAuth();
 
 const cycle = ref<BillingCycle>("yearly");
 const selected = ref<TierId>("pro");
@@ -38,6 +40,11 @@ function refreshPoints() {
 }
 
 function onCheckIn() {
+  if (!isSignedIn.value) {
+    checkinFlash.value = "请先登录后再签到";
+    openAuth("login");
+    return;
+  }
   ensureRegisteredStub();
   const next = checkInToday(10);
   if (next == null) {

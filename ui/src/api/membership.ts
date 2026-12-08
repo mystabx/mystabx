@@ -1,7 +1,8 @@
 /** Membership upgrade + daily check-in points (localStorage stub until auth/pay). */
 
 export type BillingCycle = "monthly" | "yearly";
-export type TierId = "lite" | "pro" | "pro_plus" | "ultra";
+/** Three tiers only — Pro+ removed. */
+export type TierId = "lite" | "pro" | "ultra";
 export type RedeemMode = "none" | "discount" | "coupon";
 
 export type MembershipTier = {
@@ -32,41 +33,29 @@ export const MEMBERSHIP_TIERS: MembershipTier[] = [
     id: "pro",
     name: "Pro",
     tagline: "动手搭建",
-    monthly: 49,
-    yearly: 468,
+    monthly: 69,
+    yearly: 660,
     highlight: true,
     benefits: [
       "含 Lite 全部权益",
       "完整搭建指南与检查清单",
       "CTP 仿真对接模板下载",
+      "回测 / 风控专题与代码示例",
       "命令与配置模板库",
-      "积分兑升级折扣",
-    ],
-  },
-  {
-    id: "pro_plus",
-    name: "Pro+",
-    tagline: "研究加强",
-    monthly: 99,
-    yearly: 948,
-    benefits: [
-      "含 Pro 全部权益",
-      "回测 / 风控专题全文",
-      "代码示例与因子片段",
-      "优先文档更新推送（占位）",
-      "积分兑券（结算抵扣）",
+      "积分兑折扣或优惠券",
     ],
   },
   {
     id: "ultra",
     name: "Ultra",
     tagline: "全站参考",
-    monthly: 199,
-    yearly: 1908,
+    monthly: 169,
+    yearly: 1620,
     benefits: [
-      "含 Pro+ 全部权益",
+      "含 Pro 全部权益",
       "实盘前检查与风控专章",
       "接口约定与 schemas 全量",
+      "优先文档更新推送（占位）",
       "一对一搭建答疑额度（占位）",
       "积分双倍签到（占位）",
     ],
@@ -148,7 +137,9 @@ export function checkInToday(award = 10): number | null {
 export function loadStoredTier(): TierId {
   try {
     const t = localStorage.getItem(TIER_KEY);
-    if (t === "lite" || t === "pro" || t === "pro_plus" || t === "ultra") return t;
+    if (t === "lite" || t === "pro" || t === "ultra") return t;
+    // Legacy Pro+ → Pro
+    if (t === "pro_plus") return "pro";
   } catch {
     /* ignore */
   }

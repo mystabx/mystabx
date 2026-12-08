@@ -1,16 +1,17 @@
 {
   "name": "mystabx-ui",
   "private": true,
-  "version": "0.6.25",
+  "version": "0.6.27",
   "type": "module",
-  "description": "mystabx Vue 3 browser UI (IA sidebar + membership upgrade stub + CTP md WS quote chip)",
+  "description": "mystabx Vue 3 browser UI (layered src + guest auth + Lite/Pro/Ultra)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
-    "vue": "^3.5.13"
+    "vue": "^3.5.13",
+    "vue-router": "^4.6.5"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.1",
