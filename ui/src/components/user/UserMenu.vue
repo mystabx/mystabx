@@ -167,6 +167,11 @@ onUnmounted(() => {
           </div>
           <div v-if="user?.email" class="um-email">{{ user.email }}</div>
         </div>
+        <button type="button" class="um-close" aria-label="关闭用户菜单" @click="dismiss">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" stroke-linecap="round" />
+          </svg>
+        </button>
       </header>
 
       <div class="um-cta-block">
