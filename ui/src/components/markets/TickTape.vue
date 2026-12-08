@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Tick } from "../../api/types";
-import { formatPrice, formatTickTime, formatVol } from "./format";
+import { formatPrice, formatTickTime, formatVol, tickDir } from "./format";
 
 defineProps<{
   ticks: Tick[];
@@ -12,19 +12,23 @@ const emit = defineEmits<{
   "update:paused": [value: boolean];
   clear: [];
 }>();
+
+function rowDir(t: Tick, prev: Tick | undefined) {
+  return tickDir(t.last, prev?.last ?? t.bid1 ?? undefined);
+}
 </script>
 
 <template>
   <section class="tape" :class="{ 'is-stale': stale, 'is-paused': paused }">
     <header class="tape-head">
-      <h3>Tick 流水</h3>
+      <h3>成交明细</h3>
       <div class="tape-actions">
         <button
           type="button"
           class="tape-btn"
           @click="emit('update:paused', !paused)"
         >
-          {{ paused ? "▶ 继续" : "⏸ 暂停" }}
+          {{ paused ? "继续" : "暂停" }}
         </button>
         <button type="button" class="tape-btn" @click="emit('clear')">清空</button>
       </div>
@@ -35,24 +39,22 @@ const emit = defineEmits<{
         <thead>
           <tr>
             <th>时间</th>
-            <th>最新</th>
-            <th>买一</th>
-            <th>卖一</th>
+            <th>价</th>
             <th>量</th>
-            <th>seq</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="!ticks.length">
-            <td colspan="6" class="empty">暂无 tick</td>
+            <td colspan="3" class="empty">暂无 tick</td>
           </tr>
-          <tr v-for="(t, i) in ticks" :key="`${t.seq ?? i}-${t.ts ?? i}`">
+          <tr
+            v-for="(t, i) in ticks"
+            :key="`${t.seq ?? i}-${t.ts ?? i}`"
+            :class="rowDir(t, ticks[i + 1])"
+          >
             <td>{{ formatTickTime(t.ts) }}</td>
-            <td>{{ formatPrice(t.last) }}</td>
-            <td>{{ formatPrice(t.bid1) }}</td>
-            <td>{{ formatPrice(t.ask1) }}</td>
+            <td class="px">{{ formatPrice(t.last) }}</td>
             <td>{{ formatVol(t.vol) }}</td>
-            <td class="seq">{{ t.seq ?? "—" }}</td>
           </tr>
         </tbody>
       </table>
@@ -63,9 +65,9 @@ const emit = defineEmits<{
 <style scoped>
 .tape {
   border: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--surface) 92%, var(--sunken));
-  padding: 10px 10px 8px;
+  padding: 8px 8px 6px;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -77,12 +79,12 @@ const emit = defineEmits<{
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .tape-head h3 {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -96,9 +98,9 @@ const emit = defineEmits<{
   border: 1px solid var(--rule);
   background: var(--surface);
   color: var(--ink-2);
-  border-radius: var(--r-sm);
-  padding: 2px 7px;
-  font-size: 11.5px;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -109,20 +111,21 @@ const emit = defineEmits<{
 
 .tape-table-wrap {
   overflow: auto;
-  min-height: 120px;
-  max-height: 280px;
+  min-height: 88px;
+  max-height: 160px;
+  flex: 1;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11.5px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
 th,
 td {
-  padding: 4px 4px;
+  padding: 3px 4px;
   text-align: right;
   white-space: nowrap;
 }
@@ -139,23 +142,28 @@ th {
   position: sticky;
   top: 0;
   background: color-mix(in srgb, var(--surface) 96%, var(--sunken));
+  font-size: 10px;
 }
 
 td {
   color: var(--ink-2);
   font-family: var(--font-code);
-  border-bottom: 1px solid color-mix(in srgb, var(--rule) 40%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 35%, transparent);
 }
 
-td.seq {
-  color: var(--faint);
+tr.chg-up td.px {
+  color: var(--down);
+}
+
+tr.chg-down td.px {
+  color: var(--up);
 }
 
 td.empty {
   text-align: center;
   color: var(--muted);
   font-family: var(--font-ui);
-  padding: 18px 8px;
+  padding: 14px 8px;
 }
 
 .is-paused .tape-head h3::after {

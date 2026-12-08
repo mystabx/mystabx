@@ -1,13 +1,25 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { RouterLink } from "vue-router";
 import type { Tick } from "../../api/types";
 import { instrumentName } from "../../data/instruments.stub";
-import { formatPrice, formatTickTime, formatVol, spread } from "./format";
+import type { TimeframeId } from "./chartBars";
+import PriceChart from "./PriceChart.vue";
+import {
+  formatPct,
+  formatPrice,
+  formatSigned,
+  formatTickTime,
+  formatVol,
+  sessionChange,
+  spread,
+} from "./format";
 
 const props = defineProps<{
   inst: string;
   quote: Tick | null;
+  ticks: Tick[];
+  priceSeries: number[];
+  sessionBase: number | null;
   cornMain: string;
   stale: boolean;
   loading: boolean;
@@ -19,6 +31,7 @@ const emit = defineEmits<{
   "add-to-watchlist": [];
 }>();
 
+const timeframe = ref<TimeframeId>("1m");
 const flash = ref(false);
 const prevLast = ref<number | null>(null);
 
@@ -29,7 +42,12 @@ const isMain = computed(
     props.inst.toLowerCase() === props.cornMain.toLowerCase(),
 );
 
+const chg = computed(() =>
+  sessionChange(props.quote?.last, props.sessionBase),
+);
+
 const lastCls = computed(() => {
+  if (chg.value.dir) return chg.value.dir;
   const last = props.quote?.last;
   const prev = prevLast.value;
   if (last == null || prev == null) return "";
@@ -56,6 +74,7 @@ watch(
   () => {
     prevLast.value = null;
     flash.value = false;
+    timeframe.value = "1m";
   },
 );
 </script>
@@ -87,36 +106,31 @@ watch(
             </button>
           </p>
         </div>
-        <RouterLink
-          class="qb-trade"
-          :to="{ name: 'backend-trading', query: inst ? { inst } : {} }"
-        >
-          去交易台 →
-        </RouterLink>
+
+        <div class="qb-price-block">
+          <div
+            class="qb-last"
+            :class="[lastCls, { flash }]"
+            @animationend="flash = false"
+          >
+            {{ formatPrice(quote?.last) }}
+          </div>
+          <div class="qb-chg" :class="chg.dir">
+            <span>{{ formatSigned(chg.abs) }}</span>
+            <span>{{ formatPct(chg.pct) }}</span>
+            <span v-if="chg.abs != null" class="qb-chg-tip">较进入</span>
+          </div>
+        </div>
       </header>
 
-      <div class="qb-price-row">
-        <div
-          class="qb-last"
-          :class="[lastCls, { flash }]"
-          @animationend="flash = false"
-        >
-          {{ formatPrice(quote?.last) }}
-        </div>
-        <div class="qb-chg">
-          <span class="lbl">涨跌</span>
-          <span class="val">— / —</span>
-        </div>
-      </div>
-
-      <dl class="qb-grid">
+      <dl class="qb-strip">
         <div>
           <dt>买一</dt>
-          <dd>{{ formatPrice(quote?.bid1) }}</dd>
+          <dd class="bid">{{ formatPrice(quote?.bid1) }}</dd>
         </div>
         <div>
           <dt>卖一</dt>
-          <dd>{{ formatPrice(quote?.ask1) }}</dd>
+          <dd class="ask">{{ formatPrice(quote?.ask1) }}</dd>
         </div>
         <div>
           <dt>价差</dt>
@@ -133,19 +147,16 @@ watch(
       </dl>
 
       <p v-if="stale" class="qb-stale-tip">数据可能过期</p>
-      <p
-        v-else-if="inst && !quote"
-        class="qb-wait"
-      >
-        等待行情…
-      </p>
+      <p v-else-if="inst && !quote" class="qb-wait">等待行情…</p>
 
-      <div class="qb-chart" role="img" aria-label="分时与K线占位">
-        <p class="qb-chart-title">分时 / K 线</p>
-        <p class="qb-chart-hint">
-          v1 占位。后续接入历史 bar 接口或由 tick 聚合。
-        </p>
-      </div>
+      <PriceChart
+        :inst="inst"
+        :quote="quote"
+        :ticks="ticks"
+        :price-series="priceSeries"
+        :timeframe="timeframe"
+        @update:timeframe="timeframe = $event"
+      />
     </template>
   </section>
 </template>
@@ -156,10 +167,10 @@ watch(
   flex-direction: column;
   min-height: 0;
   border: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--surface) 94%, var(--sunken));
-  padding: 14px 16px 16px;
-  gap: 12px;
+  padding: 10px 12px 12px;
+  gap: 8px;
 }
 
 .qb-head {
@@ -167,6 +178,7 @@ watch(
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .qb-title h2 {
@@ -175,7 +187,7 @@ watch(
   flex-wrap: wrap;
   align-items: baseline;
   gap: 8px;
-  font-size: 1.05rem;
+  font-size: 0.98rem;
 }
 
 .qb-code {
@@ -188,11 +200,11 @@ watch(
   font-family: var(--font-ui);
   font-weight: 600;
   color: var(--ink-2);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 
 .qb-main {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   color: var(--warn);
   border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--rule));
@@ -202,8 +214,8 @@ watch(
 }
 
 .qb-temp {
-  margin: 6px 0 0;
-  font-size: 12px;
+  margin: 4px 0 0;
+  font-size: 11.5px;
   color: var(--muted);
 }
 
@@ -216,31 +228,15 @@ watch(
   padding: 0;
 }
 
-.qb-trade {
-  flex-shrink: 0;
-  text-decoration: none;
-  color: var(--accent-ink);
-  background: var(--accent);
-  border-radius: var(--r-sm);
-  padding: 6px 12px;
-  font-size: 12.5px;
-  font-weight: 650;
-}
-
-.qb-trade:hover {
-  filter: brightness(1.05);
-}
-
-.qb-price-row {
+.qb-price-block {
   display: flex;
   align-items: flex-end;
-  gap: 16px;
-  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .qb-last {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 2.6rem);
+  font-size: clamp(1.7rem, 3.2vw, 2.2rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
@@ -248,13 +244,13 @@ watch(
   color: var(--ink);
 }
 
-.qb-last.chg-up {
-  /* 国内期货：红涨 */
+.qb-last.chg-up,
+.qb-chg.chg-up {
   color: var(--down);
 }
 
-.qb-last.chg-down {
-  /* 绿跌 */
+.qb-last.chg-down,
+.qb-chg.chg-down {
   color: var(--up);
 }
 
@@ -263,88 +259,73 @@ watch(
 }
 
 .qb-chg {
-  display: grid;
-  gap: 2px;
-  font-size: 12.5px;
-  color: var(--muted);
-  padding-bottom: 4px;
-}
-
-.qb-chg .val {
-  font-weight: 650;
-  color: var(--ink-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 13px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-code);
+  padding-bottom: 2px;
+  color: var(--ink-2);
 }
 
-.qb-grid {
+.qb-chg-tip {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--faint);
+  font-family: var(--font-ui);
+}
+
+.qb-strip {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
-  gap: 10px 14px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px 10px;
+  padding: 6px 0;
+  border-top: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
 }
 
-.qb-grid > div {
+.qb-strip > div {
   display: grid;
-  gap: 2px;
+  gap: 1px;
+  min-width: 0;
 }
 
-.qb-grid dt {
-  font-size: 11.5px;
+.qb-strip dt {
+  font-size: 10.5px;
   color: var(--muted);
   font-weight: 550;
 }
 
-.qb-grid dd {
+.qb-strip dd {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   font-family: var(--font-code);
   color: var(--ink);
 }
 
+.qb-strip dd.bid {
+  color: var(--down);
+}
+
+.qb-strip dd.ask {
+  color: var(--up);
+}
+
 .qb-stale-tip,
 .qb-wait {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--warn);
 }
 
 .qb-wait {
   color: var(--muted);
-}
-
-.qb-chart {
-  margin-top: auto;
-  min-height: 160px;
-  border: 1px dashed color-mix(in srgb, var(--rule-strong) 80%, transparent);
-  border-radius: var(--r-md);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--surface-2) 70%, transparent),
-      transparent
-    ),
-    var(--wm-tile);
-  display: grid;
-  place-content: center;
-  text-align: center;
-  gap: 4px;
-  padding: 20px;
-}
-
-.qb-chart-title {
-  margin: 0;
-  font-weight: 700;
-  font-size: 13px;
-  color: var(--ink-2);
-}
-
-.qb-chart-hint {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted);
-  max-width: 28ch;
 }
 
 .qb-empty {
@@ -387,7 +368,7 @@ watch(
 }
 
 .is-stale .qb-last,
-.is-stale .qb-grid dd {
+.is-stale .qb-strip dd {
   opacity: 0.55;
 }
 
@@ -406,6 +387,12 @@ watch(
   }
   100% {
     background-position: -100% 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .qb-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 </style>

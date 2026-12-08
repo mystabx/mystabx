@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { fetchHealth } from "../../api/health";
 import DepthPanel from "../../components/markets/DepthPanel.vue";
 import MdConnectionBar from "../../components/markets/MdConnectionBar.vue";
 import QuoteBoard from "../../components/markets/QuoteBoard.vue";
 import TickTape from "../../components/markets/TickTape.vue";
+import TradeDeskCta from "../../components/markets/TradeDeskCta.vue";
 import WatchlistPanel from "../../components/markets/WatchlistPanel.vue";
 import { normalizeInstCode } from "../../data/instruments.stub";
 import {
@@ -13,6 +14,8 @@ import {
   useWatchlist,
 } from "../../composables/useWatchlist";
 import { useMdSocket } from "../../composables/useMdSocket";
+
+const HISTORY_CAP = 48;
 
 const route = useRoute();
 const router = useRouter();
@@ -33,6 +36,13 @@ const cornMain = ref(FALLBACK_CORN_MAIN);
 const bootLoading = ref(true);
 const toast = ref("");
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Rolling last prices per inst (lowercase key). */
+const priceHistory = reactive<Record<string, number[]>>({});
+/** First last seen this session — baseline for 涨跌. */
+const sessionBase = reactive<Record<string, number>>({});
+const sessionHigh = reactive<Record<string, number>>({});
+const sessionLow = reactive<Record<string, number>>({});
 
 /** Subscribe set = watchlist + temporary deep-link inst if not in list. */
 const subscribeInstruments = computed(() => {
@@ -80,6 +90,26 @@ const displayCornMain = computed(
 
 const inWatchlist = computed(() =>
   selectedInst.value ? has(selectedInst.value) : false,
+);
+
+const selectedKey = computed(() =>
+  normalizeInstCode(selectedInst.value).toLowerCase(),
+);
+
+const selectedSeries = computed(
+  () => priceHistory[selectedKey.value] || [],
+);
+
+const selectedBase = computed(
+  () => sessionBase[selectedKey.value] ?? null,
+);
+
+const selectedHigh = computed(
+  () => sessionHigh[selectedKey.value] ?? null,
+);
+
+const selectedLow = computed(
+  () => sessionLow[selectedKey.value] ?? null,
 );
 
 function showToast(msg: string) {
@@ -159,6 +189,32 @@ function onAddSelectedToWatchlist() {
   onAdd(selectedInst.value);
 }
 
+function ingestQuote(instKey: string, last: number) {
+  if (!instKey || !Number.isFinite(last)) return;
+  if (sessionBase[instKey] == null) sessionBase[instKey] = last;
+  const hi = sessionHigh[instKey];
+  const lo = sessionLow[instKey];
+  sessionHigh[instKey] = hi == null ? last : Math.max(hi, last);
+  sessionLow[instKey] = lo == null ? last : Math.min(lo, last);
+
+  const hist = priceHistory[instKey] ? [...priceHistory[instKey]] : [];
+  const prev = hist[hist.length - 1];
+  if (prev === last && hist.length > 0) return;
+  hist.push(last);
+  if (hist.length > HISTORY_CAP) hist.splice(0, hist.length - HISTORY_CAP);
+  priceHistory[instKey] = hist;
+}
+
+watch(
+  quotes,
+  (map) => {
+    for (const [key, tick] of Object.entries(map)) {
+      if (tick?.last != null) ingestQuote(key, Number(tick.last));
+    }
+  },
+  { deep: true },
+);
+
 watch(
   () => route.query.inst,
   (inst) => {
@@ -201,7 +257,6 @@ onMounted(async () => {
   initFromDefault(main);
   ensureSelection();
   bootLoading.value = false;
-  // WS connect is driven by subscribeInstruments watch inside useMdSocket.
 });
 </script>
 
@@ -227,6 +282,8 @@ onMounted(async () => {
           :watchlist="watchlist"
           :selected-inst="selectedInst"
           :quotes="quotes"
+          :price-history="priceHistory"
+          :session-base="sessionBase"
           :corn-main="displayCornMain"
           :stale="stale"
           :loading="bootLoading"
@@ -241,6 +298,9 @@ onMounted(async () => {
           class="col-quote"
           :inst="selectedInst"
           :quote="selectedQuote"
+          :ticks="tickTape"
+          :price-series="selectedSeries"
+          :session-base="selectedBase"
           :corn-main="displayCornMain"
           :stale="stale"
           :loading="bootLoading"
@@ -250,7 +310,13 @@ onMounted(async () => {
         />
 
         <div class="col-right">
-          <DepthPanel :quote="selectedQuote" :stale="stale" />
+          <DepthPanel
+            :quote="selectedQuote"
+            :session-base="selectedBase"
+            :session-high="selectedHigh"
+            :session-low="selectedLow"
+            :stale="stale"
+          />
           <TickTape
             :ticks="tickTape"
             :paused="tapePaused"
@@ -258,6 +324,7 @@ onMounted(async () => {
             @update:paused="setTapePaused"
             @clear="clearTape"
           />
+          <TradeDeskCta :inst="selectedInst" :quote="selectedQuote" />
         </div>
       </div>
 
@@ -277,18 +344,18 @@ onMounted(async () => {
   box-sizing: border-box;
   width: 100%;
   min-height: 100%;
-  padding: 12px var(--gutter) 20px;
+  padding: 8px var(--gutter) 12px;
   display: grid;
-  gap: 12px;
+  gap: 8px;
   max-width: none;
 }
 
 .markets-grid {
   display: grid;
-  grid-template-columns: minmax(220px, 250px) minmax(0, 1fr) minmax(280px, 320px);
-  gap: 12px;
+  grid-template-columns: minmax(260px, 300px) minmax(0, 1fr) minmax(260px, 300px);
+  gap: 8px;
   align-items: stretch;
-  min-height: min(70vh, 720px);
+  min-height: min(74vh, 780px);
 }
 
 .col-watch,
@@ -300,7 +367,7 @@ onMounted(async () => {
 .col-right {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-height: 0;
 }
 
@@ -327,7 +394,7 @@ onMounted(async () => {
   }
 
   .col-watch {
-    max-height: 280px;
+    max-height: 320px;
   }
 
   .col-right {
@@ -339,6 +406,10 @@ onMounted(async () => {
 @media (min-width: 700px) and (max-width: 1099px) {
   .col-right {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .col-right > :last-child {
+    grid-column: 1 / -1;
   }
 }
 </style>

@@ -4,16 +4,28 @@ import type { Tick } from "../../api/types";
 import {
   EXCHANGE_LABELS,
   EXCHANGE_ORDER,
+  allInstrumentStubs,
   instrumentName,
   resolveExchange,
   type ExchangeId,
 } from "../../data/instruments.stub";
-import { formatPrice, tickDir } from "./format";
+import MiniSparkline from "./MiniSparkline.vue";
+import {
+  formatPct,
+  formatPrice,
+  formatVol,
+  sessionChange,
+  tickDir,
+} from "./format";
 
 const props = defineProps<{
   watchlist: string[];
   selectedInst: string;
   quotes: Record<string, Tick>;
+  /** Per-inst chronological last prices for sparklines. */
+  priceHistory: Record<string, number[]>;
+  /** Session baseline last (first seen) for change %. */
+  sessionBase: Record<string, number>;
   cornMain: string;
   stale: boolean;
   loading: boolean;
@@ -27,15 +39,17 @@ const emit = defineEmits<{
   "restore-default": [];
 }>();
 
+type TabId = "watch" | "market";
+
+const tab = ref<TabId>("watch");
 const query = ref("");
 const addOpen = ref(false);
 const addInput = ref("");
 const addHint = ref("");
 const menuFor = ref<string | null>(null);
+const collapsed = ref<Record<string, boolean>>({});
 
 type Group = { exchange: ExchangeId; label: string; codes: string[] };
-
-const collapsed = ref<Record<string, boolean>>({});
 
 const filteredWatchlist = computed(() => {
   const q = query.value.trim().toLowerCase();
@@ -46,9 +60,25 @@ const filteredWatchlist = computed(() => {
   });
 });
 
+const marketCodes = computed(() => {
+  const q = query.value.trim().toLowerCase();
+  const stubs = allInstrumentStubs();
+  const list = q
+    ? stubs.filter(
+        (s) =>
+          s.code.toLowerCase().includes(q) || s.name.toLowerCase().includes(q),
+      )
+    : stubs;
+  return list.map((s) => s.code);
+});
+
+const activeCodes = computed(() =>
+  tab.value === "watch" ? filteredWatchlist.value : marketCodes.value,
+);
+
 const groups = computed<Group[]>(() => {
   const map = new Map<ExchangeId, string[]>();
-  for (const code of filteredWatchlist.value) {
+  for (const code of activeCodes.value) {
     const ex = resolveExchange(code);
     const list = map.get(ex) || [];
     list.push(code);
@@ -62,10 +92,13 @@ const groups = computed<Group[]>(() => {
 });
 
 const showAddFromSearch = computed(() => {
+  if (tab.value !== "watch") return false;
   const q = query.value.trim();
   if (!q) return false;
   if (filteredWatchlist.value.length > 0) return false;
-  const already = props.watchlist.some((c) => c.toLowerCase() === q.toLowerCase());
+  const already = props.watchlist.some(
+    (c) => c.toLowerCase() === q.toLowerCase(),
+  );
   return !already;
 });
 
@@ -75,13 +108,30 @@ function toggleGroup(ex: string) {
 
 function isMain(code: string) {
   return (
-    props.cornMain &&
-    code.toLowerCase() === props.cornMain.toLowerCase()
+    props.cornMain && code.toLowerCase() === props.cornMain.toLowerCase()
   );
 }
 
 function quoteOf(code: string): Tick | undefined {
   return props.quotes[code.toLowerCase()];
+}
+
+function sparkOf(code: string): number[] {
+  return props.priceHistory[code.toLowerCase()] || [];
+}
+
+function changeOf(code: string) {
+  const q = quoteOf(code);
+  const base = props.sessionBase[code.toLowerCase()];
+  return sessionChange(q?.last, base);
+}
+
+function rowDir(code: string) {
+  const ch = changeOf(code);
+  if (ch.dir) return ch.dir;
+  const spark = sparkOf(code);
+  if (spark.length >= 2) return tickDir(spark[spark.length - 1], spark[0]);
+  return "" as const;
 }
 
 function onAddSubmit() {
@@ -119,21 +169,52 @@ function runRemove(code: string) {
 
 <template>
   <aside class="wl" :class="{ 'is-stale': stale }">
+    <div class="wl-tabs" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        class="wl-tab"
+        :class="{ active: tab === 'watch' }"
+        :aria-selected="tab === 'watch'"
+        @click="tab = 'watch'"
+      >
+        自选
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="wl-tab"
+        :class="{ active: tab === 'market' }"
+        :aria-selected="tab === 'market'"
+        @click="tab = 'market'"
+      >
+        行情
+      </button>
+    </div>
+
     <div class="wl-search">
       <input
         v-model="query"
         type="search"
-        placeholder="搜索 代码/名称"
-        aria-label="搜索自选"
+        placeholder="代码 / 名称"
+        aria-label="搜索合约"
         autocomplete="off"
       />
+    </div>
+
+    <div class="wl-cols" aria-hidden="true">
+      <span>名称</span>
+      <span>走势</span>
+      <span>最新</span>
+      <span>涨跌幅</span>
+      <span>量</span>
     </div>
 
     <div v-if="loading" class="wl-skel" aria-hidden="true">
       <div class="skel-row" /><div class="skel-row" /><div class="skel-row" />
     </div>
 
-    <div v-else-if="!watchlist.length" class="wl-empty">
+    <div v-else-if="tab === 'watch' && !watchlist.length" class="wl-empty">
       <p>暂无自选</p>
       <button type="button" class="wl-link" @click="addOpen = true">+ 添加自选</button>
       <button type="button" class="wl-link" @click="emit('restore-default')">
@@ -148,8 +229,11 @@ function runRemove(code: string) {
         </button>
       </p>
 
-      <div v-else-if="query.trim() && !filteredWatchlist.length" class="wl-empty tiny">
-        无匹配自选
+      <div
+        v-else-if="query.trim() && !activeCodes.length"
+        class="wl-empty tiny"
+      >
+        无匹配合约
       </div>
 
       <div class="wl-groups">
@@ -167,20 +251,37 @@ function runRemove(code: string) {
               v-for="code in g.codes"
               :key="code"
               class="wl-row"
-              :class="{ active: code.toLowerCase() === selectedInst.toLowerCase() }"
+              :class="{
+                active: code.toLowerCase() === selectedInst.toLowerCase(),
+              }"
               @click="emit('select', code)"
             >
-              <span class="wl-star" :title="isMain(code) ? '主力' : ''">
-                {{ isMain(code) ? "★" : "" }}
-              </span>
-              <span class="wl-code">{{ code }}</span>
-              <span
-                class="wl-last"
-                :class="tickDir(quoteOf(code)?.last, undefined)"
-              >
+              <div class="wl-name">
+                <span class="wl-title">
+                  <span v-if="isMain(code)" class="wl-star">★</span>
+                  {{ instrumentName(code) }}
+                </span>
+                <span class="wl-code">{{ code }}</span>
+              </div>
+              <MiniSparkline
+                :points="sparkOf(code)"
+                :up="
+                  rowDir(code) === 'chg-up'
+                    ? true
+                    : rowDir(code) === 'chg-down'
+                      ? false
+                      : null
+                "
+              />
+              <span class="wl-last" :class="rowDir(code)">
                 {{ formatPrice(quoteOf(code)?.last) }}
               </span>
+              <span class="wl-pct" :class="rowDir(code)">
+                {{ formatPct(changeOf(code).pct) }}
+              </span>
+              <span class="wl-vol">{{ formatVol(quoteOf(code)?.vol) }}</span>
               <button
+                v-if="tab === 'watch'"
                 type="button"
                 class="wl-more"
                 aria-label="自选操作"
@@ -188,11 +289,7 @@ function runRemove(code: string) {
               >
                 ···
               </button>
-              <div
-                v-if="menuFor === code"
-                class="wl-menu"
-                @click.stop
-              >
+              <div v-if="menuFor === code" class="wl-menu" @click.stop>
                 <button type="button" @click="runMove(code, 'top')">置顶</button>
                 <button type="button" @click="runMove(code, 'up')">上移</button>
                 <button type="button" @click="runMove(code, 'down')">下移</button>
@@ -236,32 +333,68 @@ function runRemove(code: string) {
   flex-direction: column;
   min-height: 0;
   border: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--surface) 92%, var(--sunken));
   overflow: hidden;
 }
 
-.wl-search {
-  padding: 10px 10px 8px;
+.wl-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   border-bottom: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+}
+
+.wl-tab {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 6px;
+  cursor: pointer;
+  font-family: var(--font-ui);
+}
+
+.wl-tab.active {
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.wl-search {
+  padding: 8px 8px 6px;
 }
 
 .wl-search input,
 .wl-add-form input {
   width: 100%;
   border: 1px solid var(--rule);
-  background: var(--surface);
+  background: var(--sunken);
   color: var(--ink);
-  border-radius: var(--r-sm);
-  padding: 6px 8px;
-  font-size: 12.5px;
+  border-radius: 4px;
+  padding: 5px 8px;
+  font-size: 12px;
   font-family: var(--font-ui);
+}
+
+.wl-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) 52px 52px 52px 40px;
+  gap: 2px;
+  padding: 2px 28px 4px 10px;
+  font-size: 10px;
+  color: var(--faint);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.wl-cols span:nth-child(n + 3) {
+  text-align: right;
 }
 
 .wl-groups {
   flex: 1;
   overflow: auto;
-  padding: 4px 0 8px;
+  padding: 0 0 6px;
 }
 
 .wl-group-head {
@@ -272,9 +405,9 @@ function runRemove(code: string) {
   border: none;
   background: transparent;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 650;
-  padding: 8px 12px 4px;
+  padding: 6px 10px 2px;
   cursor: pointer;
   letter-spacing: 0.02em;
 }
@@ -292,41 +425,78 @@ function runRemove(code: string) {
 .wl-row {
   position: relative;
   display: grid;
-  grid-template-columns: 14px 1fr auto 22px;
-  gap: 4px;
+  grid-template-columns: minmax(0, 1.15fr) 52px 52px 52px 40px 18px;
+  gap: 2px;
   align-items: center;
-  padding: 6px 8px 6px 10px;
+  padding: 5px 6px 5px 8px;
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: 12px;
+  border-left: 2px solid transparent;
 }
 
 .wl-row:hover {
-  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
 }
 
 .wl-row.active {
   background: var(--accent-soft);
+  border-left-color: var(--accent);
+}
+
+.wl-name {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+
+.wl-title {
+  font-weight: 650;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.2;
 }
 
 .wl-star {
   color: var(--warn);
-  font-size: 11px;
-  width: 14px;
-  text-align: center;
+  font-size: 10px;
+  margin-right: 2px;
 }
 
 .wl-code {
   font-family: var(--font-code);
-  font-weight: 600;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 10px;
+  color: var(--faint);
+  line-height: 1.2;
 }
 
-.wl-last {
+.wl-last,
+.wl-pct,
+.wl-vol {
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-code);
+  text-align: right;
   font-weight: 650;
+  font-size: 11.5px;
   color: var(--ink-2);
+}
+
+.wl-vol {
+  color: var(--muted);
+  font-weight: 550;
+  font-size: 10.5px;
+}
+
+.wl-last.chg-up,
+.wl-pct.chg-up {
+  color: var(--down);
+}
+
+.wl-last.chg-down,
+.wl-pct.chg-down {
+  color: var(--up);
 }
 
 .wl-more {
@@ -335,7 +505,7 @@ function runRemove(code: string) {
   color: var(--faint);
   cursor: pointer;
   padding: 0;
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1;
 }
 
@@ -373,7 +543,7 @@ function runRemove(code: string) {
 
 .wl-foot {
   border-top: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
-  padding: 8px 10px 10px;
+  padding: 8px;
 }
 
 .wl-add-btn {
@@ -381,9 +551,9 @@ function runRemove(code: string) {
   border: 1px dashed var(--rule-strong);
   background: transparent;
   color: var(--accent);
-  border-radius: var(--r-sm);
-  padding: 7px;
-  font-size: 12.5px;
+  border-radius: 4px;
+  padding: 6px;
+  font-size: 12px;
   font-weight: 650;
   cursor: pointer;
 }
@@ -398,7 +568,7 @@ function runRemove(code: string) {
   border: 1px solid var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
-  border-radius: var(--r-sm);
+  border-radius: 4px;
   padding: 0 10px;
   font-size: 12px;
   font-weight: 650;
@@ -457,15 +627,8 @@ function runRemove(code: string) {
   animation: skel 1.2s ease-in-out infinite;
 }
 
-.wl-last.chg-up {
-  color: var(--down); /* 红涨 */
-}
-
-.wl-last.chg-down {
-  color: var(--up); /* 绿跌 */
-}
-
-.is-stale .wl-last {
+.is-stale .wl-last,
+.is-stale .wl-pct {
   opacity: 0.55;
 }
 

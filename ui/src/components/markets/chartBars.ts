@@ -1,0 +1,141 @@
+/** Tick → OHLC bar aggregation + polished seed series for terminal chart. */
+
+export type OhlcBar = {
+  t: number;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+  v: number;
+};
+
+export type TimeframeId =
+  | "tick"
+  | "1m"
+  | "5m"
+  | "15m"
+  | "30m"
+  | "1h"
+  | "1d";
+
+export const TIMEFRAMES: { id: TimeframeId; label: string; ms: number }[] = [
+  { id: "tick", label: "分时", ms: 5_000 },
+  { id: "1m", label: "1分", ms: 60_000 },
+  { id: "5m", label: "5分", ms: 5 * 60_000 },
+  { id: "15m", label: "15分", ms: 15 * 60_000 },
+  { id: "30m", label: "30分", ms: 30 * 60_000 },
+  { id: "1h", label: "1时", ms: 60 * 60_000 },
+  { id: "1d", label: "日线", ms: 24 * 60 * 60_000 },
+];
+
+export function timeframeMs(id: TimeframeId): number {
+  return TIMEFRAMES.find((t) => t.id === id)?.ms ?? 60_000;
+}
+
+type PricePoint = { t: number; p: number; v?: number };
+
+/** Aggregate chronological price points into OHLC bars. */
+export function aggregateBars(
+  points: PricePoint[],
+  bucketMs: number,
+  maxBars = 48,
+): OhlcBar[] {
+  if (!points.length) return [];
+  const sorted = [...points].sort((a, b) => a.t - b.t);
+  const map = new Map<number, OhlcBar>();
+  for (const pt of sorted) {
+    if (!Number.isFinite(pt.p)) continue;
+    const key = Math.floor(pt.t / bucketMs) * bucketMs;
+    const cur = map.get(key);
+    if (!cur) {
+      map.set(key, {
+        t: key,
+        o: pt.p,
+        h: pt.p,
+        l: pt.p,
+        c: pt.p,
+        v: pt.v ?? 1,
+      });
+    } else {
+      cur.h = Math.max(cur.h, pt.p);
+      cur.l = Math.min(cur.l, pt.p);
+      cur.c = pt.p;
+      cur.v += pt.v ?? 1;
+    }
+  }
+  const bars = [...map.values()].sort((a, b) => a.t - b.t);
+  return bars.length > maxBars ? bars.slice(-maxBars) : bars;
+}
+
+/** Deterministic walk around anchor so chart never looks like an empty dashed box. */
+export function seedBars(
+  anchor: number,
+  count: number,
+  bucketMs: number,
+  seedKey: string,
+): OhlcBar[] {
+  if (!Number.isFinite(anchor) || anchor <= 0) return [];
+  let h = 2166136261;
+  for (let i = 0; i < seedKey.length; i++) {
+    h ^= seedKey.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const rand = () => {
+    h ^= h << 13;
+    h ^= h >>> 17;
+    h ^= h << 5;
+    return (h >>> 0) / 4294967296;
+  };
+  const now = Date.now();
+  const bars: OhlcBar[] = [];
+  let px = anchor * (0.992 + rand() * 0.01);
+  for (let i = count; i >= 1; i--) {
+    const drift = (rand() - 0.48) * anchor * 0.0045;
+    const o = px;
+    const c = Math.max(1, o + drift);
+    const wiggle = anchor * 0.0018 * (0.4 + rand());
+    const hi = Math.max(o, c) + wiggle;
+    const lo = Math.min(o, c) - wiggle * (0.5 + rand() * 0.5);
+    bars.push({
+      t: now - i * bucketMs,
+      o,
+      h: hi,
+      l: Math.max(1, lo),
+      c,
+      v: Math.floor(40 + rand() * 220),
+    });
+    px = c;
+  }
+  // Nudge last close toward live anchor.
+  const last = bars[bars.length - 1];
+  if (last) {
+    last.c = anchor;
+    last.h = Math.max(last.h, anchor);
+    last.l = Math.min(last.l, anchor);
+  }
+  return bars;
+}
+
+export function mergeLiveBars(
+  live: OhlcBar[],
+  seeded: OhlcBar[],
+  minLive = 6,
+): { bars: OhlcBar[]; fromTicks: boolean } {
+  if (live.length >= minLive) return { bars: live, fromTicks: true };
+  if (!seeded.length) return { bars: live, fromTicks: live.length > 0 };
+  if (!live.length) return { bars: seeded, fromTicks: false };
+  // Prefill with seed, overlay trailing live bars.
+  const head = seeded.slice(0, Math.max(0, seeded.length - live.length));
+  return { bars: [...head, ...live], fromTicks: false };
+}
+
+export function sma(values: number[], period: number): (number | null)[] {
+  const out: (number | null)[] = [];
+  let sum = 0;
+  for (let i = 0; i < values.length; i++) {
+    sum += values[i];
+    if (i >= period) sum -= values[i - period];
+    out.push(i >= period - 1 ? sum / period : null);
+  }
+  return out;
+}
