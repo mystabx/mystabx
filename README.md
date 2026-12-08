@@ -2,7 +2,7 @@
 
 **面向所有人的期货量化系统搭建知识平台**，聚焦国内期货市场（CTP）：任何人都可以在这里浏览、学习并动手搭建期货量化交易系统。本仓库是平台下的**开源参考实现**（Vue 3 浏览器界面 + C++ `server_api`（Drogon，REST / WebSocket）+ CTP `mystabx-md-feed`），交易能力作为可搭建的内容与参考示例，而不是只给本人使用的交易软件。
 
-**当前状态（v0.6.20，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页为 quant.land / quants.md 风格布局；浅色页底为极淡浅蓝柔和渐变；顶栏始终 sticky 常显，离开页顶后半透明毛玻璃；favicon 为 BX + 红笔触字母标；hero 左右分栏 +「国内期货市场（CTP）」文案与风险声明；侧栏竖线与顶栏双横线已去掉。顶栏环境芯片按宏源 `env_mode` / `trading_env` 显示 **仿真**/实盘（CTP 仿真前置 ≠ 实盘）。CTP 行情 WebSocket 仍订阅玉米主力。端口已被本项目栈占用时，`./start.sh` 会先按 `stop` 清理再重启，不会误杀无关进程。
+**当前状态（v0.6.22，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页为 quant.land / quants.md 风格布局；浅色页底为极淡浅蓝柔和渐变；顶栏始终 sticky 常显，离开页顶后半透明毛玻璃；favicon 为 BX + 红笔触字母标；hero 左右分栏 +「国内期货市场（CTP）」文案与风险声明；侧栏竖线、顶栏双横线、页脚与侧栏用户区上方细横线已去掉；侧栏用户 pill 上方预留升级/指南推广位。顶栏环境芯片按宏源 `env_mode` / `trading_env` 显示 **仿真**/实盘（CTP 仿真前置 ≠ 实盘）。CTP 行情 WebSocket 仍订阅玉米主力。端口已被本项目栈占用时，`./start.sh` 会先按 `stop` 清理再重启，不会误杀无关进程。
 
 ## 默认形态（一句话）
 
@@ -61,7 +61,7 @@ mystabx/
 
 ## 如何阅读文档
 
-1. [docs/product-design.md](docs/product-design.md) — 目标、范围、模块清单、非目标；§10 侧栏信息架构与功能规划（知识平台目录：Home / BROWSE / RESOURCES；§10.3–§10.4 逐项菜单功能：列表页、详情页、优先级）  
+1. [docs/product-design.md](docs/product-design.md) — 目标、范围、模块清单、非目标；§10 侧栏信息架构与功能规划（知识平台目录：Home / BROWSE / RESOURCES；§10.3–§10.4 逐项菜单功能：列表页、详情页、优先级）；§11 首页发现区开发规格（Brokers & platforms / Start here）  
 2. [docs/architecture.md](docs/architecture.md) — 分层、进程/线程、API、行情与报单路径、技术取舍  
 3. [docs/ctp-hongyuan.md](docs/ctp-hongyuan.md) — 宏源 CTP 对接字段与凭证约定  
 4. [docs/ctp-md-ws.md](docs/ctp-md-ws.md) — 行情 WebSocket 合同、玉米主力、mock/CTP 降级  
@@ -70,6 +70,7 @@ mystabx/
 7. [docs/assets/marketdata-flow.svg](docs/assets/marketdata-flow.svg) — CTP 行情 tick 数据流转流程（含重连 / 背压现状）  
 8. [third_party/ctp/README.md](third_party/ctp/README.md) — CTP SDK 安装与 `MYSTABX_WITH_CTP`  
 9. [docs/assets/sidebar-ia.svg](docs/assets/sidebar-ia.svg) — 侧栏信息架构与优先级示意  
+10. [docs/assets/home-discover.svg](docs/assets/home-discover.svg) — 首页发现区（Brokers & platforms / Start here）开发规格示意  
 
 ## 版本记录
 
@@ -98,6 +99,8 @@ mystabx/
 | v0.6.18 | 2026-12-08 | 去掉侧栏竖分隔与顶栏双横线；hero 介绍卡再平衡字标区/特征格/免责声明；文案「中国期货」改为「国内期货市场」 |
 | v0.6.19 | 2026-12-08 | favicon 改为 BX+红笔触字母标；上滑顶栏半透明毛玻璃；浅色页底极淡浅蓝柔和渐变；去掉 hero 右侧字标面板描边 |
 | v0.6.20 | 2026-12-08 | 顶栏取消下滚隐藏，始终 sticky 常显；离开页顶后仍用半透明毛玻璃 |
+| v0.6.21 | 2026-12-08 | `docs/product-design.md` 新增 §11 首页发现区开发规格：Brokers & platforms（文案定稿、布局、数据模型、v1 9 条柜台 / 仿真 / 交易所 / 参考实现条目，首页 8 张、空态）与 Start here（Tab 启用 / 规划中 / 隐藏、各 Tab 精选卡、徽章语义、底部 All N 规则）；实现约束、路由约定、验收标准与实现顺序；新增 `docs/assets/home-discover.svg`（仅文档） |
+| v0.6.22 | 2026-12-08 | 去掉页脚与侧栏用户区上方细横线；用户 pill 上方预留升级/指南推广位 |
 
 ## 重建说明
 

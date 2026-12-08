@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="900" viewBox="0 0 1120 900">
+<title>mystabx 首页发现区开发规格 v0.6.21</title>
+<desc>首页「Brokers &amp; platforms」与「Start here」两块的布局、v1 条目与跳转目标示意（product-design §11）</desc>
+<defs><style type="text/css"><![CDATA[
+ .title { font: 600 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #111827; }
+ .sub { font: 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #6b7280; }
+ .h2 { font: 600 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #111827; }
+ .p { font: 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #6b7280; }
+ .more { font: 600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #111827; }
+ .b { font: 600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #111827; }
+ .m { font: 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #6b7280; }
+ .lt { font: 700 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #ffffff; }
+ .ltd { font: 700 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #1f2937; }
+ .cn { font: 650 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #111827; }
+ .tab { font: 600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #111827; }
+ .tabm { font: 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #9ca3af; }
+ .pill { font: 600 10px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; }
+ .note { font: 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #374151; }
+ .nh { font: 600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; fill: #111827; }
+]]></style></defs>
+<rect width="1120" height="900" fill="#ffffff"/>
+<text class="title" x="32" y="40">mystabx 首页发现区 · 开发规格示意（v0.6.21）</text>
+<text class="sub" x="32" y="62">对应 docs/product-design.md §11；布局沿用当前 Vue 首页（.grid-4：宽屏 4 列，≤1499px 3 列，≤1023px 2 列，≤639px 1 列），内容全部替换为期货量化</text>
+
+<!-- Brokers section -->
+<rect x="32" y="84" width="1056" height="262" rx="12" fill="#fafafa" stroke="#e5e7eb"/>
+<text class="h2" x="52" y="116">Brokers &amp; platforms</text>
+<text class="p" x="52" y="136">期货公司、仿真柜台与交易所的 CTP 接入知识，以及本仓库参考实现</text>
+<text class="more" x="1068" y="116" text-anchor="end">All brokers →   /brokers</text>
+
+<!-- broker cards row 1 -->
+<g>
+ <rect x="52" y="152" width="244" height="62" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+ <rect x="64" y="163" width="40" height="40" rx="9" fill="#1f4e79"/>
+ <text class="lt" x="84" y="187" text-anchor="middle">宏源</text>
+ <text class="b" x="114" y="178">宏源仿真</text>
+ <text class="m" x="114" y="196">4 个资源 · 仿真 · CTP</text>
+
+ <rect x="306" y="152" width="244" height="62" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+ <rect x="318" y="163" width="40" height="40" rx="9" fill="#0f766e"/>
+ <text class="lt" x="338" y="187" text-anchor="middle">SN</text>
+ <text class="b" x="368" y="178">SimNow</text>
+ <text class="m" x="368" y="196">内容整理中 · 仿真 · CTP</text>
+
+ <rect x="560" y="152" width="244" height="62" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+ <rect x="572" y="163" width="40" height="40" rx="9" fill="#7c2d12"/>
+ <text class="lt" x="592" y="187" text-anchor="middle">宏源</text>
+ <text class="b" x="622" y="178">宏源实盘</text>
+ <text class="m" x="622" y="196">1 个资源 · 实盘 · CTP</text>
+
+ <rect x="814" y="152" width="244" height="62" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+ <rect x="826" y="163" width="40" height="40" rx="9" fill="#111827"/>
+ <text class="lt" x="846" y="187" text-anchor="middle">BX</text>
+ <text class="b" x="876" y="178">mystabx 参考实现</text>
+ <text class="m" x="876" y="196">5 个资源 · 开源 · Vue3 + C++ + CTP</text>
+</g>
+<!-- broker cards row 2 exchanges -->
+<g>
+ <rect x="52" y="224" width="244" height="62" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+ <rect x="64" y="235" width="40" height="40" rx="9" fill="#b91c1c"/>
+ <text class="lt" x="84" y="259" text-anchor="middle">SHFE</text>
+ <text class="b" x="114" y="250">上期所</text>
+ <text class="m" x="114" y="268">内容整理中 · 交易所</text>
+
+ <rect x="306" y="224" width="244" height="62" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+ <rect x="318" y="235" width="40" height="40" rx="9" fill="#c2410c"/>
+ <text class="lt" x="338" y="259" text-anchor="middle">DCE</text>
+ <text class="b" x="368" y="250">大商所</text>
+ <text class="m" x="368" y="268">1 个资源 · 交易所 · 玉米</text>
+
+ <rect x="560" y="224" width="244" height="62" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+ <rect x="572" y="235" width="40" height="40" rx="9" fill="#a16207"/>
+ <text class="lt" x="592" y="259" text-anchor="middle">CZCE</text>
+ <text class="b" x="622" y="250">郑商所</text>
+ <text class="m" x="622" y="268">内容整理中 · 交易所</text>
+
+ <rect x="814" y="224" width="244" height="62" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+ <rect x="826" y="235" width="40" height="40" rx="9" fill="#4338ca"/>
+ <text class="lt" x="846" y="259" text-anchor="middle">CFFEX</text>
+ <text class="b" x="876" y="250">中金所</text>
+ <text class="m" x="876" y="268">内容整理中 · 交易所</text>
+</g>
+<text class="m" x="52" y="322">第一行：仿真柜台 / 实盘柜台 / 参考实现；第二行：交易所（交易场所，决定品种、合约代码与交易时段）；「其它期货公司 CTP」为第 9 条，只在 /brokers 列表页</text>
+
+<!-- Start here section -->
+<rect x="32" y="366" width="1056" height="368" rx="12" fill="#fafafa" stroke="#e5e7eb"/>
+<text class="h2" x="52" y="398">Start here</text>
+<text class="p" x="52" y="418">按目录精选期货量化系统搭建的入门内容：先看本仓库参考实现与官方文档，再看社区补充</text>
+
+<!-- tabs -->
+<rect x="52" y="432" width="64" height="30" rx="8" fill="#ffffff" stroke="#d1d5db"/>
+<text class="tab" x="84" y="451" text-anchor="middle">Skills</text>
+<text class="tabm" x="128" y="451">Brokers</text>
+<text class="tabm" x="192" y="451">Commands</text>
+<text class="tabm" x="274" y="451">Settings</text>
+<text class="tabm" x="344" y="451">Libraries</text>
+<text class="tabm" x="420" y="451">MCP servers · 规划中</text>
+<text class="m" x="1068" y="451" text-anchor="end">默认选中 Skills；Agents / Hooks / Plugins 隐藏</text>
+
+<!-- start cards row 1 -->
+<g>
+ <rect x="52" y="476" width="244" height="104" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+ <text class="cn" x="66" y="500">接 CTP 行情</text>
+ <text class="m" x="66" y="520">登录行情前置、订阅合约，经 md-feed 与</text>
+ <text class="m" x="66" y="535">server_api 推到浏览器看玉米主力 tick</text>
+ <rect x="66" y="548" width="32" height="20" rx="10" fill="#e0ecff"/>
+ <text class="pill" x="82" y="562" text-anchor="middle" fill="#1d4ed8">本站</text>
+ <rect x="104" y="548" width="32" height="20" rx="10" fill="#f3f4f6"/>
+ <text class="pill" x="120" y="562" text-anchor="middle" fill="#6b7280">只读</text>
+ <rect x="256" y="548" width="28" height="20" rx="10" fill="#fef3c7"/>
+ <text class="pill" x="270" y="562" text-anchor="middle" fill="#92400e">推荐</text>
+
+ <rect x="306" y="476" width="244" height="104" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+ <text class="cn" x="320" y="500">本地启动参考实现</text>
+ <text class="m" x="320" y="520">用 ./start.sh 检查依赖，按 api → ui</text>
+ <text class="m" x="320" y="535">拉起本机最小栈，停止与排查</text>
+ <rect x="320" y="548" width="32" height="20" rx="10" fill="#e0ecff"/>
+ <text class="pill" x="336" y="562" text-anchor="middle" fill="#1d4ed8">本站</text>
+ <rect x="358" y="548" width="32" height="20" rx="10" fill="#f3f4f6"/>
+ <text class="pill" x="374" y="562" text-anchor="middle" fill="#6b7280">只读</text>
+
+ <rect x="560" y="476" width="244" height="104" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+ <text class="cn" x="574" y="500">行情 WebSocket 接入</text>
+ <text class="m" x="574" y="520">/ws/md 信封、断线重连、mock / CTP</text>
+ <text class="m" x="574" y="535">来源区分与环境标识</text>
+ <rect x="574" y="548" width="32" height="20" rx="10" fill="#e0ecff"/>
+ <text class="pill" x="590" y="562" text-anchor="middle" fill="#1d4ed8">本站</text>
+ <rect x="612" y="548" width="32" height="20" rx="10" fill="#f3f4f6"/>
+ <text class="pill" x="628" y="562" text-anchor="middle" fill="#6b7280">只读</text>
+
+ <rect x="814" y="476" width="244" height="104" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+ <text class="cn" x="828" y="500">风控检查清单</text>
+ <text class="m" x="828" y="520">盘前 Guardian：限价带、手数、资金、</text>
+ <text class="m" x="828" y="535">交易时段与重复单（教程；目录骨架）</text>
+ <rect x="828" y="548" width="32" height="20" rx="10" fill="#e0ecff"/>
+ <text class="pill" x="844" y="562" text-anchor="middle" fill="#1d4ed8">本站</text>
+ <rect x="866" y="548" width="32" height="20" rx="10" fill="#f3f4f6"/>
+ <text class="pill" x="882" y="562" text-anchor="middle" fill="#6b7280">只读</text>
+</g>
+<!-- start cards row 2 -->
+<g>
+ <rect x="52" y="590" width="244" height="104" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+ <text class="cn" x="66" y="614">仿真交易闭环</text>
+ <text class="m" x="66" y="634">报单 → 风控 → 柜台回报 → 委托 /</text>
+ <text class="m" x="66" y="649">成交 / 持仓核对（仅仿真，规划中）</text>
+ <rect x="66" y="662" width="32" height="20" rx="10" fill="#e0ecff"/>
+ <text class="pill" x="82" y="676" text-anchor="middle" fill="#1d4ed8">本站</text>
+ <rect x="104" y="662" width="56" height="20" rx="10" fill="#f3f4f6"/>
+ <text class="pill" x="132" y="676" text-anchor="middle" fill="#6b7280">仿真优先</text>
+
+ <rect x="306" y="590" width="244" height="104" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+ <text class="cn" x="320" y="614">回测步骤</text>
+ <text class="m" x="320" y="634">历史数据准备、撮合假设、绩效指标</text>
+ <text class="m" x="320" y="649">解读（engine 目前为目录骨架）</text>
+ <rect x="320" y="662" width="32" height="20" rx="10" fill="#e0ecff"/>
+ <text class="pill" x="336" y="676" text-anchor="middle" fill="#1d4ed8">本站</text>
+ <rect x="358" y="662" width="32" height="20" rx="10" fill="#f3f4f6"/>
+ <text class="pill" x="374" y="676" text-anchor="middle" fill="#6b7280">只读</text>
+</g>
+<text class="more" x="52" y="718">All 6 skills →   /skills</text>
+
+<!-- notes -->
+<rect x="32" y="754" width="1056" height="122" rx="12" fill="#ffffff" stroke="#e5e7eb"/>
+<text class="nh" x="52" y="780">跳转与数据约定</text>
+<text class="note" x="52" y="802">· 数据：v1 静态放在 ui/src/data/home-discover.ts（或暂留 App.vue），后期可改 JSON / CMS；当前无 vue-router，链接用 hash 形式 #/brokers/:id、#/skills/:id</text>
+<text class="note" x="52" y="822">· 徽章：「本站」= 本仓库文档 / 参考实现；环境徽章 只读 / 仿真优先 / 涉及实盘（只描述内容性质，不是权限，不做 RBAC）</text>
+<text class="note" x="52" y="842">· 星标：v1 去掉 GitHub 星标数字（mystabx 没有社区星标数据），右下角改为可选「推荐」标记</text>
+<text class="note" x="52" y="862">· 计数：「N 个资源」= 该条目下已发布的关联内容数；0 显示「内容整理中」；底部 All N 与侧栏计数同源</text>
+</svg>

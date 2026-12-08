@@ -647,6 +647,17 @@ onUnmounted(() => {
       </nav>
 
       <div class="side-foot">
+        <!-- Stub: upgrade / guide promo slot above the user pill. -->
+        <a class="side-promo" href="#/playbook" aria-label="升级与搭建指南（占位）">
+          <b>Upgrade &amp; guide</b>
+          <span>从零搭建期货量化系统：仿真 → 实盘前检查。占位推广位，后续接 The Mystabx Playbook。</span>
+          <em>
+            Open guide
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </em>
+        </a>
         <!-- Stub: reserved for logged-in user (avatar + display name). -->
         <button
           type="button"

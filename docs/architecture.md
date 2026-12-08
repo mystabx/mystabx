@@ -363,7 +363,7 @@ v1 建议规则类别（实现可裁剪）：
 
 ## 11. 相关文档
 
-- [product-design.md](product-design.md)  
+- [product-design.md](product-design.md) — 产品定位与侧栏信息架构（§10）；§11 首页发现区开发规格（Brokers & platforms / Start here）  
 - [ctp-hongyuan.md](ctp-hongyuan.md) — 宏源 CTP 对接字段与凭证约定  
 - [ctp-md-ws.md](ctp-md-ws.md) — 行情 WebSocket 合同、玉米主力、mock/CTP 降级  
 - [assets/marketdata-delivery.svg](assets/marketdata-delivery.svg) · [assets/marketdata-flow.svg](assets/marketdata-flow.svg) — CTP 行情数据交付架构 / tick 流转流程  
