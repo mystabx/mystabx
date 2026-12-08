@@ -2,10 +2,9 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { fetchHealth } from "../../api/health";
-import DepthPanel from "../../components/markets/DepthPanel.vue";
+import ChartPanel from "../../components/markets/ChartPanel.vue";
 import MdConnectionBar from "../../components/markets/MdConnectionBar.vue";
-import QuoteBoard from "../../components/markets/QuoteBoard.vue";
-import TickTape from "../../components/markets/TickTape.vue";
+import RightDock from "../../components/markets/RightDock.vue";
 import WatchlistPanel from "../../components/markets/WatchlistPanel.vue";
 import { normalizeInstCode } from "../../data/instruments.stub";
 import {
@@ -13,6 +12,7 @@ import {
   useWatchlist,
 } from "../../composables/useWatchlist";
 import { useMdSocket } from "../../composables/useMdSocket";
+import { useTickSeries } from "../../composables/useTickSeries";
 
 const route = useRoute();
 const router = useRouter();
@@ -68,11 +68,16 @@ const {
   selectedInst,
 });
 
+const { sparkOf, seriesOf, openOf } = useTickSeries(quotes, selectedInst);
+
 const selectedQuote = computed(() => {
   const key = normalizeInstCode(selectedInst.value).toLowerCase();
   if (!key) return null;
   return quotes.value[key] || null;
 });
+
+const selectedSeries = computed(() => seriesOf(selectedInst.value));
+const selectedOpen = computed(() => openOf(selectedInst.value));
 
 const displayCornMain = computed(
   () => socketCornMain.value || cornMain.value || FALLBACK_CORN_MAIN,
@@ -201,7 +206,6 @@ onMounted(async () => {
   initFromDefault(main);
   ensureSelection();
   bootLoading.value = false;
-  // WS connect is driven by subscribeInstruments watch inside useMdSocket.
 });
 </script>
 
@@ -230,6 +234,8 @@ onMounted(async () => {
           :corn-main="displayCornMain"
           :stale="stale"
           :loading="bootLoading"
+          :spark-of="sparkOf"
+          :open-of="openOf"
           @select="selectInst"
           @add="onAdd"
           @remove="onRemove"
@@ -237,8 +243,8 @@ onMounted(async () => {
           @restore-default="onRestoreDefault"
         />
 
-        <QuoteBoard
-          class="col-quote"
+        <ChartPanel
+          class="col-chart"
           :inst="selectedInst"
           :quote="selectedQuote"
           :corn-main="displayCornMain"
@@ -246,19 +252,23 @@ onMounted(async () => {
           :loading="bootLoading"
           :in-watchlist="inWatchlist"
           :empty-watchlist="hydrated && !watchlist.length && !selectedInst"
+          :series="selectedSeries"
+          :session-open="selectedOpen"
           @add-to-watchlist="onAddSelectedToWatchlist"
         />
 
-        <div class="col-right">
-          <DepthPanel :quote="selectedQuote" :stale="stale" />
-          <TickTape
-            :ticks="tickTape"
-            :paused="tapePaused"
-            :stale="stale"
-            @update:paused="setTapePaused"
-            @clear="clearTape"
-          />
-        </div>
+        <RightDock
+          class="col-right"
+          :inst="selectedInst"
+          :quote="selectedQuote"
+          :ticks="tickTape"
+          :series="selectedSeries"
+          :session-open="selectedOpen"
+          :stale="stale"
+          :paused="tapePaused"
+          @update:paused="setTapePaused"
+          @clear="clearTape"
+        />
       </div>
 
       <p v-if="toast" class="markets-toast" role="status">{{ toast }}</p>
@@ -277,30 +287,27 @@ onMounted(async () => {
   box-sizing: border-box;
   width: 100%;
   min-height: 100%;
-  padding: 12px var(--gutter) 20px;
+  padding: 10px var(--gutter) 16px;
   display: grid;
-  gap: 12px;
+  gap: 10px;
   max-width: none;
 }
 
 .markets-grid {
   display: grid;
-  grid-template-columns: minmax(220px, 250px) minmax(0, 1fr) minmax(280px, 320px);
-  gap: 12px;
+  grid-template-columns: minmax(280px, 320px) minmax(0, 1fr) minmax(260px, 300px);
+  gap: 10px;
   align-items: stretch;
-  min-height: min(70vh, 720px);
+  min-height: min(78vh, 820px);
 }
 
 .col-watch,
-.col-quote,
+.col-chart,
 .col-right {
   min-height: 0;
 }
 
 .col-right {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
   min-height: 0;
 }
 
@@ -320,6 +327,12 @@ onMounted(async () => {
   box-shadow: var(--shadow-2);
 }
 
+@media (max-width: 1199px) {
+  .markets-grid {
+    grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(240px, 280px);
+  }
+}
+
 @media (max-width: 1099px) {
   .markets-grid {
     grid-template-columns: 1fr;
@@ -327,18 +340,11 @@ onMounted(async () => {
   }
 
   .col-watch {
-    max-height: 280px;
+    max-height: 320px;
   }
 
-  .col-right {
-    display: grid;
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (min-width: 700px) and (max-width: 1099px) {
-  .col-right {
-    grid-template-columns: 1fr 1fr;
+  .col-chart {
+    min-height: 360px;
   }
 }
 </style>
