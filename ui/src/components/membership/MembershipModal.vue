@@ -209,7 +209,11 @@ onUnmounted(() => {
             </button>
           </div>
         </div>
-        <p v-if="renewHint" class="mem-renew-hint">{{ renewHint }}</p>
+        <p
+          class="mem-renew-hint"
+          :class="{ empty: !renewHint }"
+          :aria-hidden="!renewHint"
+        >{{ renewHint || "\u00a0" }}</p>
 
         <div class="mem-tiers" role="list">
           <button

@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.49 |
+| 版本 | v0.6.50 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | **v0.6.49**：docs 分类大卡 + 多行摘要 + 收藏 stub。明细见 [changelog.md](changelog.md) |
+| 状态 | **v0.6.50**：MembershipModal 续费提示行固定高度防抖动。明细见 [changelog.md](changelog.md) |
 | 许可证 | **GNU AGPL-3.0**（根目录 [LICENSE](../LICENSE)）；第三方 CTP 等仍随厂商要求 |
 
 ## 1. 一句话定位

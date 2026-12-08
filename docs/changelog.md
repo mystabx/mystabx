@@ -2,9 +2,13 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.49**（2026-12-08，Asia/Shanghai）
+当前版本：**v0.6.50**（2026-12-08，Asia/Shanghai）
 
 ---
+
+## v0.6.50 — 2026-12-08
+
+- `MembershipModal` 续费提示行固定高度：始终渲染占位（空时 `visibility: hidden` + `min-height`），切换「连续包月」不再抖动布局。
 
 ## v0.6.49 — 2026-12-08
 

@@ -2367,9 +2367,15 @@ html[data-theme="dark"] .mem-overlay {
 
 .mem-renew-hint {
   margin: 0 0 14px;
+  min-height: 1.35em;
   font-size: 12px;
+  line-height: 1.35;
   color: var(--faint);
   letter-spacing: 0.01em;
+}
+
+.mem-renew-hint.empty {
+  visibility: hidden;
 }
 
 .mem-points {
