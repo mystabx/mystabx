@@ -10,7 +10,11 @@ export type MembershipTier = {
   id: TierId;
   name: string;
   tagline: string;
+  /** 连续包月（自动续费，低于包月） */
+  continuousMonthly: number;
+  /** 单次包月 */
   monthly: number;
+  /** 年费总价（折算月均低于连续包月） */
   yearly: number;
   highlight?: boolean;
   benefits: string[];
@@ -31,6 +35,7 @@ export const MEMBERSHIP_TIERS: MembershipTier[] = [
     id: "lite",
     name: "Lite",
     tagline: "入门浏览",
+    continuousMonthly: 0,
     monthly: 0,
     yearly: 0,
     benefits: [
@@ -44,8 +49,9 @@ export const MEMBERSHIP_TIERS: MembershipTier[] = [
     id: "pro",
     name: "Pro",
     tagline: "动手搭建",
+    continuousMonthly: 59,
     monthly: 69,
-    yearly: 660,
+    yearly: 468,
     highlight: true,
     benefits: [
       "含 Lite 全部权益",
@@ -60,8 +66,9 @@ export const MEMBERSHIP_TIERS: MembershipTier[] = [
     id: "ultra",
     name: "Ultra",
     tagline: "全站参考",
+    continuousMonthly: 149,
     monthly: 169,
-    yearly: 1620,
+    yearly: 1908,
     benefits: [
       "含 Pro 全部权益",
       "实盘前检查与风控专章",
@@ -170,7 +177,16 @@ export function tierById(id: TierId): MembershipTier {
 }
 
 export function priceFor(tier: MembershipTier, cycle: BillingCycle): number {
-  return cycle === "yearly" ? tier.yearly : tier.monthly;
+  if (cycle === "yearly") return tier.yearly;
+  if (cycle === "continuous_monthly") return tier.continuousMonthly;
+  return tier.monthly;
+}
+
+/** 相对「包月×12」的年费节省百分比（用于年费角标）。 */
+export function yearlySavePercent(tier: MembershipTier): number {
+  const full = tier.monthly * 12;
+  if (full <= 0 || tier.yearly <= 0) return 0;
+  return Math.max(0, Math.round((1 - tier.yearly / full) * 100));
 }
 
 /** Points → discount yuan: 100 pts = ¥1, capped at 30% of list price. */

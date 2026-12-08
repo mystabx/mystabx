@@ -17,6 +17,7 @@ import {
   savePointsBalance,
   saveStoredTier,
   tierById,
+  yearlySavePercent,
 } from "../../api/membership";
 import { useAuth } from "../../composables/useAuth";
 import { useBackdropDismiss } from "../../composables/useBackdropDismiss";
@@ -50,6 +51,8 @@ const unit = computed(() => cycleUnit(cycle.value));
 const renewHint = computed(() =>
   cycle.value === "continuous_monthly" ? "自动续费 · 可随时取消（占位）" : "",
 );
+/** 年费角标：按推荐档 Pro 相对包月×12 的节省比例 */
+const yearlySaveBadge = computed(() => yearlySavePercent(tierById("pro")));
 
 function refreshPoints() {
   points.value = loadPointsBalance();
@@ -189,7 +192,7 @@ onUnmounted(() => {
               @click="cycle = 'yearly'"
             >
               年费
-              <span class="mem-save">省约 20%</span>
+              <span v-if="yearlySaveBadge > 0" class="mem-save">省约 {{ yearlySaveBadge }}%</span>
             </button>
           </div>
 
