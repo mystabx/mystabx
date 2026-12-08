@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { openBackendHomeTab } from "../../api/backendTab";
 import { useAuth } from "../../composables/useAuth";
 import { useChromeGlass } from "../../composables/useChromeGlass";
 import { useTheme } from "../../composables/useTheme";
@@ -15,21 +16,17 @@ const isBackend = computed(
   () => route.meta.shell === "backend" || String(route.path).startsWith("/backend"),
 );
 
-function openBackendTab() {
-  const url = `${window.location.origin}${window.location.pathname}#/backend/home`;
-  window.open(url, "_blank", "noopener,noreferrer");
-}
-
 function onDemoPlatform() {
   if (isBackend.value) {
     void router.push({ name: "home" });
     return;
   }
   if (isGuest.value) {
-    openAuth("login");
+    // Portal stays; after login success open 后台 in a new tab.
+    openAuth("login", "open-backend");
     return;
   }
-  openBackendTab();
+  openBackendHomeTab();
 }
 </script>
 

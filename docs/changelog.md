@@ -2,9 +2,16 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.51**（2026-12-08，Asia/Shanghai）
+当前版本：**v0.6.52**（2026-12-08，Asia/Shanghai）
 
 ---
+
+## v0.6.52 — 2026-12-08
+
+- 门户 docs 正文表格首列：CJK 不再竖排（`white-space: nowrap` / `word-break: keep-all` / `min-width`）。
+- 顶栏「量化平台演示」游客登录成功后**新标签**打开后台；门户标签保持登录态不跳转（`postAuthAction: open-backend`）。侧栏普通登录仍只留在门户。
+- 头像兜底：中文末两字忽略标点；圆形 fallback 强制单行不换行。
+- **后台主内容区铺满**：`AppShell.is-backend` 去掉 `.page` 1480 居中与工作台 720 窄栏；`#/backend/*` 占满侧栏+顶栏之间区域；后台隐藏门户页脚。
 
 ## v0.6.51 — 2026-12-08
 
