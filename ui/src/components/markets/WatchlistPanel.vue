@@ -4,7 +4,6 @@ import type { Tick } from "../../api/types";
 import {
   EXCHANGE_LABELS,
   EXCHANGE_ORDER,
-  allInstrumentStubs,
   instrumentName,
   resolveExchange,
   type ExchangeId,
@@ -38,9 +37,6 @@ const emit = defineEmits<{
   "restore-default": [];
 }>();
 
-type TabId = "watch" | "market";
-
-const tab = ref<TabId>("watch");
 const query = ref("");
 const addOpen = ref(false);
 const addInput = ref("");
@@ -59,25 +55,9 @@ const filteredWatchlist = computed(() => {
   });
 });
 
-const marketCodes = computed(() => {
-  const q = query.value.trim().toLowerCase();
-  const stubs = allInstrumentStubs();
-  const list = q
-    ? stubs.filter(
-        (s) =>
-          s.code.toLowerCase().includes(q) || s.name.toLowerCase().includes(q),
-      )
-    : stubs;
-  return list.map((s) => s.code);
-});
-
-const activeCodes = computed(() =>
-  tab.value === "watch" ? filteredWatchlist.value : marketCodes.value,
-);
-
 const groups = computed<Group[]>(() => {
   const map = new Map<ExchangeId, string[]>();
-  for (const code of activeCodes.value) {
+  for (const code of filteredWatchlist.value) {
     const ex = resolveExchange(code);
     const list = map.get(ex) || [];
     list.push(code);
@@ -91,7 +71,6 @@ const groups = computed<Group[]>(() => {
 });
 
 const showAddFromSearch = computed(() => {
-  if (tab.value !== "watch") return false;
   const q = query.value.trim();
   if (!q) return false;
   if (filteredWatchlist.value.length > 0) return false;
@@ -109,17 +88,6 @@ function isMain(code: string) {
   return (
     props.cornMain && code.toLowerCase() === props.cornMain.toLowerCase()
   );
-}
-
-function inWatchlist(code: string) {
-  const key = code.toLowerCase();
-  return props.watchlist.some((c) => c.toLowerCase() === key);
-}
-
-function onFavClick(code: string, ev: MouseEvent) {
-  ev.stopPropagation();
-  // Parent onAdd toasts success or「已在自选中」.
-  emit("add", code);
 }
 
 function quoteOf(code: string): Tick | undefined {
@@ -179,35 +147,12 @@ function runRemove(code: string) {
 
 <template>
   <aside class="wl" :class="{ 'is-stale': stale }">
-    <div class="wl-tabs" role="tablist">
-      <button
-        type="button"
-        role="tab"
-        class="wl-tab"
-        :class="{ active: tab === 'watch' }"
-        :aria-selected="tab === 'watch'"
-        @click="tab = 'watch'"
-      >
-        自选
-      </button>
-      <button
-        type="button"
-        role="tab"
-        class="wl-tab"
-        :class="{ active: tab === 'market' }"
-        :aria-selected="tab === 'market'"
-        @click="tab = 'market'"
-      >
-        行情
-      </button>
-    </div>
-
     <div class="wl-search">
       <input
         v-model="query"
         type="search"
         placeholder="代码 / 名称"
-        aria-label="搜索合约"
+        aria-label="搜索自选合约"
         autocomplete="off"
       />
     </div>
@@ -223,7 +168,7 @@ function runRemove(code: string) {
       <div class="skel-row" /><div class="skel-row" /><div class="skel-row" />
     </div>
 
-    <div v-else-if="tab === 'watch' && !watchlist.length" class="wl-empty">
+    <div v-else-if="!watchlist.length" class="wl-empty">
       <p>暂无自选</p>
       <button type="button" class="wl-link" @click="addOpen = true">+ 添加自选</button>
       <button type="button" class="wl-link" @click="emit('restore-default')">
@@ -239,7 +184,7 @@ function runRemove(code: string) {
       </p>
 
       <div
-        v-else-if="query.trim() && !activeCodes.length"
+        v-else-if="query.trim() && !filteredWatchlist.length"
         class="wl-empty tiny"
       >
         无匹配合约
@@ -289,18 +234,6 @@ function runRemove(code: string) {
                 {{ formatPct(changeOf(code).pct) }}
               </span>
               <button
-                v-if="tab === 'market'"
-                type="button"
-                class="wl-fav"
-                :class="{ on: inWatchlist(code) }"
-                :aria-label="inWatchlist(code) ? '已在自选' : '加入自选'"
-                :title="inWatchlist(code) ? '已在自选' : '加入自选'"
-                @click="onFavClick(code, $event)"
-              >
-                {{ inWatchlist(code) ? "★" : "☆" }}
-              </button>
-              <button
-                v-else-if="tab === 'watch'"
                 type="button"
                 class="wl-more"
                 aria-label="自选操作"
@@ -356,29 +289,6 @@ function runRemove(code: string) {
   border-radius: 0;
   background: color-mix(in srgb, var(--surface) 92%, var(--sunken));
   overflow: hidden;
-}
-
-.wl-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border-bottom: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
-  flex-shrink: 0;
-}
-
-.wl-tab {
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-  padding: 6px 6px;
-  cursor: pointer;
-  font-family: var(--font-ui);
-}
-
-.wl-tab.active {
-  color: var(--ink);
-  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 .wl-search {
@@ -514,31 +424,6 @@ function runRemove(code: string) {
 .wl-last.chg-down,
 .wl-pct.chg-down {
   color: var(--up);
-}
-
-.wl-fav {
-  border: none;
-  background: transparent;
-  color: var(--faint);
-  cursor: pointer;
-  padding: 0;
-  margin: 0;
-  width: 16px;
-  height: 16px;
-  font-size: 12px;
-  line-height: 1;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.wl-fav:hover {
-  color: var(--accent);
-}
-
-.wl-fav.on {
-  color: var(--accent);
-  cursor: default;
 }
 
 .wl-more {
