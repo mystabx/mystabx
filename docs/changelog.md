@@ -2,26 +2,34 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.55**（2026-12-08，Asia/Shanghai）
+当前版本：**v0.6.56**（2026-12-08，Asia/Shanghai）
 
 ---
 
+## v0.6.56 — 2026-12-08
+
+- 合并双端分叉：保留 GitHub 侧后台主区铺满、门户↔后台标签复用（`shellTabs`），并以 §12.6 **真实 `/ws/md` 行情页**（`MarketsPage` + `useMdSocket`）替换演示静态报价板。
+- 后台行情 v1：三区布局（自选 / 主报价 / 盘口+Tick）+ 连接状态条；自选 localStorage；合约 stub 与交易所分组；URL `?inst=`；「去交易台」带合约；工作台快捷入口。涨跌额 / 分时 K 线 / 五档仍为占位。
+
 ## v0.6.55 — 2026-12-08
 
-- 按 product-design §12.6 实现后台行情页 `#/backend/markets`：`MarketsPage` 替换 stub；三区布局（自选 / 主报价 / 盘口+Tick）+ 连接状态条；`useMdSocket` 订阅 `/ws/md?inst=`、hello/tick、1.5s 重连；`useWatchlist` localStorage 持久化；合约 stub 与交易所分组；URL `?inst=` 同步；「去交易台」带合约；工作台快捷入口。涨跌额 / 分时 K 线 / 五档仍为占位。
+- （Gitee 线）按 product-design §12.6 实现后台行情页 `/ws/md` 通路；随后与 GitHub 线在 v0.6.56 合并。
 
 ## v0.6.54 — 2026-12-08
 
-- 产品设计新增 §12.6 后台「行情」模块（`backend-markets`，`#/backend/markets`）：定位与门户 `#/marketdata` / 交易台边界、路由与入口、三区布局（自选 / 主报价 / 盘口 + Tick / 连接状态条）、功能清单（v1 / 后续）、页面状态、UI 操作流程（首次进入、加自选、切合约、断线重连、跳交易台、mock 降级）、与 `GET /api/health` / `GET /api/md` / `WS /ws/md?inst=` 对照、Vue 组件拆分、验收清单；§12.3 行情行加「详见 §12.6」。v1 优先自选 + 主报价 + 连接状态。仅文档，不改 UI / C++。
+- 产品设计新增 §12.6 后台「行情」规格（三区布局、功能清单、用户旅程、接口对照、验收）。
+- （GitHub 线曾落地静态多面板演示板，已由 v0.6.56 真实行情页替代。）
 
 ## v0.6.53 — 2026-12-08
 
-- 门户 markdown 表格首列中文（版本/日期/状态等）不再竖排：`nowrap` / `keep-all` / `min-width`。
+- 门户 markdown 表格首列中文不再竖排。
+- 门户 ↔ 后台切换**复用标签**：`BroadcastChannel` + 命名窗口（`mystabx-portal` / `mystabx-backend`）。
 
 ## v0.6.52 — 2026-12-08
 
-- 游客从顶栏「量化平台演示」打开 Auth：登录成功后**新标签**打开 `#/backend/home`；侧栏等门户入口登录仍留在门户。
-- 直达后台路由被守卫拦下时，登录成功后本页进入目标后台 hash；`useAuth` 增加 `AuthContinue` / `openBackendInNewTab`。
+- 游客从顶栏「量化平台演示」登录成功后打开/聚焦后台；侧栏普通登录仍留在门户；直达后台路由登录后本页进入目标 hash（`AuthContinue`）。
+- **后台主内容区铺满**：去掉门户 1480/720 窄栏；后台隐藏门户页脚。
+- 头像兜底：中文末两字忽略标点。
 
 ## v0.6.51 — 2026-12-08
 

@@ -2,7 +2,7 @@
 
 **面向所有人的期货量化系统搭建知识平台**，聚焦国内期货市场（CTP）：任何人都可以在这里浏览、学习并动手搭建期货量化交易系统。本仓库是平台下的**开源参考实现**（Vue 3 浏览器界面 + C++ `server_api`（Drogon，REST / WebSocket）+ CTP `mystabx-md-feed`），交易能力作为可搭建的内容与参考示例，而不是只给本人使用的交易软件。
 
-**当前状态（v0.6.55，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`** + **`/api/docs`**，不链接 Thost）；无二进制时回退 Python 桥。知识平台（门户）侧栏 Browse/Learn ↔ `docs/<slug>/`；分类页为**标题+计数 / 摘要 / 搜索排序 / 两列大卡**（多行摘要 + 收藏 stub）；计数为文件数。量化平台演示（后台）同壳、**固定侧栏**（§12：交易 / 研究 / 系统），不读 docs；顶栏「量化平台演示」登录后**新标签**打开；后台 **行情** `#/backend/markets` 已接 `/ws/md`（自选 / 主报价 / 盘口 / Tick）。Vue 首页发现区按 **product-design §11** + **PaidContentCard**。游客侧栏底 Upgrade + 登录/注册；登录后 UserMenu。会员 Lite/Pro/Ultra。仓库许可 **GNU AGPL-3.0**（见 [LICENSE](LICENSE)）。**版本规范**：`x.y.z`（见 [docs/versioning.md](docs/versioning.md)）；z 明细见 [docs/changelog.md](docs/changelog.md)。
+**当前状态（v0.6.56，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`** + **`/api/docs`**，不链接 Thost）；无二进制时回退 Python 桥。知识平台（门户）侧栏 Browse/Learn ↔ `docs/<slug>/`；分类页为**标题+计数 / 摘要 / 搜索排序 / 两列大卡**（多行摘要 + 收藏 stub）；计数为文件数。量化平台演示（后台）同壳、**固定侧栏**（§12：交易 / 研究 / 系统），主内容区**铺满**；门户↔后台切换**复用已开标签**；后台 **行情** `#/backend/markets` 已接 `/ws/md`（自选 / 主报价 / 盘口 / Tick）。Vue 首页发现区按 **product-design §11** + **PaidContentCard**。游客侧栏底 Upgrade + 登录/注册；登录后 UserMenu。会员 Lite/Pro/Ultra。仓库许可 **GNU AGPL-3.0**（见 [LICENSE](LICENSE)）。**版本规范**：`x.y.z`（见 [docs/versioning.md](docs/versioning.md)）；z 明细见 [docs/changelog.md](docs/changelog.md)。
 
 ## 默认形态（一句话）
 

@@ -145,6 +145,7 @@ watch([slug, name], () => {
   table-layout: auto;
   font-size: 13px;
   margin: 0 0 1em;
+  table-layout: auto;
 }
 .md-body :deep(th),
 .md-body :deep(td) {
@@ -165,6 +166,14 @@ watch([slug, name], () => {
   line-break: strict;
   min-width: 4.5em;
   width: 1%;
+}
+/* First column: keep CJK (项/类型/版本…) horizontal — avoid per-glyph vertical stack. */
+.md-body :deep(th:first-child),
+.md-body :deep(td:first-child) {
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  min-width: 3.5em;
 }
 .md-body :deep(blockquote) {
   margin: 0 0 1em;

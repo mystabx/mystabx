@@ -1,7 +1,7 @@
 {
   "name": "mystabx-ui",
   "private": true,
-  "version": "0.6.55",
+  "version": "0.6.56",
   "license": "AGPL-3.0-only",
   "type": "module",
   "description": "mystabx Vue 3 browser UI (layered src + guest auth + Lite/Pro/Ultra)",

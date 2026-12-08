@@ -1,5 +1,6 @@
 import { computed, ref } from "vue";
 import { clearCode, sendVerificationCode, verifyCode, type MailPurpose } from "../api/authMail";
+import { openOrFocusBackendTab } from "../api/shellTabs";
 import { acceptsLocalDevSignIn } from "../api/localDevAuth";
 
 export type AuthStatus = "guest" | "signedIn";
@@ -33,8 +34,9 @@ export function backendHomeUrl(): string {
   return `${window.location.origin}${window.location.pathname}#${BACKEND_HOME_HASH}`;
 }
 
+/** Open or focus the 后台 tab (BroadcastChannel + named window). */
 export function openBackendInNewTab(): void {
-  window.open(backendHomeUrl(), "_blank", "noopener,noreferrer");
+  void openOrFocusBackendTab();
 }
 
 function loadUser(): AuthUser | null {

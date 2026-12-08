@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.55 |
+| 版本 | v0.6.56 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | **v0.6.55**：§12.6 后台行情 v1 已落地（`MarketsPage` + `/ws/md` 自选/报价/盘口/Tick）；涨跌真值 / 五档 / K 线仍后置。明细见 [changelog.md](changelog.md) |
+| 状态 | **v0.6.56**：§12.6 后台行情 v1（`MarketsPage` + `/ws/md`）；后台主区铺满；门户↔后台标签复用。涨跌真值 / 五档 / K 线仍后置。明细见 [changelog.md](changelog.md) |
 | 许可证 | **GNU AGPL-3.0**（根目录 [LICENSE](../LICENSE)）；第三方 CTP 等仍随厂商要求 |
 
 ## 1. 一句话定位

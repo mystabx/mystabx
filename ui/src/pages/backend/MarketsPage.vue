@@ -277,11 +277,20 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.markets-page {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
 .markets {
-  padding: 20px var(--gutter) 40px;
-  max-width: 1280px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100%;
+  padding: 16px var(--gutter) 28px;
   display: grid;
   gap: 12px;
+  max-width: none;
 }
 
 .markets-intro h1 {
