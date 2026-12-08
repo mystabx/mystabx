@@ -15,7 +15,7 @@ defineProps<{
     </header>
     <div class="depth-body">
       <div class="depth-row ask">
-        <span class="side">卖一</span>
+        <span class="depth-side">卖一</span>
         <span class="px">{{ formatPrice(quote?.ask1) }}</span>
         <span class="qty">—</span>
       </div>
@@ -24,7 +24,7 @@ defineProps<{
         <span class="mid-px">{{ formatPrice(quote?.last) }}</span>
       </div>
       <div class="depth-row bid">
-        <span class="side">买一</span>
+        <span class="depth-side">买一</span>
         <span class="px">{{ formatPrice(quote?.bid1) }}</span>
         <span class="qty">—</span>
       </div>
@@ -74,7 +74,7 @@ defineProps<{
   background: color-mix(in srgb, var(--down-soft) 70%, transparent);
 }
 
-.depth-row .side {
+.depth-row .depth-side {
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
