@@ -124,7 +124,10 @@ watch(
               title="加入自选"
               @click="emit('add-to-watchlist')"
             >
-              <span class="qb-wl-glyph" aria-hidden="true">+</span>
+              <svg class="qb-wl-icon" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true" focusable="false">
+                <rect x="5.25" y="2.25" width="1.5" height="7.5" rx="0.75" fill="currentColor" />
+                <rect x="2.25" y="5.25" width="7.5" height="1.5" rx="0.75" fill="currentColor" />
+              </svg>
             </button>
             <button
               v-else-if="inst && inWatchlist"
@@ -134,7 +137,9 @@ watch(
               title="移出自选"
               @click="emit('remove-from-watchlist')"
             >
-              <span class="qb-wl-glyph" aria-hidden="true">−</span>
+              <svg class="qb-wl-icon" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true" focusable="false">
+                <rect x="2.25" y="5.25" width="7.5" height="1.5" rx="0.75" fill="currentColor" />
+              </svg>
             </button>
             <span
               class="qb-last"
@@ -293,7 +298,7 @@ watch(
   background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
   color: var(--accent);
   cursor: pointer;
-  font-family: var(--font-ui);
+  line-height: 0;
   transition:
     background 0.14s ease,
     border-color 0.14s ease,
@@ -302,18 +307,28 @@ watch(
     box-shadow 0.14s ease;
 }
 
-.qb-wl-glyph {
+.qb-wl-icon {
   display: block;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1;
-  transform: translateY(-0.5px);
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  overflow: visible;
+  pointer-events: none;
 }
 
 .qb-wl-btn:hover {
   background: var(--accent-soft);
   border-color: var(--accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.qb-wl-btn:focus {
+  outline: none;
+}
+
+.qb-wl-btn:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
 .qb-wl-btn:active {
@@ -332,6 +347,11 @@ watch(
   background: color-mix(in srgb, var(--down) 12%, var(--surface));
   color: var(--down);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--down) 14%, transparent);
+}
+
+.qb-wl-remove:focus-visible {
+  border-color: color-mix(in srgb, var(--down) 55%, var(--rule));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--down) 22%, transparent);
 }
 
 .qb-wl-remove:active {
