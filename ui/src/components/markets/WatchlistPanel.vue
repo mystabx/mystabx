@@ -118,7 +118,7 @@ function inWatchlist(code: string) {
 
 function onFavClick(code: string, ev: MouseEvent) {
   ev.stopPropagation();
-  // Parent onAdd toasts「已在自选中」when duplicate; no-op otherwise.
+  // Parent onAdd toasts success or「已在自选中」.
   emit("add", code);
 }
 
