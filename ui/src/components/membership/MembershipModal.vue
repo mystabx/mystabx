@@ -17,9 +17,20 @@ import {
   tierById,
 } from "../../api/membership";
 import { useAuth } from "../../composables/useAuth";
+import { useBackdropDismiss } from "../../composables/useBackdropDismiss";
 
 const open = defineModel<boolean>("open", { default: false });
 const { isSignedIn, openAuth } = useAuth();
+
+function dismissMem() {
+  open.value = false;
+}
+
+const {
+  onPointerDown: onBackdropPointerDown,
+  onPointerUp: onBackdropPointerUp,
+  onPointerCancel: onBackdropPointerCancel,
+} = useBackdropDismiss(dismissMem);
 
 const cycle = ref<BillingCycle>("yearly");
 const selected = ref<TierId>("pro");
@@ -86,7 +97,7 @@ function confirmPay() {
 }
 
 function onKey(e: KeyboardEvent) {
-  if (e.key === "Escape" && open.value) open.value = false;
+  if (e.key === "Escape" && open.value) dismissMem();
 }
 
 watch(open, (v) => {
@@ -117,7 +128,9 @@ onUnmounted(() => {
       v-if="open"
       class="mem-overlay"
       role="presentation"
-      @click.self="open = false"
+      @pointerdown="onBackdropPointerDown"
+      @pointerup="onBackdropPointerUp"
+      @pointercancel="onBackdropPointerCancel"
     >
       <div
         class="mem-dialog"
@@ -130,7 +143,7 @@ onUnmounted(() => {
             <p class="mem-kicker">Membership</p>
             <h2 id="mem-title">升级权益方案</h2>
           </div>
-          <button type="button" class="mem-close" aria-label="关闭" @click="open = false">
+          <button type="button" class="mem-close" aria-label="关闭" @click="dismissMem">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <path d="M6 6l12 12M18 6 6 18" stroke-linecap="round" />
             </svg>

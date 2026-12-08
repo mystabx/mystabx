@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useAuth, type AuthMode } from "../../composables/useAuth";
+import { useBackdropDismiss } from "../../composables/useBackdropDismiss";
 import { useTheme } from "../../composables/useTheme";
 
 const open = defineModel<boolean>("open", { default: false });
@@ -20,6 +21,17 @@ const {
   registerWithCode,
   resetPasswordWithCode,
 } = useAuth();
+
+function dismissAuth() {
+  closeAuth();
+  open.value = false;
+}
+
+const {
+  onPointerDown: onBackdropPointerDown,
+  onPointerUp: onBackdropPointerUp,
+  onPointerCancel: onBackdropPointerCancel,
+} = useBackdropDismiss(dismissAuth);
 
 const email = ref("");
 const password = ref("");
@@ -122,10 +134,7 @@ async function onSubmit(e: Event) {
 }
 
 function onKey(e: KeyboardEvent) {
-  if (e.key === "Escape" && open.value) {
-    closeAuth();
-    open.value = false;
-  }
+  if (e.key === "Escape" && open.value) dismissAuth();
 }
 
 onMounted(() => window.addEventListener("keydown", onKey));
@@ -141,7 +150,9 @@ onUnmounted(() => {
       v-if="open"
       class="auth-overlay"
       role="presentation"
-      @click.self="open = false"
+      @pointerdown="onBackdropPointerDown"
+      @pointerup="onBackdropPointerUp"
+      @pointercancel="onBackdropPointerCancel"
     >
       <div class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <header class="auth-head">
@@ -152,7 +163,7 @@ onUnmounted(() => {
               <h2 id="auth-title">{{ title }}</h2>
             </div>
           </div>
-          <button type="button" class="auth-close" aria-label="关闭" @click="open = false">
+          <button type="button" class="auth-close" aria-label="关闭" @click="dismissAuth">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <path d="M6 6l12 12M18 6 6 18" stroke-linecap="round" />
             </svg>

@@ -2,9 +2,13 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.33**（2026-12-08，Asia/Shanghai）
+当前版本：**v0.6.34**（2026-12-08，Asia/Shanghai）
 
 ---
+
+## v0.6.34 — 2026-12-08
+
+- 弹层遮罩关闭改为 **pointerdown + pointerup 均落在 backdrop** 才关闭（`useBackdropDismiss`）；避免在 Auth / Membership 内选中文字后拖出弹层松开误关。
 
 ## v0.6.33 — 2026-12-08
 

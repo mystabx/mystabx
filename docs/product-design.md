@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.33 |
+| 版本 | v0.6.34 |
 | 日期 | 2026-12-08（Asia/Shanghai） |
-| 状态 | **v0.6.33**：柜台接入图标改古典三角楣+三柱。**v0.6.31**：顶栏去掉游客登录/注册。明细见 [changelog.md](changelog.md) |
+| 状态 | **v0.6.34**：弹层遮罩仅在 pointerdown+up 均落在 backdrop 时关闭。**v0.6.33**：柜台接入图标改古典三角楣+三柱。明细见 [changelog.md](changelog.md) |
 
 ## 1. 一句话定位
 
@@ -422,6 +422,7 @@ v0.6.24 起，行情 / 交易 / 风控 / 回测等**既是侧栏一级目录**�
 | 结算兑换 | 积分兑折扣（100 分 = ¥1，最高标价 30%）或兑券（500 分 = ¥20，满 ¥49）；确认后扣减积分并写入本地档位；扫码支付为占位 |
 | 非目标 | 真实收银、自动续费扣款、服务端积分账本（后期） |
 | 登录依赖 | 每日签到需 `signedIn`；游客点签到会打开登录弹层 |
+| 遮罩关闭 | **v0.6.34**：与 Auth 共用 `useBackdropDismiss`——仅当 pointerdown 与 pointerup 都落在遮罩（非对话框）时关闭；对话框内选中拖出再松开不关 |
 
 ### 10.10 游客登录 / 注册入口（UI stub，v0.6.27）
 
@@ -430,6 +431,7 @@ v0.6.24 起，行情 / 交易 / 风控 / 回测等**既是侧栏一级目录**�
 | 顶栏右侧 | **v0.6.31**：游客不再显示登录/注册；已登录：用户芯片 + 退出（保留 GitHub 胶囊） |
 | 侧栏底部 | 游客：登录引导文案 + 登录/注册（**游客鉴权主入口**）；已登录：用户 pill + 退出；Upgrade 卡保留 |
 | 弹层 | 登录 / 注册 Tab；注册与忘记密码：邮箱 + 验证码 + 密码（`api/authMail.ts` stub）；第三方：微信、飞书、GitHub（官方 SVG，固定 20×20 方框 + `object-fit: contain`）；底部为柔和免责说明（无刺眼 monospace 路径） |
+| 遮罩关闭 | **v0.6.34**：`useBackdropDismiss`；选中弹层内文字后拖出松开不关闭；点遮罩按下并松开才关 |
 | 状态 | `composables/useAuth`：`guest \| signedIn`，localStorage 持久化 |
 | 防误拖 | 侧栏/顶栏 `user-select` / `-webkit-user-drag: none` + `dragstart` preventDefault |
 | 环境芯片 | 首页顶栏已移除；可复用 `components/debug/EnvStatusChip.vue`（debug/admin） |
@@ -718,4 +720,5 @@ v1 静态数据放在 `ui/src/data/home-discover.ts`（或暂留 `App.vue`）；
 - **v0.6.30**：Upgrade / `PaidContentCard` 英文标题改几何无衬线 `--font-sans`（Inter → Hanken）；中文仍 `--font-ui`；去掉这些标题上的 Instrument Serif。  
 - **v0.6.31**：顶栏移除游客登录/注册（侧栏底保留）；Auth 微信/飞书换官方方标 SVG 并锁定 20×20；底部 stub 说明改为免责式排版。  
 - **v0.6.32**：`SideNavIcon`「柜台接入」短暂改为插头→网关。  
-- **v0.6.33**：`SideNavIcon`「柜台接入」对齐 Brokers 参考——古典三角楣 + 三柱 + 基座（同套 stroke 1.75）。
+- **v0.6.33**：`SideNavIcon`「柜台接入」对齐 Brokers 参考——古典三角楣 + 三柱 + 基座（同套 stroke 1.75）。  
+- **v0.6.34**：Auth / Membership 遮罩关闭改为 pointerdown+up 均在 backdrop（`useBackdropDismiss`），避免选中拖出误关。

@@ -11,7 +11,7 @@ src/
   styles/                 # tokens.css + index.css
   router/index.ts         # hash 路由，按侧栏 IA slug
   api/                    # health、membership stubs
-  composables/            # useTheme / useEnvChip / useMembership / useAuth / useNoDragChrome
+  composables/            # useTheme / useEnvChip / useMembership / useAuth / useNoDragChrome / useBackdropDismiss
   components/
     layout/               # AppShell, SideBar, TopBar, SiteFooter
     nav/                  # SideNavIcon, NavItem, navConfig
