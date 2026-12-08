@@ -1033,27 +1033,51 @@ p {
   display: block;
 }
 
-.fc-pill {
-  z-index: 49;
-  background: var(--ink);
-  height: 36px;
-  color: var(--paper);
-  box-shadow: var(--shadow-2);
-  border-radius: 99px;
-  align-items: center;
-  gap: 8px;
-  padding: 0 14px 0 5px;
+.foot {
+  border-top: 1px solid var(--rule);
+  padding: 26px var(--gutter) 32px;
+  text-align: center;
+  color: var(--muted);
   font-size: 13px;
-  font-weight: 600;
-  display: inline-flex;
-  position: fixed;
-  bottom: 16px;
-  right: 16px;
 }
 
-.fc-pill .av {
-  width: 26px;
-  height: 26px;
+.foot nav {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  margin-bottom: 12px;
+  display: flex;
+}
+
+.foot nav a:hover {
+  color: var(--ink);
+}
+
+.foot p {
+  max-width: 70ch;
+  color: var(--faint);
+  margin: 0 auto;
+  font-size: 12px;
+}
+
+.foot p + p {
+  margin-top: 6px;
+}
+
+.foot .x-line {
+  color: var(--ink-2);
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-weight: 600;
+  display: inline-flex;
+}
+
+.foot .x-line .av {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 @media (width <= 899px) {

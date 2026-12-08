@@ -779,11 +779,31 @@ onUnmounted(() => {
           </div>
         </aside>
       </div>
-    </div>
 
-    <a class="fc-pill follow-btn" href="#">
-      <span class="av" aria-hidden="true" style="background: linear-gradient(135deg, #243447, #0e1311)"></span>
-      Follow for daily drops
-    </a>
+      <footer class="foot">
+        <a class="x-line" href="https://github.com/mystabx/mystabx" target="_blank" rel="noopener">
+          <img class="av" src="/brand-icon.png" width="28" height="28" alt="" />
+          Made by @mystabx. Open source quant stack for CTP.
+        </a>
+        <nav aria-label="Footer">
+          <a href="#">Learn</a>
+          <a href="#">Community</a>
+          <a href="#">Collections</a>
+          <a href="#">The Claude Quant Playbook</a>
+          <a href="#">llms.txt</a>
+          <a href="#">Catalog API</a>
+          <a href="https://github.com/mystabx/mystabx" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+        <p>
+          Educational resources, not financial advice. Tools wired here can place real orders; nothing
+          here tells you what to buy or sell. Trading involves risk of loss. Paper trade first.
+        </p>
+        <p>
+          Projects belong to their authors and are listed with links to their source. Brand names and
+          logos identify the companies named and are trademarks of their owners; mystabx is not
+          affiliated with them or with Anthropic.
+        </p>
+      </footer>
+    </div>
   </div>
 </template>
