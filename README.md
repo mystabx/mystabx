@@ -2,7 +2,7 @@
 
 开源量化交易平台，面向中国期货（CTP），本地单操作者优先。
 
-**当前状态（v0.6.9，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页为 quant.land / quants.md 风格布局（顶栏 / 左右栏 / Brokers / Start here / Playbook）；CTP 行情 WebSocket 保留为顶栏次要报价芯片（玉米主力）。CTP 仅在 `mystabx-md-feed`；无 CTP 资产时 mock（「模拟」），齐全时 `source=ctp`（「实盘」）。端口已被本项目栈占用时，`./start.sh` 会先按 `stop` 清理再重启，不会误杀无关进程。
+**当前状态（v0.6.10，2026-12-08，Asia/Shanghai）**：重建阶段已落盘目录骨架、宏源 CTP SDK/配置模板与品牌资源；根目录 `start.sh` 可拉起本机最小栈。优先 C++ Drogon **`server_api`**（REST + **`/ws/md`**，不链接 Thost）；无二进制时回退 Python 桥。Vue 首页为 quant.land / quants.md 风格布局（顶栏环境芯片 / 主题切换 / GitHub 浅色胶囊 / MYSTABX 像素标题 / 居中页脚）；CTP 行情 WebSocket 仍订阅玉米主力，顶栏改为展示 `/api/health` 的 `env`（sim/live）。端口已被本项目栈占用时，`./start.sh` 会先按 `stop` 清理再重启，不会误杀无关进程。
 
 ## 默认形态（一句话）
 
@@ -83,6 +83,7 @@ mystabx/
 | v0.6.7 | 2026-12-08 | `start.sh`：端口已被本栈占用时先 `stop`（`.run/pids` + 可识别监听）再重启，不误杀无关进程 |
 | v0.6.8 | 2026-12-08 | 新增 CTP 行情 WebSocket 数据交付架构图与 tick 流转流程图（按当前代码），写入 `docs/architecture.md` §4.1 |
 | v0.6.9 | 2026-12-08 | Vue 首页克隆 quant.land / quants.md 布局；WS 玉米主力报价收为顶栏次要芯片 |
+| v0.6.10 | 2026-12-08 | 首页页脚还原；顶栏环境芯片/主题切换/GitHub 浅色胶囊；MYSTABX 像素标题与 wordmark 品牌 |
 
 ## 重建说明
 

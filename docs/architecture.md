@@ -274,7 +274,7 @@ mystabx/
 └── tests/                       # C++ 单测 / API 冒烟 / 前端测试（实现阶段）
 ```
 
-说明：v0.6.1 起按上表落盘**目录骨架与约定占位**；v0.6.2 起补充 `third_party/ctp` 头文件与宏源对接文档/模板、`brand/appicon` 与 `brand/accent`；v0.6.3 起根目录 `start.sh` 串联本机栈；v0.6.4 起 `start.sh` 可在缺少 C++ 二进制时用 `api/dev_server.py` 启动，并在缺少 `ui/node_modules` 时自动 `npm install`；v0.6.5 起 Python 桥提供行情推送与玉米主力卡片；v0.6.6 起 C++ `server_api`（Drogon）提供 REST + `/ws/md`，CTP 仅经 `mystabx-md-feed` 管道，Vue 首页改 WebSocket；v0.6.7 起再次 `./start.sh` 若端口已被本栈占用则先 `stop` 再重启；v0.6.9 起 Vue 首页改为 quant.land / quants.md 风格库页，WS 行情收为顶栏次要芯片。旧 Swift / Xcode / 进程内桥路径已从工作区移除，不再作为目标布局。
+说明：v0.6.1 起按上表落盘**目录骨架与约定占位**；v0.6.2 起补充 `third_party/ctp` 头文件与宏源对接文档/模板、`brand/appicon` 与 `brand/accent`；v0.6.3 起根目录 `start.sh` 串联本机栈；v0.6.4 起 `start.sh` 可在缺少 C++ 二进制时用 `api/dev_server.py` 启动，并在缺少 `ui/node_modules` 时自动 `npm install`；v0.6.5 起 Python 桥提供行情推送与玉米主力卡片；v0.6.6 起 C++ `server_api`（Drogon）提供 REST + `/ws/md`，CTP 仅经 `mystabx-md-feed` 管道，Vue 首页改 WebSocket；v0.6.7 起再次 `./start.sh` 若端口已被本栈占用则先 `stop` 再重启；v0.6.9 起 Vue 首页改为 quant.land / quants.md 风格库页，WS 行情收为顶栏次要芯片；v0.6.10 起补齐居中页脚、顶栏环境芯片与主题切换、MYSTABX 像素标题与 wordmark 品牌（去掉底部 Follow 浮动胶囊）。旧 Swift / Xcode / 进程内桥路径已从工作区移除，不再作为目标布局。
 
 ### 5.1 本机启动（`start.sh`）
 
@@ -354,6 +354,7 @@ v1 建议规则类别（实现可裁剪）：
 1b. ~~行情 SSE 桥 + 首页玉米主力卡片~~（v0.6.5）  
 1c. ~~C++ `server_api`（Drogon）+ `/ws/md` + 首页切 WebSocket；CTP 仅 md-feed 管道~~（v0.6.6）  
 1d. ~~Vue 首页 quant.land / quants.md 风格库页；WS 行情收为顶栏次要芯片~~（v0.6.9）  
+1e. ~~首页页脚 / 顶栏环境芯片与主题 / MYSTABX 像素标题与 wordmark~~（v0.6.10）  
 2. `gateway` Td 仿真登录 / 报撤单 → WS 回报到 Vue  
 3. REST 报撤单 + `risk` 盘前检查 + WS 回报 → 交易闭环  
 4. `catalog` + SQLite 配置  
