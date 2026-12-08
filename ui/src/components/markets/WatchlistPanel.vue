@@ -436,13 +436,12 @@ function runRemove(code: string) {
   border: none;
   border-top: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--rule) 45%, transparent);
-  border-left: 2px solid color-mix(in srgb, var(--accent) 55%, var(--rule));
   background: color-mix(in srgb, var(--ink) 5.5%, var(--sunken));
   color: var(--ink-2);
   font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 700;
-  padding: 5px 8px 5px 7px;
+  padding: 5px 8px;
   cursor: pointer;
   text-align: left;
 }
