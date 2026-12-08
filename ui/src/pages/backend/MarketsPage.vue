@@ -6,7 +6,6 @@ import DepthPanel from "../../components/markets/DepthPanel.vue";
 import MdConnectionBar from "../../components/markets/MdConnectionBar.vue";
 import QuoteBoard from "../../components/markets/QuoteBoard.vue";
 import TickTape from "../../components/markets/TickTape.vue";
-import TradeDeskCta from "../../components/markets/TradeDeskCta.vue";
 import WatchlistPanel from "../../components/markets/WatchlistPanel.vue";
 import { normalizeInstCode } from "../../data/instruments.stub";
 import {
@@ -301,6 +300,8 @@ onMounted(async () => {
           :ticks="tickTape"
           :price-series="selectedSeries"
           :session-base="selectedBase"
+          :session-high="selectedHigh"
+          :session-low="selectedLow"
           :corn-main="displayCornMain"
           :stale="stale"
           :loading="bootLoading"
@@ -324,7 +325,6 @@ onMounted(async () => {
             @update:paused="setTapePaused"
             @clear="clearTape"
           />
-          <TradeDeskCta :inst="selectedInst" :quote="selectedQuote" />
         </div>
       </div>
 
@@ -347,20 +347,24 @@ onMounted(async () => {
   width: 100%;
   flex: 1;
   min-height: 0;
-  padding: 8px var(--gutter) 12px;
+  padding: 4px var(--gutter) 6px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   max-width: none;
 }
 
 .markets-grid {
   display: grid;
-  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr) minmax(280px, 340px);
-  gap: 8px;
+  grid-template-columns: minmax(200px, 248px) minmax(0, 1fr) minmax(268px, 320px);
+  gap: 0;
   align-items: stretch;
   flex: 1;
   min-height: 0;
+  border: 1px solid color-mix(in srgb, var(--rule) 90%, transparent);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--sunken);
 }
 
 .col-watch,
@@ -370,21 +374,45 @@ onMounted(async () => {
   height: 100%;
 }
 
+.col-watch {
+  border-right: 1px solid color-mix(in srgb, var(--rule) 90%, transparent);
+}
+
+.col-quote {
+  border-right: 1px solid color-mix(in srgb, var(--rule) 90%, transparent);
+}
+
 .col-right {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
   min-height: 0;
+  background: color-mix(in srgb, var(--surface) 88%, var(--sunken));
 }
 
-.col-right > :deep(.depth),
-.col-right > :deep(.cta) {
+.col-right > :deep(.depth) {
   flex-shrink: 0;
 }
 
 .col-right > :deep(.tape) {
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 120px;
+  border-top: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
+}
+
+.col-right > :deep(.depth),
+.col-right > :deep(.tape) {
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+}
+
+.col-right > :deep(.depth) {
+  border-top: none;
+}
+
+.col-right > :deep(.tape) {
+  border-bottom: none;
 }
 
 .markets-toast {
@@ -408,36 +436,38 @@ onMounted(async () => {
     grid-template-columns: 1fr;
     min-height: 0;
     flex: none;
+    gap: 0;
   }
 
   .col-watch {
-    max-height: 320px;
+    max-height: 300px;
     height: auto;
+    border-right: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--rule) 90%, transparent);
   }
 
-  .col-quote,
-  .col-right {
+  .col-quote {
+    border-right: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--rule) 90%, transparent);
     height: auto;
+    min-height: 360px;
   }
 
   .col-right {
+    height: auto;
     display: grid;
     grid-template-columns: 1fr;
   }
 
   .col-right > :deep(.tape) {
     flex: none;
-    max-height: 240px;
+    max-height: 220px;
   }
 }
 
 @media (min-width: 700px) and (max-width: 1099px) {
   .col-right {
     grid-template-columns: 1fr 1fr;
-  }
-
-  .col-right > :last-child {
-    grid-column: 1 / -1;
   }
 }
 </style>
