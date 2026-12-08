@@ -108,6 +108,13 @@ function toggleGroup(ex: string) {
   collapsed.value = { ...collapsed.value, [ex]: !collapsed.value[ex] };
 }
 
+/** Chinese exchange name without trailing EN code (e.g. 「大商所 DCE」→「大商所」). */
+function exchangeCn(g: Group) {
+  if (g.exchange === "OTHER") return g.label;
+  const trimmed = g.label.replace(/\s+[A-Z0-9]+$/, "").trim();
+  return trimmed || g.label;
+}
+
 function isMain(code: string) {
   return (
     props.cornMain && code.toLowerCase() === props.cornMain.toLowerCase()
@@ -242,10 +249,17 @@ function runRemove(code: string) {
           <button
             type="button"
             class="wl-group-head"
+            :aria-expanded="!collapsed[g.exchange]"
             @click="toggleGroup(g.exchange)"
           >
-            <span>{{ g.label }}</span>
-            <span class="wl-chev" :class="{ closed: collapsed[g.exchange] }">▾</span>
+            <span class="wl-group-title">
+              <span class="wl-group-name">{{ exchangeCn(g) }}</span>
+              <span
+                v-if="g.exchange !== 'OTHER'"
+                class="wl-group-badge"
+              >{{ g.exchange }}</span>
+            </span>
+            <span class="wl-chev" :class="{ closed: collapsed[g.exchange] }" aria-hidden="true">▾</span>
           </button>
           <ul v-show="!collapsed[g.exchange]" class="wl-list">
             <li
@@ -409,19 +423,78 @@ function runRemove(code: string) {
   padding: 0 0 6px;
 }
 
+.wl-group + .wl-group {
+  margin-top: 2px;
+}
+
 .wl-group-head {
   width: 100%;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   border: none;
-  background: transparent;
+  border-top: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 45%, transparent);
+  border-left: 2px solid color-mix(in srgb, var(--accent) 55%, var(--rule));
+  background: color-mix(in srgb, var(--ink) 5.5%, var(--sunken));
+  color: var(--ink-2);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 8px 5px 7px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.wl-group:first-child .wl-group-head {
+  border-top-color: transparent;
+}
+
+.wl-group-head:hover {
+  background: color-mix(in srgb, var(--ink) 8%, var(--sunken));
+  color: var(--ink);
+}
+
+.wl-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wl-group-name {
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.wl-group-badge {
+  flex-shrink: 0;
+  font-family: var(--font-code);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
+  border-radius: 2px;
+  padding: 1px 4px 0;
+  line-height: 1.35;
+}
+
+.wl-chev {
+  flex-shrink: 0;
   color: var(--muted);
   font-size: 10px;
-  font-weight: 650;
-  padding: 4px 8px 1px;
-  cursor: pointer;
-  letter-spacing: 0.02em;
+  line-height: 1;
+  transition: transform 0.12s ease;
+}
+
+.wl-group-head:hover .wl-chev {
+  color: var(--ink-2);
 }
 
 .wl-chev.closed {
