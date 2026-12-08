@@ -1328,29 +1328,6 @@ p {
     display: none;
   }
 
-  .stats {
-    grid-template-columns: 1fr 1fr;
-    grid-auto-flow: row;
-    width: 100%;
-    display: grid;
-  }
-
-  .stat {
-    padding: 12px 8px;
-  }
-
-  .stat + .stat {
-    border-left: 0;
-  }
-
-  .stat:nth-child(2n) {
-    border-left: 1px solid var(--rule);
-  }
-
-  .stat:nth-child(n + 3) {
-    border-top: 1px solid var(--rule);
-  }
-
   .promo-band {
     grid-template-columns: 1fr;
     padding: 18px;
