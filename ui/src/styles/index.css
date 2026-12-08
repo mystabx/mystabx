@@ -697,25 +697,46 @@ p {
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1;
-  border: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
-  background: color-mix(in srgb, var(--surface-2) 85%, var(--surface));
-  color: var(--ink-2);
+  border: 1px solid transparent;
 }
 
+/* Lite：中性灰 */
 .user-tier-badge[data-tier="lite"] {
-  color: var(--muted);
+  color: #5b6570;
+  background: #eef1f4;
+  border-color: #d5dce7;
 }
 
+html[data-theme="dark"] .user-tier-badge[data-tier="lite"] {
+  color: #b7c0c8;
+  background: #2a3238;
+  border-color: #3d474f;
+}
+
+/* Pro：品牌蓝 */
 .user-tier-badge[data-tier="pro"] {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--rule));
-  background: var(--accent-soft);
+  color: #1f3fad;
+  background: #e4eaff;
+  border-color: #b8c6f5;
 }
 
+html[data-theme="dark"] .user-tier-badge[data-tier="pro"] {
+  color: #b4c2ff;
+  background: #243056;
+  border-color: #3a4a7a;
+}
+
+/* Ultra：琥珀金 */
 .user-tier-badge[data-tier="ultra"] {
-  color: var(--up);
-  border-color: color-mix(in srgb, var(--up) 35%, var(--rule));
-  background: var(--up-soft);
+  color: #8a5a00;
+  background: #fff1cc;
+  border-color: #e6c56a;
+}
+
+html[data-theme="dark"] .user-tier-badge[data-tier="ultra"] {
+  color: #ffd978;
+  background: #3a2e14;
+  border-color: #7a6230;
 }
 
 .um-name-row {
@@ -852,11 +873,40 @@ p {
   position: relative;
 }
 
+.um-head-actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: -2px -2px 0 0;
+}
+
+.um-checkin-text {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.um-checkin-text:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-soft) 70%, transparent);
+}
+
+.um-checkin-text:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
 .um-close {
   flex: none;
   width: 28px;
   height: 28px;
-  margin: -2px -2px 0 0;
   padding: 0;
   border: 0;
   border-radius: 8px;
@@ -989,7 +1039,6 @@ p {
   font-weight: 500;
 }
 
-.um-cta-checkin,
 .um-cta-invite {
   width: 100%;
   border: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
@@ -1008,15 +1057,9 @@ p {
   gap: 8px;
 }
 
-.um-cta-checkin:hover,
 .um-cta-invite:hover {
   border-color: var(--rule-strong);
   background: var(--surface);
-}
-
-.um-cta-checkin:disabled {
-  opacity: 0.55;
-  cursor: default;
 }
 
 .um-soon {

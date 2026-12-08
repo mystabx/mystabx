@@ -38,6 +38,8 @@ const themeOptions: { id: ThemePreference; label: string }[] = [
 
 const avatarLabel = computed(() => userAvatarLabel(user.value?.displayName));
 const avatarWide = computed(() => avatarLabel.value.length > 1);
+const showUpgradeCta = computed(() => currentTierId.value !== "ultra");
+const checkinLabel = computed(() => (checkedIn.value ? "已签到" : "签到"));
 
 const themeTrailing = computed(() => {
   const hit = themeOptions.find((o) => o.id === themePreference.value);
@@ -195,26 +197,35 @@ onUnmounted(() => {
           </div>
           <div v-if="user?.email" class="um-email">{{ user.email }}</div>
         </div>
-        <button type="button" class="um-close" aria-label="关闭用户菜单" @click="dismiss">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path d="M6 6l12 12M18 6 6 18" stroke-linecap="round" />
-          </svg>
-        </button>
+        <div class="um-head-actions">
+          <button
+            type="button"
+            class="um-checkin-text"
+            role="menuitem"
+            :disabled="checkedIn"
+            :title="checkedIn ? '今日已签到' : '每日签到 +10 积分'"
+            @click="onCheckIn"
+          >
+            {{ checkinLabel }}
+          </button>
+          <button type="button" class="um-close" aria-label="关闭用户菜单" @click="dismiss">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
       </header>
 
       <div class="um-cta-block">
-        <button type="button" class="um-cta-upgrade" role="menuitem" @click="onUpgrade">
+        <button
+          v-if="showUpgradeCta"
+          type="button"
+          class="um-cta-upgrade"
+          role="menuitem"
+          @click="onUpgrade"
+        >
           <span class="um-cta-label">升级权益</span>
           <span class="um-cta-hint">Lite / Pro / Ultra</span>
-        </button>
-        <button
-          type="button"
-          class="um-cta-checkin"
-          role="menuitem"
-          :disabled="checkedIn"
-          @click="onCheckIn"
-        >
-          {{ checkedIn ? "今日已签到" : "每日签到 +10" }}
         </button>
         <button type="button" class="um-cta-invite" role="menuitem" @click="onInvite">
           <span>邀请好友</span>
