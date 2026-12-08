@@ -37,6 +37,8 @@ const tierName = computed(() => tierById(loadStoredTier()).name);
         <section class="bh-card bh-shortcuts" aria-label="快捷入口">
           <h2>快捷入口</h2>
           <p class="bh-shortcut-row">
+            <RouterLink :to="{ name: 'backend-watchlist' }">自选</RouterLink>
+            <span class="bh-sep">·</span>
             <RouterLink :to="{ name: 'backend-markets' }">行情</RouterLink>
             <span class="bh-sep">·</span>
             <RouterLink :to="{ name: 'backend-data' }">数据</RouterLink>

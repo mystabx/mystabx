@@ -31,6 +31,13 @@ defineProps<{ name: string }>();
       <path d="M3.5 20h17" />
     </template>
 
+    <!-- star / watchlist -->
+    <template v-else-if="name === 'star' || name === 'watchlist'">
+      <path
+        d="M12 3.6 14.2 9.1l5.9.5-4.5 3.9 1.4 5.7L12 16.4l-4.9 2.8 1.4-5.7-4.5-3.9 5.9-.5L12 3.6Z"
+      />
+    </template>
+
     <!-- marketdata -->
     <template v-else-if="name === 'marketdata'">
       <path d="M4 19.5h16" />

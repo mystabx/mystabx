@@ -60,6 +60,13 @@ export const backendNavGroups: NavGroupDef[] = [
     heading: "交易 Trading",
     items: [
       {
+        label: "自选",
+        slug: "backend-watchlist",
+        icon: "star",
+        routeName: "backend-watchlist",
+        path: "/backend/watchlist",
+      },
+      {
         label: "行情",
         slug: "backend-markets",
         icon: "marketdata",

@@ -10,6 +10,7 @@ import { useAuth } from "../composables/useAuth";
 import BackendHomePage from "../pages/BackendHomePage.vue";
 import DataPage from "../pages/backend/DataPage.vue";
 import MarketsPage from "../pages/backend/MarketsPage.vue";
+import WatchlistPage from "../pages/backend/WatchlistPage.vue";
 import BackendStubPage from "../pages/BackendStubPage.vue";
 import DocsArticlePage from "../pages/DocsArticlePage.vue";
 import DocsCatalogPage from "../pages/DocsCatalogPage.vue";
@@ -23,6 +24,7 @@ const portalDocRoutes = docsSlugs.map((slug) => ({
 }));
 
 const backendPageByRoute: Record<string, typeof BackendStubPage> = {
+  "backend-watchlist": WatchlistPage,
   "backend-markets": MarketsPage,
   "backend-data": DataPage,
 };
