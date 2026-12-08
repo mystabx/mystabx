@@ -6,6 +6,7 @@ import DepthPanel from "../../components/markets/DepthPanel.vue";
 import MdConnectionBar from "../../components/markets/MdConnectionBar.vue";
 import QuoteBoard from "../../components/markets/QuoteBoard.vue";
 import TickTape from "../../components/markets/TickTape.vue";
+import TradeDeskCta from "../../components/markets/TradeDeskCta.vue";
 import WatchlistPanel from "../../components/markets/WatchlistPanel.vue";
 import { normalizeInstCode } from "../../data/instruments.stub";
 import {
@@ -325,6 +326,7 @@ onMounted(async () => {
             @update:paused="setTapePaused"
             @clear="clearTape"
           />
+          <TradeDeskCta :inst="selectedInst" :quote="selectedQuote" />
         </div>
       </div>
 
@@ -390,7 +392,8 @@ onMounted(async () => {
   background: color-mix(in srgb, var(--surface) 88%, var(--sunken));
 }
 
-.col-right > :deep(.depth) {
+.col-right > :deep(.depth),
+.col-right > :deep(.cta) {
   flex-shrink: 0;
 }
 
@@ -398,10 +401,12 @@ onMounted(async () => {
   flex: 1 1 auto;
   min-height: 120px;
   border-top: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
 }
 
 .col-right > :deep(.depth),
-.col-right > :deep(.tape) {
+.col-right > :deep(.tape),
+.col-right > :deep(.cta) {
   border-radius: 0;
   border-left: none;
   border-right: none;
@@ -411,7 +416,7 @@ onMounted(async () => {
   border-top: none;
 }
 
-.col-right > :deep(.tape) {
+.col-right > :deep(.cta) {
   border-bottom: none;
 }
 
@@ -468,6 +473,10 @@ onMounted(async () => {
 @media (min-width: 700px) and (max-width: 1099px) {
   .col-right {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .col-right > :last-child {
+    grid-column: 1 / -1;
   }
 }
 </style>
