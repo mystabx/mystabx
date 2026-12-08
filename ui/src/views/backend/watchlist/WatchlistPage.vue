@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 「自选」— 宽表自选 + 右侧分时 / 日K / MACD 副图三栏（无下单）。
+ * 「自选」— 宽表自选 + 右侧双图（同周期芯片、默认不同）/ MACD 副图三栏（无下单）。
  */
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -12,7 +12,7 @@ import MdConnectionBar from "../../../components/markets/MdConnectionBar.vue";
 import PriceChart from "../../../components/markets/PriceChart.vue";
 import {
   INDICATORS,
-  K_TIMEFRAMES,
+  TIMEFRAMES,
   isIndicatorId,
   isTimeframeId,
   type IndicatorId,
@@ -91,12 +91,18 @@ const sessionBase = reactive<Record<string, number>>({});
 const sessionHigh = reactive<Record<string, number>>({});
 const sessionLow = reactive<Record<string, number>>({});
 
+/** 上图默认分时；下图默认日K（或本地记忆的非分时周期）。 */
+const intraTf = ref<TimeframeId>("tick");
 const kTf = ref<TimeframeId>(readKDefaultTf());
 const indicator = ref<IndicatorId>(readIndicatorDefault());
 
+function setIntraTf(id: TimeframeId) {
+  intraTf.value = id;
+}
+
 function setKTf(id: TimeframeId) {
-  if (id === "tick") return;
   kTf.value = id;
+  if (id === "tick") return;
   try {
     localStorage.setItem(K_DEFAULT_TF_KEY, id);
   } catch {
@@ -585,21 +591,34 @@ onMounted(async () => {
                   formatPct(selectedChg.pct)
                 }}</span>
               </div>
-              <div class="pane-tf" role="tablist" aria-label="分时">
+              <div class="pane-tf" role="tablist" aria-label="上图周期">
                 <button
+                  v-for="tf in TIMEFRAMES"
+                  :key="`intra-${tf.id}`"
                   type="button"
-                  class="tf-chip active"
-                  aria-selected="true"
+                  class="tf-chip"
+                  :class="{ active: intraTf === tf.id }"
+                  :aria-selected="intraTf === tf.id"
+                  @click="setIntraTf(tf.id)"
                 >
-                  分时
+                  {{ tf.label }}
                 </button>
               </div>
             </header>
             <IntradayAreaChart
+              v-if="intraTf === 'tick'"
               :inst="selectedInst"
               :quote="selectedQuote"
               :ticks="tickTape"
               :price-series="selectedSeries"
+            />
+            <PriceChart
+              v-else
+              :inst="selectedInst"
+              :quote="selectedQuote"
+              :ticks="tickTape"
+              :price-series="selectedSeries"
+              :timeframe="intraTf"
             />
           </section>
 
@@ -617,9 +636,9 @@ onMounted(async () => {
                   formatPct(selectedChg.pct)
                 }}</span>
               </div>
-              <div class="pane-tf" role="tablist" aria-label="K线周期">
+              <div class="pane-tf" role="tablist" aria-label="下图周期">
                 <button
-                  v-for="tf in K_TIMEFRAMES"
+                  v-for="tf in TIMEFRAMES"
                   :key="`k-${tf.id}`"
                   type="button"
                   class="tf-chip"
@@ -631,7 +650,15 @@ onMounted(async () => {
                 </button>
               </div>
             </header>
+            <IntradayAreaChart
+              v-if="kTf === 'tick'"
+              :inst="selectedInst"
+              :quote="selectedQuote"
+              :ticks="tickTape"
+              :price-series="selectedSeries"
+            />
             <PriceChart
+              v-else
               :inst="selectedInst"
               :quote="selectedQuote"
               :ticks="tickTape"

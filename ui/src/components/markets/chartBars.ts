@@ -18,6 +18,7 @@ export type TimeframeId =
   | "1h"
   | "1d";
 
+/** 全量周期芯片（分时 + K）；自选上下图共用，仅默认选中不同。 */
 export const TIMEFRAMES: { id: TimeframeId; label: string; ms: number }[] = [
   { id: "tick", label: "分时", ms: 5_000 },
   { id: "1m", label: "1分", ms: 60_000 },
@@ -25,14 +26,11 @@ export const TIMEFRAMES: { id: TimeframeId; label: string; ms: number }[] = [
   { id: "15m", label: "15分", ms: 15 * 60_000 },
   { id: "30m", label: "30分", ms: 30 * 60_000 },
   { id: "1h", label: "1时", ms: 60 * 60_000 },
-  { id: "1d", label: "日线", ms: 24 * 60 * 60_000 },
+  { id: "1d", label: "日K", ms: 24 * 60 * 60_000 },
 ];
 
-/** K 线面板可选周期（不含分时）；日K 标签对齐自选截图。 */
-export const K_TIMEFRAMES: { id: TimeframeId; label: string; ms: number }[] =
-  TIMEFRAMES.filter((t) => t.id !== "tick").map((t) =>
-    t.id === "1d" ? { ...t, label: "日K" } : t,
-  );
+/** @deprecated 与 TIMEFRAMES 相同；保留别名以免外部引用断裂。 */
+export const K_TIMEFRAMES = TIMEFRAMES;
 
 export type IndicatorId = "macd" | "vol" | "rsi";
 
