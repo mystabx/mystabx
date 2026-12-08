@@ -52,9 +52,7 @@ third_party/ctp/**/*.dylib
 third_party/ctp/**/*.so
 third_party/ctp/**/*.dll
 
-# Local editor / forge（保留 rules 以便双远程推送等约定入库）
-.cursor/*
-!.cursor/rules/
-!.cursor/rules/**
+# Local editor / forge（.cursor 仅含 rules，整目录忽略）
+.cursor/
 .gitee/
 .gitmessage
