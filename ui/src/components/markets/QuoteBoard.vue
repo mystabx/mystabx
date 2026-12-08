@@ -2,16 +2,13 @@
 import { computed, ref, watch } from "vue";
 import type { Tick } from "../../api/types";
 import { instrumentName } from "../../data/instruments.stub";
-import type { TimeframeId } from "./chartBars";
+import { TIMEFRAMES, type TimeframeId } from "./chartBars";
 import PriceChart from "./PriceChart.vue";
 import {
   formatPct,
   formatPrice,
   formatSigned,
-  formatTickTime,
-  formatVol,
   sessionChange,
-  spread,
 } from "./format";
 
 const props = defineProps<{
@@ -20,6 +17,8 @@ const props = defineProps<{
   ticks: Tick[];
   priceSeries: number[];
   sessionBase: number | null;
+  sessionHigh: number | null;
+  sessionLow: number | null;
   cornMain: string;
   stale: boolean;
   loading: boolean;
@@ -54,6 +53,19 @@ const lastCls = computed(() => {
   if (last > prev) return "chg-up";
   if (last < prev) return "chg-down";
   return "";
+});
+
+/** Session mean from recent ticks / series when exchange avg is unavailable. */
+const avgPrice = computed(() => {
+  const fromTicks = props.ticks
+    .map((t) => t.last)
+    .filter((p): p is number => p != null && Number.isFinite(Number(p)))
+    .map(Number);
+  const series = fromTicks.length
+    ? fromTicks
+    : props.priceSeries.filter((p) => Number.isFinite(p));
+  if (!series.length) return null;
+  return series.reduce((a, b) => a + b, 0) / series.length;
 });
 
 watch(
@@ -93,11 +105,23 @@ watch(
 
     <template v-else>
       <header class="qb-head">
-        <div class="qb-title">
-          <h2>
-            <span class="qb-code">{{ inst || "—" }}</span>
+        <div class="qb-row1">
+          <h2 class="qb-title">
             <span class="qb-name">{{ name }}</span>
             <span v-if="isMain" class="qb-main">主力</span>
+            <span
+              class="qb-last"
+              :class="[lastCls, { flash }]"
+              @animationend="flash = false"
+            >
+              {{ formatPrice(quote?.last) }}
+            </span>
+            <span class="qb-chg" :class="chg.dir">
+              {{ formatSigned(chg.abs) }}
+            </span>
+            <span class="qb-chg" :class="chg.dir">
+              {{ formatPct(chg.pct) }}
+            </span>
           </h2>
           <p v-if="!inWatchlist && inst" class="qb-temp">
             未在自选 ·
@@ -107,47 +131,34 @@ watch(
           </p>
         </div>
 
-        <div class="qb-price-block">
-          <div
-            class="qb-last"
-            :class="[lastCls, { flash }]"
-            @animationend="flash = false"
+        <div class="qb-tf" role="tablist" aria-label="周期">
+          <button
+            v-for="tf in TIMEFRAMES"
+            :key="tf.id"
+            type="button"
+            role="tab"
+            class="qb-chip"
+            :class="{ active: timeframe === tf.id }"
+            :aria-selected="timeframe === tf.id"
+            @click="timeframe = tf.id"
           >
-            {{ formatPrice(quote?.last) }}
-          </div>
-          <div class="qb-chg" :class="chg.dir">
-            <span>{{ formatSigned(chg.abs) }}</span>
-            <span>{{ formatPct(chg.pct) }}</span>
-            <span v-if="chg.abs != null" class="qb-chg-tip">较进入</span>
-          </div>
+            {{ tf.label }}
+          </button>
         </div>
+
+        <p class="qb-meta">
+          <span class="qb-code">{{ inst || "—" }}</span>
+          <span class="qb-meta-label">最新</span>
+          <span class="qb-meta-val" :class="lastCls">{{
+            formatPrice(quote?.last)
+          }}</span>
+          <span class="qb-meta-label">均价</span>
+          <span class="qb-meta-val">{{ formatPrice(avgPrice) }}</span>
+        </p>
+
+        <p v-if="stale" class="qb-stale-tip">数据可能过期</p>
+        <p v-else-if="inst && !quote" class="qb-wait">等待行情…</p>
       </header>
-
-      <dl class="qb-strip">
-        <div>
-          <dt>买一</dt>
-          <dd class="bid">{{ formatPrice(quote?.bid1) }}</dd>
-        </div>
-        <div>
-          <dt>卖一</dt>
-          <dd class="ask">{{ formatPrice(quote?.ask1) }}</dd>
-        </div>
-        <div>
-          <dt>价差</dt>
-          <dd>{{ spread(quote?.bid1, quote?.ask1) }}</dd>
-        </div>
-        <div>
-          <dt>成交量</dt>
-          <dd>{{ formatVol(quote?.vol) }}</dd>
-        </div>
-        <div>
-          <dt>时间</dt>
-          <dd>{{ formatTickTime(quote?.ts) }}</dd>
-        </div>
-      </dl>
-
-      <p v-if="stale" class="qb-stale-tip">数据可能过期</p>
-      <p v-else-if="inst && !quote" class="qb-wait">等待行情…</p>
 
       <PriceChart
         :inst="inst"
@@ -155,7 +166,6 @@ watch(
         :ticks="ticks"
         :price-series="priceSeries"
         :timeframe="timeframe"
-        @update:timeframe="timeframe = $event"
       />
     </template>
   </section>
@@ -166,56 +176,89 @@ watch(
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
-  border-radius: var(--r-sm);
+  height: 100%;
+  border: none;
+  border-radius: 0;
   background: color-mix(in srgb, var(--surface) 94%, var(--sunken));
-  padding: 10px 12px 12px;
-  gap: 8px;
+  padding: 6px 8px 6px;
+  gap: 4px;
 }
 
 .qb-head {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 3px;
+  flex-shrink: 0;
 }
 
-.qb-title h2 {
+.qb-row1 {
+  min-width: 0;
+}
+
+.qb-title {
   margin: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 8px;
-  font-size: 0.98rem;
-}
-
-.qb-code {
-  font-family: var(--font-code);
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  line-height: 1.3;
 }
 
 .qb-name {
   font-family: var(--font-ui);
-  font-weight: 600;
-  color: var(--ink-2);
-  font-size: 0.9rem;
+  font-weight: 700;
+  color: #e8c547;
+  font-size: 13.5px;
 }
 
 .qb-main {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   color: var(--warn);
   border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--rule));
   background: var(--warn-soft);
-  border-radius: 999px;
-  padding: 1px 7px;
+  border-radius: 3px;
+  padding: 0 5px;
+  line-height: 1.5;
+}
+
+.qb-last,
+.qb-chg {
+  font-family: var(--font-code);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.qb-last {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+
+.qb-chg {
+  font-size: 12.5px;
+}
+
+.qb-last.chg-up,
+.qb-chg.chg-up,
+.qb-meta-val.chg-up {
+  color: var(--down);
+}
+
+.qb-last.chg-down,
+.qb-chg.chg-down,
+.qb-meta-val.chg-down {
+  color: var(--up);
+}
+
+.qb-last.flash {
+  animation: price-flash 0.45s ease;
 }
 
 .qb-temp {
-  margin: 4px 0 0;
-  font-size: 11.5px;
+  margin: 2px 0 0;
+  font-size: 11px;
   color: var(--muted);
 }
 
@@ -228,100 +271,70 @@ watch(
   padding: 0;
 }
 
-.qb-price-block {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-}
-
-.qb-last {
-  font-family: var(--font-display);
-  font-size: clamp(1.7rem, 3.2vw, 2.2rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  color: var(--ink);
-}
-
-.qb-last.chg-up,
-.qb-chg.chg-up {
-  color: var(--down);
-}
-
-.qb-last.chg-down,
-.qb-chg.chg-down {
-  color: var(--up);
-}
-
-.qb-last.flash {
-  animation: price-flash 0.45s ease;
-}
-
-.qb-chg {
+.qb-tf {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  align-items: baseline;
-  font-size: 13px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  font-family: var(--font-code);
-  padding-bottom: 2px;
-  color: var(--ink-2);
+  gap: 2px;
 }
 
-.qb-chg-tip {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--faint);
+.qb-chip {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 3px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
   font-family: var(--font-ui);
 }
 
-.qb-strip {
+.qb-chip:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface-2) 80%, transparent);
+}
+
+.qb-chip.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--rule));
+}
+
+.qb-meta {
   margin: 0;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px 10px;
-  padding: 6px 0;
-  border-top: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
 }
 
-.qb-strip > div {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
+.qb-code {
+  font-family: var(--font-code);
+  font-weight: 650;
+  color: var(--muted);
+  letter-spacing: -0.02em;
 }
 
-.qb-strip dt {
-  font-size: 10.5px;
+.qb-meta-label {
   color: var(--muted);
   font-weight: 550;
 }
 
-.qb-strip dd {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
+.qb-meta-val {
   font-family: var(--font-code);
+  font-weight: 650;
   color: var(--ink);
-}
-
-.qb-strip dd.bid {
-  color: var(--down);
-}
-
-.qb-strip dd.ask {
-  color: var(--up);
 }
 
 .qb-stale-tip,
 .qb-wait {
   margin: 0;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--warn);
+  flex-shrink: 0;
 }
 
 .qb-wait {
@@ -368,7 +381,8 @@ watch(
 }
 
 .is-stale .qb-last,
-.is-stale .qb-strip dd {
+.is-stale .qb-chg,
+.is-stale .qb-meta-val {
   opacity: 0.55;
 }
 
@@ -387,12 +401,6 @@ watch(
   }
   100% {
     background-position: -100% 0;
-  }
-}
-
-@media (max-width: 700px) {
-  .qb-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 </style>

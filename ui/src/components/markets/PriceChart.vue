@@ -2,7 +2,6 @@
 import { computed } from "vue";
 import type { Tick } from "../../api/types";
 import {
-  TIMEFRAMES,
   aggregateBars,
   mergeLiveBars,
   seedBars,
@@ -19,10 +18,6 @@ const props = defineProps<{
   /** Recent last prices for selected inst (chronological). */
   priceSeries: number[];
   timeframe: TimeframeId;
-}>();
-
-const emit = defineEmits<{
-  "update:timeframe": [id: TimeframeId];
 }>();
 
 const chartModel = computed(() => {
@@ -69,13 +64,13 @@ const chartModel = computed(() => {
 const layout = computed(() => {
   const { bars, fromTicks } = chartModel.value;
   const W = 640;
-  const H = 320;
-  const padL = 8;
-  const padR = 52;
-  const padT = 12;
-  const candleH = 210;
-  const gap = 8;
-  const volH = 56;
+  const H = 360;
+  const padL = 6;
+  const padR = 48;
+  const padT = 10;
+  const candleH = 250;
+  const gap = 6;
+  const volH = 52;
   const volTop = padT + candleH + gap;
 
   if (!bars.length) {
@@ -186,21 +181,6 @@ const layout = computed(() => {
 
 <template>
   <div class="pc">
-    <div class="pc-tf" role="tablist" aria-label="周期">
-      <button
-        v-for="tf in TIMEFRAMES"
-        :key="tf.id"
-        type="button"
-        role="tab"
-        class="pc-chip"
-        :class="{ active: timeframe === tf.id }"
-        :aria-selected="timeframe === tf.id"
-        @click="emit('update:timeframe', tf.id)"
-      >
-        {{ tf.label }}
-      </button>
-    </div>
-
     <div class="pc-stage" role="img" :aria-label="`${inst || '合约'} K 线`">
       <svg
         class="pc-svg"
@@ -286,53 +266,17 @@ const layout = computed(() => {
 .pc {
   display: flex;
   flex-direction: column;
-  gap: 6px;
   min-height: 0;
   flex: 1;
-}
-
-.pc-tf {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.pc-chip {
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  border-radius: 4px;
-  padding: 2px 8px;
-  font-size: 11.5px;
-  font-weight: 650;
-  cursor: pointer;
-  font-family: var(--font-ui);
-}
-
-.pc-chip:hover {
-  color: var(--ink);
-  background: color-mix(in srgb, var(--surface-2) 80%, transparent);
-}
-
-.pc-chip.active {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--rule));
 }
 
 .pc-stage {
   position: relative;
   flex: 1;
-  min-height: 240px;
-  border: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
-  border-radius: var(--r-sm);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--surface-2) 55%, transparent),
-      transparent 40%
-    ),
-    var(--sunken);
+  min-height: 0;
+  border: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+  border-radius: 0;
+  background: var(--sunken);
   overflow: hidden;
 }
 
@@ -340,7 +284,7 @@ const layout = computed(() => {
   display: block;
   width: 100%;
   height: 100%;
-  min-height: 260px;
+  min-height: 280px;
 }
 
 .pc-grid {
