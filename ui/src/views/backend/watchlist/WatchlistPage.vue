@@ -26,7 +26,6 @@ import {
   useWatchlist,
 } from "../../../composables/useWatchlist";
 import { useMarketFeed } from "../../../composables/market/useMarketFeed";
-import { useRecentBrowse } from "../../../composables/useRecentBrowse";
 import {
   instrumentName,
   isMainInstrument,
@@ -47,29 +46,14 @@ function readKDefaultTf(): TimeframeId {
   return "1d";
 }
 
-type TabId = "watch" | "recent";
-
 const route = useRoute();
 const router = useRouter();
 
-const {
-  watchlist,
-  hydrated,
-  initFromDefault,
-  add,
-  remove,
-  restoreDefault,
-  has,
-} = useWatchlist();
-const { recent, touch } = useRecentBrowse();
+const { watchlist, hydrated, initFromDefault, remove } = useWatchlist();
 
-const tab = ref<TabId>("watch");
-const query = ref("");
 const selectedInst = ref("");
 const cornMain = ref(FALLBACK_CORN_MAIN);
 const bootLoading = ref(true);
-const toast = ref("");
-let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
 const priceHistory = reactive<Record<string, number[]>>({});
 const sessionBase = reactive<Record<string, number>>({});
@@ -103,7 +87,6 @@ const subscribeInstruments = computed(() => {
     if (list.some((c) => c.toLowerCase() === code.toLowerCase())) return;
     list.push(code);
   };
-  for (const c of recent.value) pushUnique(c);
   pushUnique(selectedInst.value);
   pushUnique(cornMain.value || FALLBACK_CORN_MAIN);
   return list;
@@ -161,19 +144,6 @@ const selectedIsMain = computed(() =>
     : false,
 );
 
-const sourceCodes = computed(() =>
-  tab.value === "watch" ? watchlist.value : recent.value,
-);
-
-const filteredCodes = computed(() => {
-  const q = query.value.trim().toLowerCase();
-  if (!q) return sourceCodes.value;
-  return sourceCodes.value.filter((code) => {
-    const name = instrumentName(code).toLowerCase();
-    return code.toLowerCase().includes(q) || name.includes(q);
-  });
-});
-
 type Row = {
   code: string;
   name: string;
@@ -189,7 +159,7 @@ type Row = {
 };
 
 const rows = computed<Row[]>(() =>
-  filteredCodes.value.map((code) => {
+  watchlist.value.map((code) => {
     const key = code.toLowerCase();
     const q: Tick | undefined = quotes.value[key];
     const base = sessionBase[key];
@@ -216,14 +186,6 @@ const rows = computed<Row[]>(() =>
   }),
 );
 
-function showToast(msg: string) {
-  toast.value = msg;
-  if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    toast.value = "";
-  }, 2200);
-}
-
 function syncUrl(inst: string) {
   const code = normalizeInstCode(inst);
   const cur = typeof route.query.inst === "string" ? route.query.inst : "";
@@ -237,7 +199,6 @@ function syncUrl(inst: string) {
 function selectInst(code: string) {
   const next = normalizeInstCode(code);
   selectedInst.value = next;
-  if (next) touch(next);
   syncUrl(next);
 }
 
@@ -248,39 +209,20 @@ function ensureSelection() {
       : "";
   if (q) {
     selectedInst.value = q;
-    touch(q);
     return;
   }
   if (
     selectedInst.value &&
-    sourceCodes.value.some(
+    watchlist.value.some(
       (c) => c.toLowerCase() === selectedInst.value.toLowerCase(),
     )
   ) {
     return;
   }
   const next =
-    sourceCodes.value[0] ||
-    watchlist.value[0] ||
-    cornMain.value ||
-    FALLBACK_CORN_MAIN;
+    watchlist.value[0] || cornMain.value || FALLBACK_CORN_MAIN;
   selectedInst.value = next;
-  if (next) touch(next);
   syncUrl(next);
-}
-
-function onAddFromSearch() {
-  const code = query.value.trim();
-  if (!code) return;
-  const result = add(code);
-  if (!result.ok) {
-    showToast(result.reason || "添加失败");
-    return;
-  }
-  tab.value = "watch";
-  selectInst(normalizeInstCode(code));
-  query.value = "";
-  showToast(`已添加 ${normalizeInstCode(code)}`);
 }
 
 function onRemove(code: string) {
@@ -293,12 +235,6 @@ function onRemove(code: string) {
     selectedInst.value = next;
     syncUrl(next);
   }
-}
-
-function onRestoreDefault() {
-  restoreDefault(cornMain.value || FALLBACK_CORN_MAIN);
-  tab.value = "watch";
-  selectInst(watchlist.value[0] || cornMain.value);
 }
 
 function ingestQuote(instKey: string, last: number) {
@@ -332,14 +268,12 @@ watch(
   (inst) => {
     if (typeof inst === "string" && normalizeInstCode(inst)) {
       selectedInst.value = normalizeInstCode(inst);
-      touch(selectedInst.value);
     }
   },
 );
 
 watch(watchlist, () => {
   if (!hydrated.value) return;
-  if (tab.value !== "watch") return;
   if (!watchlist.value.length) {
     if (
       !(
@@ -353,10 +287,6 @@ watch(watchlist, () => {
     return;
   }
   if (!selectedInst.value) selectInst(watchlist.value[0]);
-});
-
-watch(tab, () => {
-  ensureSelection();
 });
 
 onMounted(async () => {
@@ -394,71 +324,10 @@ onMounted(async () => {
 
       <div class="wl-grid">
         <section class="wl-main">
-          <header class="wl-toolbar">
-            <div class="wl-tabs" role="tablist" aria-label="自选列表">
-              <button
-                type="button"
-                role="tab"
-                class="wl-tab"
-                :class="{ active: tab === 'watch' }"
-                :aria-selected="tab === 'watch'"
-                @click="tab = 'watch'"
-              >
-                自选
-              </button>
-              <button
-                type="button"
-                role="tab"
-                class="wl-tab"
-                :class="{ active: tab === 'recent' }"
-                :aria-selected="tab === 'recent'"
-                @click="tab = 'recent'"
-              >
-                最近浏览
-              </button>
-            </div>
-
-            <div class="wl-tools">
-              <label class="wl-search">
-                <span class="sr-only">搜索合约</span>
-                <input
-                  v-model="query"
-                  type="search"
-                  placeholder="代码 / 名称"
-                  autocomplete="off"
-                  @keydown.enter.prevent="onAddFromSearch"
-                />
-              </label>
-              <button
-                v-if="tab === 'watch' && query.trim()"
-                type="button"
-                class="wl-btn"
-                @click="onAddFromSearch"
-              >
-                添加
-              </button>
-              <button
-                v-if="tab === 'watch'"
-                type="button"
-                class="wl-btn ghost"
-                title="恢复默认自选"
-                @click="onRestoreDefault"
-              >
-                默认
-              </button>
-            </div>
-          </header>
-
           <div class="wl-table-wrap" :class="{ 'is-stale': stale }">
             <div v-if="bootLoading" class="wl-empty">加载中…</div>
-            <div
-              v-else-if="!rows.length"
-              class="wl-empty"
-            >
-              <p v-if="tab === 'watch'">
-                暂无自选。在上方输入合约代码后回车添加。
-              </p>
-              <p v-else>暂无最近浏览。点击自选行后会出现在这里。</p>
+            <div v-else-if="!rows.length" class="wl-empty">
+              <p>暂无自选。可在行情页添加合约。</p>
             </div>
             <table v-else class="wl-table">
               <thead>
@@ -482,7 +351,7 @@ onMounted(async () => {
                   <th class="num muted">市盈率</th>
                   <th class="num">最高</th>
                   <th class="num">最低</th>
-                  <th v-if="tab === 'watch'" class="col-act" />
+                  <th class="col-act" />
                 </tr>
               </thead>
               <tbody>
@@ -501,12 +370,6 @@ onMounted(async () => {
                   <td class="col-name">
                     <span class="name-txt">{{ row.name }}</span>
                     <span v-if="row.isMain" class="badge-main">主</span>
-                    <span
-                      v-else-if="has(row.code)"
-                      class="badge-star"
-                      title="已在自选"
-                      >★</span
-                    >
                   </td>
                   <td class="num" :class="row.dir">
                     {{ formatPct(row.chgPct) }}
@@ -530,7 +393,7 @@ onMounted(async () => {
                   <td class="num muted">—</td>
                   <td class="num">{{ formatPrice(row.high) }}</td>
                   <td class="num">{{ formatPrice(row.low) }}</td>
-                  <td v-if="tab === 'watch'" class="col-act">
+                  <td class="col-act">
                     <button
                       type="button"
                       class="wl-x"
@@ -644,8 +507,6 @@ onMounted(async () => {
           </section>
         </aside>
       </div>
-
-      <p v-if="toast" class="wl-toast" role="status">{{ toast }}</p>
     </main>
   </div>
 </template>
@@ -691,84 +552,6 @@ onMounted(async () => {
   min-height: 0;
   border-right: 1px solid color-mix(in srgb, var(--rule) 90%, transparent);
   background: color-mix(in srgb, var(--surface) 94%, var(--sunken));
-}
-
-.wl-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  border-bottom: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
-  flex-shrink: 0;
-}
-
-.wl-tabs {
-  display: flex;
-  gap: 2px;
-}
-
-.wl-tab {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 650;
-  padding: 4px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.wl-tab.active {
-  color: var(--ink);
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-}
-
-.wl-tools {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.wl-search input {
-  box-sizing: border-box;
-  width: 160px;
-  max-width: 36vw;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid color-mix(in srgb, var(--rule) 90%, transparent);
-  background: var(--sunken);
-  color: var(--ink);
-  font: inherit;
-  font-size: 12.5px;
-}
-
-.wl-search input:focus {
-  outline: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--rule));
-}
-
-.wl-btn {
-  appearance: none;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid color-mix(in srgb, var(--rule) 90%, transparent);
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-  color: var(--ink);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.wl-btn.ghost {
-  background: transparent;
-  color: var(--muted);
 }
 
 .wl-table-wrap {
@@ -868,12 +651,6 @@ onMounted(async () => {
   color: var(--mx-warn);
   background: color-mix(in srgb, var(--mx-warn) 18%, transparent);
   vertical-align: middle;
-}
-
-.badge-star {
-  color: var(--mx-warn);
-  font-size: 10px;
-  margin-left: 2px;
 }
 
 .col-act {
@@ -994,34 +771,6 @@ onMounted(async () => {
   flex: 1;
   min-height: 0;
   border: none;
-}
-
-.wl-toast {
-  position: fixed;
-  left: 50%;
-  bottom: 28px;
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 88%, transparent);
-  color: var(--paper);
-  font-size: 12.5px;
-  font-weight: 600;
-  z-index: 40;
-  box-shadow: var(--shadow-2);
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 @media (max-width: 1099px) {
