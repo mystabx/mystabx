@@ -34,12 +34,16 @@ const props = withDefaults(
     height?: number;
     pricePrecision?: number;
     minMove?: number;
+    maxDataPoints?: number;
+    updateIntervalMs?: number;
   }>(),
   {
     preClose: null,
     height: 320,
     pricePrecision: 0,
     minMove: 1,
+    maxDataPoints: 20000,
+    updateIntervalMs: 50,
   },
 );
 
@@ -63,6 +67,10 @@ const pointsRef = shallowRef<IntradayPoint[]>([]);
 let abort: AbortController | null = null;
 let preCloseLine: IPriceLine | null = null;
 let fitted = false;
+let liveTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingLive = false;
+let pageHidden = typeof document !== "undefined" && document.hidden;
+let crosshairRaf = 0;
 
 function destroyChart() {
   if (priceRef.value && preCloseLine) {
@@ -153,27 +161,33 @@ function create() {
   }
 
   chart.subscribeCrosshairMove((param) => {
-    if (!param.time || !priceRef.value) {
-      tip.value = "";
-      emit("crosshairChange", { tip: "" });
-      return;
-    }
-    const p = param.seriesData.get(priceRef.value) as { value?: number } | undefined;
-    const a = avgRef.value
-      ? (param.seriesData.get(avgRef.value) as { value?: number } | undefined)
-      : undefined;
-    if (p?.value == null) {
-      tip.value = "";
-      emit("crosshairChange", { tip: "" });
-      return;
-    }
-    const next = `价 ${formatPrice(p.value, props.pricePrecision || undefined)}${
-      a?.value != null
-        ? `  均 ${formatPrice(a.value, props.pricePrecision || undefined)}`
-        : ""
-    }`;
-    tip.value = next;
-    emit("crosshairChange", { tip: next });
+    if (crosshairRaf) cancelAnimationFrame(crosshairRaf);
+    crosshairRaf = requestAnimationFrame(() => {
+      crosshairRaf = 0;
+      if (!param.time || !priceRef.value) {
+        tip.value = "";
+        emit("crosshairChange", { tip: "" });
+        return;
+      }
+      const p = param.seriesData.get(priceRef.value) as
+        | { value?: number }
+        | undefined;
+      const a = avgRef.value
+        ? (param.seriesData.get(avgRef.value) as { value?: number } | undefined)
+        : undefined;
+      if (p?.value == null) {
+        tip.value = "";
+        emit("crosshairChange", { tip: "" });
+        return;
+      }
+      const next = `价 ${formatPrice(p.value, props.pricePrecision || undefined)}${
+        a?.value != null
+          ? `  均 ${formatPrice(a.value, props.pricePrecision || undefined)}`
+          : ""
+      }`;
+      tip.value = next;
+      emit("crosshairChange", { tip: next });
+    });
   });
 
   chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
@@ -182,7 +196,11 @@ function create() {
 }
 
 function applyPoints(points: IntradayPoint[], base?: number) {
-  pointsRef.value = points;
+  const capped =
+    points.length > props.maxDataPoints
+      ? points.slice(points.length - props.maxDataPoints)
+      : points;
+  pointsRef.value = capped;
   const price = priceRef.value;
   const avg = avgRef.value;
   const volume = volumeRef.value;
@@ -192,10 +210,10 @@ function applyPoints(points: IntradayPoint[], base?: number) {
     price.applyOptions({ baseValue: { type: "price", price: base } });
   }
 
-  price.setData(points.map((p) => ({ time: p.time, value: p.price })));
-  avg.setData(points.map((p) => ({ time: p.time, value: p.avgPrice })));
+  price.setData(capped.map((p) => ({ time: p.time, value: p.price })));
+  avg.setData(capped.map((p) => ({ time: p.time, value: p.avgPrice })));
   volume.setData(
-    points.map((p) => ({
+    capped.map((p) => ({
       time: p.time,
       value: p.volume,
       color: p.price >= (base ?? p.avgPrice) ? CHART_UP_VOL : CHART_DOWN_VOL,
@@ -219,7 +237,7 @@ async function loadHistory() {
     const res = await fetchMdHistory({
       symbol: props.inst,
       period: "tick",
-      limit: 50000,
+      limit: props.maxDataPoints,
       signal: abort.signal,
     });
     if (!res) {
@@ -248,6 +266,7 @@ function onRetry() {
 }
 
 function applyLiveTick() {
+  if (pageHidden) return;
   const price = priceRef.value;
   const avg = avgRef.value;
   const volume = volumeRef.value;
@@ -273,6 +292,29 @@ function applyLiveTick() {
   });
 }
 
+function scheduleLiveTick() {
+  if (pageHidden) {
+    pendingLive = true;
+    return;
+  }
+  pendingLive = true;
+  if (liveTimer != null) return;
+  liveTimer = setTimeout(() => {
+    liveTimer = null;
+    if (!pendingLive) return;
+    pendingLive = false;
+    applyLiveTick();
+  }, props.updateIntervalMs);
+}
+
+function onVisibility() {
+  pageHidden = document.hidden;
+  if (!pageHidden && pendingLive) {
+    pendingLive = false;
+    applyLiveTick();
+  }
+}
+
 defineExpose({
   refresh: loadHistory,
 });
@@ -280,9 +322,19 @@ defineExpose({
 onMounted(() => {
   create();
   void loadHistory();
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisibility);
+  }
 });
 
 onBeforeUnmount(() => {
+  if (typeof document !== "undefined") {
+    document.removeEventListener("visibilitychange", onVisibility);
+  }
+  if (liveTimer) clearTimeout(liveTimer);
+  liveTimer = null;
+  if (crosshairRaf) cancelAnimationFrame(crosshairRaf);
+  crosshairRaf = 0;
   abort?.abort();
   destroyChart();
 });
@@ -321,7 +373,7 @@ watch(
 
 watch(
   () => props.quote?.last,
-  () => applyLiveTick(),
+  () => scheduleLiveTick(),
 );
 </script>
 
@@ -359,6 +411,7 @@ watch(
 
 <style scoped>
 .ic {
+  contain: layout paint;
   position: relative;
   display: flex;
   flex-direction: column;

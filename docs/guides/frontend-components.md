@@ -24,9 +24,10 @@
 | 状态 | 内容 |
 | --- | --- |
 | 已完成 | `lightweight-charts@5.3.0` 接入；`KlineChart.vue`、`IntradayChart.vue`；`lib/chart/*`、`lib/format`、`api/market`；`--mx-*` token；`/api/md/history`；行情页、自选页 |
-| 已有市场组件 | `WatchlistPanel`、`QuoteBoard`、`DepthPanel`（1 档）、`TickTape`、`MarketStatusBar`（原 `MdConnectionBar`）、`MiniSparkline` |
-| 待建设 | 基础组件层（`BasePanel`/`BaseGrid`）、交易台、组合、回测、策略、分析、资讯、设置、个人资料 |
-| 已知遗留 | `KlineChart` 内部取历史（容器组件例外）；盘口仅 1 档；Tick 流水未虚拟化；`useMarketFeed` 仍为 `useMdSocket` 别名，待引用计数 |
+| 已有市场组件 | `WatchlistPanel`、`QuoteBoard`、`DepthPanel`（5 档）、`TickTape`（虚拟列表）、`MarketStatusBar`、`ContractInfoBar`、`MiniSparkline` |
+| 基础层 | `BasePanel`、`BaseGrid`、`VirtualList`、`StatusChip`、`NumberText`（自研；AG Grid / `@tanstack/vue-virtual` 仍为规划依赖） |
+| 待建设 | 交易台、组合、回测、策略、分析、资讯、设置、个人资料 |
+| 已知遗留 | `KlineChart` 内部取历史（容器组件例外）；Feed Manager 跨页单例 WS 尚未合并（现为页级 socket + 引用计数记账）；列虚拟化 / 压测页待补 |
 
 现有模块规划以 [产品设计 §12.7–§12.14](../product-design.md#12.7) 为准，本文补充组件层面的统一规范。
 

@@ -39,12 +39,21 @@ const props = withDefaults(
     height?: number;
     pricePrecision?: number;
     minMove?: number;
+    /** Cap for a single setData (§6.6). */
+    maxDataPoints?: number;
+    /** Aggregate live updates within this window (ms). */
+    updateIntervalMs?: number;
+    /** Enable LWC timeScale conflation for large series. */
+    conflation?: boolean;
   }>(),
   {
     showMacd: true,
     height: 540,
     pricePrecision: 0,
     minMove: 1,
+    maxDataPoints: 20000,
+    updateIntervalMs: 50,
+    conflation: false,
   },
 );
 
@@ -70,6 +79,12 @@ const barsRef = shallowRef<BarData[]>([]);
 
 let abort: AbortController | null = null;
 let fitted = false;
+let liveTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingLive = false;
+let pageHidden = typeof document !== "undefined" && document.hidden;
+let crosshairRaf = 0;
+let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+let resizeObserver: ResizeObserver | null = null;
 
 const isDaily = computed(() => props.timeframe === "1d");
 const periodParam = computed(() =>
@@ -85,6 +100,12 @@ function priceFormat() {
 }
 
 function destroyChart() {
+  if (crosshairRaf) cancelAnimationFrame(crosshairRaf);
+  crosshairRaf = 0;
+  if (resizeTimer) clearTimeout(resizeTimer);
+  resizeTimer = null;
+  resizeObserver?.disconnect();
+  resizeObserver = null;
   chartRef.value?.remove();
   chartRef.value = null;
   candleRef.value = null;
@@ -94,17 +115,22 @@ function destroyChart() {
   deaRef.value = null;
 }
 
+function useConflation() {
+  return props.conflation || props.timeframe === "1m";
+}
+
 function create() {
   if (!host.value) return;
   destroyChart();
+  const conflate = useConflation();
   const chart = createChart(host.value, {
     ...darkChartOptions,
     height: props.height,
     timeScale: {
       ...darkChartOptions.timeScale,
       timeVisible: !isDaily.value,
-      enableConflation: props.timeframe === "1m",
-      precomputeConflationOnInit: props.timeframe === "1m",
+      enableConflation: conflate,
+      precomputeConflationOnInit: conflate,
     },
   });
   chartRef.value = chart;
@@ -165,42 +191,68 @@ function create() {
   }
 
   chart.subscribeCrosshairMove((param) => {
-    if (!param.time || !candleRef.value) {
-      ohlcTip.value = "";
-      emit("crosshairChange", { tip: "" });
-      return;
-    }
-    const d = param.seriesData.get(candleRef.value) as
-      | { open: number; high: number; low: number; close: number }
-      | undefined;
-    if (!d) {
-      ohlcTip.value = "";
-      emit("crosshairChange", { tip: "" });
-      return;
-    }
-    const vol = volumeRef.value
-      ? (param.seriesData.get(volumeRef.value) as { value?: number } | undefined)
-      : undefined;
-    const tip = `O ${formatPrice(d.open, props.pricePrecision || undefined)}  H ${formatPrice(d.high, props.pricePrecision || undefined)}  L ${formatPrice(d.low, props.pricePrecision || undefined)}  C ${formatPrice(d.close, props.pricePrecision || undefined)}${
-      vol?.value != null ? `  V ${vol.value}` : ""
-    }`;
-    ohlcTip.value = tip;
-    emit("crosshairChange", { tip });
+    if (crosshairRaf) cancelAnimationFrame(crosshairRaf);
+    crosshairRaf = requestAnimationFrame(() => {
+      crosshairRaf = 0;
+      if (!param.time || !candleRef.value) {
+        ohlcTip.value = "";
+        emit("crosshairChange", { tip: "" });
+        return;
+      }
+      const d = param.seriesData.get(candleRef.value) as
+        | { open: number; high: number; low: number; close: number }
+        | undefined;
+      if (!d) {
+        ohlcTip.value = "";
+        emit("crosshairChange", { tip: "" });
+        return;
+      }
+      const vol = volumeRef.value
+        ? (param.seriesData.get(volumeRef.value) as
+            | { value?: number }
+            | undefined)
+        : undefined;
+      const tip = `O ${formatPrice(d.open, props.pricePrecision || undefined)}  H ${formatPrice(d.high, props.pricePrecision || undefined)}  L ${formatPrice(d.low, props.pricePrecision || undefined)}  C ${formatPrice(d.close, props.pricePrecision || undefined)}${
+        vol?.value != null ? `  V ${vol.value}` : ""
+      }`;
+      ohlcTip.value = tip;
+      emit("crosshairChange", { tip });
+    });
   });
 
   chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
     emit("visibleRangeChange", range);
   });
+
+  if (typeof ResizeObserver !== "undefined" && host.value) {
+    resizeObserver?.disconnect();
+    resizeObserver = new ResizeObserver(() => {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        resizeTimer = null;
+        chartRef.value?.applyOptions({ height: props.height });
+      }, 100);
+    });
+    resizeObserver.observe(host.value);
+  }
 }
 
 function applyBars(bars: BarData[]) {
-  barsRef.value = bars;
+  const capped =
+    bars.length > props.maxDataPoints
+      ? bars.slice(bars.length - props.maxDataPoints)
+      : bars;
+  barsRef.value = capped;
   const candle = candleRef.value;
   const volume = volumeRef.value;
   if (!candle || !volume) return;
 
+  if (typeof performance !== "undefined" && performance.mark) {
+    performance.mark("kline-setdata-start");
+  }
+
   candle.setData(
-    bars.map((b) => ({
+    capped.map((b) => ({
       time: b.time,
       open: b.open,
       high: b.high,
@@ -209,7 +261,7 @@ function applyBars(bars: BarData[]) {
     })),
   );
   volume.setData(
-    bars.map((b) => ({
+    capped.map((b) => ({
       time: b.time,
       value: b.volume,
       color: b.close >= b.open ? CHART_UP_VOL : CHART_DOWN_VOL,
@@ -217,7 +269,7 @@ function applyBars(bars: BarData[]) {
   );
 
   if (props.showMacd && macdHistRef.value && difRef.value && deaRef.value) {
-    const macd = macdFromBars(bars);
+    const macd = macdFromBars(capped);
     macdHistRef.value.setData(
       macd
         .filter((p) => p.hist != null)
@@ -244,6 +296,19 @@ function applyBars(bars: BarData[]) {
     chartRef.value?.timeScale().fitContent();
     fitted = true;
   }
+
+  if (typeof performance !== "undefined" && performance.mark) {
+    performance.mark("kline-setdata-end");
+    try {
+      performance.measure(
+        "kline-setdata",
+        "kline-setdata-start",
+        "kline-setdata-end",
+      );
+    } catch {
+      /* ignore */
+    }
+  }
 }
 
 async function loadHistory() {
@@ -257,7 +322,10 @@ async function loadHistory() {
     const res = await fetchMdHistory({
       symbol: props.inst,
       period: periodParam.value,
-      limit: props.timeframe === "1m" ? 20000 : 5000,
+      limit:
+        props.timeframe === "1m"
+          ? props.maxDataPoints
+          : Math.min(5000, props.maxDataPoints),
       signal: abort.signal,
     });
     if (!res) {
@@ -281,9 +349,9 @@ function onRetry() {
   void loadHistory();
 }
 
-/** Merge live quote into last minute bar (non-daily). */
+/** Merge live quote into last minute bar (non-daily); coalesced by updateIntervalMs. */
 function applyLiveTick() {
-  if (isDaily.value || props.timeframe === "tick") return;
+  if (pageHidden || isDaily.value || props.timeframe === "tick") return;
   const candle = candleRef.value;
   const volume = volumeRef.value;
   if (!candle || !volume) return;
@@ -293,7 +361,8 @@ function applyLiveTick() {
   const periodMs = timeframeMs(props.timeframe);
   const chartTs = liveTickChartTime(props.quote?.ts);
   // chartTs is already CN-shifted; bucket in chart-time domain.
-  const bucket = Math.floor(Number(chartTs) / (periodMs / 1000)) * (periodMs / 1000);
+  const bucket =
+    Math.floor(Number(chartTs) / (periodMs / 1000)) * (periodMs / 1000);
   const time = bucket as UTCTimestamp;
 
   const data = candle.data();
@@ -333,6 +402,29 @@ function applyLiveTick() {
   }
 }
 
+function scheduleLiveTick() {
+  if (pageHidden) {
+    pendingLive = true;
+    return;
+  }
+  pendingLive = true;
+  if (liveTimer != null) return;
+  liveTimer = setTimeout(() => {
+    liveTimer = null;
+    if (!pendingLive) return;
+    pendingLive = false;
+    applyLiveTick();
+  }, props.updateIntervalMs);
+}
+
+function onVisibility() {
+  pageHidden = document.hidden;
+  if (!pageHidden && pendingLive) {
+    pendingLive = false;
+    applyLiveTick();
+  }
+}
+
 defineExpose({
   refresh: loadHistory,
 });
@@ -340,15 +432,30 @@ defineExpose({
 onMounted(() => {
   create();
   void loadHistory();
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisibility);
+  }
 });
 
 onBeforeUnmount(() => {
+  if (typeof document !== "undefined") {
+    document.removeEventListener("visibilitychange", onVisibility);
+  }
+  if (liveTimer) clearTimeout(liveTimer);
+  liveTimer = null;
   abort?.abort();
   destroyChart();
 });
 
 watch(
-  () => [props.inst, props.timeframe, props.showMacd, props.height] as const,
+  () =>
+    [
+      props.inst,
+      props.timeframe,
+      props.showMacd,
+      props.height,
+      props.conflation,
+    ] as const,
   () => {
     create();
     void loadHistory();
@@ -357,7 +464,7 @@ watch(
 
 watch(
   () => props.quote?.last,
-  () => applyLiveTick(),
+  () => scheduleLiveTick(),
 );
 </script>
 
@@ -400,6 +507,7 @@ watch(
   border: 1px solid color-mix(in srgb, var(--mx-border, var(--rule)) 75%, transparent);
   background: var(--mx-bg);
   overflow: hidden;
+  contain: layout paint;
 }
 
 .chart-host {

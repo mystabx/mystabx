@@ -62,20 +62,21 @@ class MockFeed:
                 self._mid[inst] = mid
                 tick_size = _tick_size(inst)
                 last = _round_tick(mid, tick_size)
-                bid = _round_tick(last - tick_size, tick_size)
-                ask = _round_tick(last + tick_size, tick_size)
                 vol = int(10000 + (elapsed * 7) + random.randint(0, 20))
-                self._bus.publish(
-                    {
-                        "inst": inst,
-                        "last": last,
-                        "bid1": bid,
-                        "ask1": ask,
-                        "vol": vol,
-                        "ts": now.isoformat(timespec="milliseconds"),
-                        "source": "mock",
-                    }
-                )
+                payload = {
+                    "inst": inst,
+                    "last": last,
+                    "vol": vol,
+                    "ts": now.isoformat(timespec="milliseconds"),
+                    "source": "mock",
+                }
+                # Synthesize 5-level book for DepthPanel (guide §13.1).
+                for i in range(1, 6):
+                    payload[f"bid{i}"] = _round_tick(last - tick_size * i, tick_size)
+                    payload[f"ask{i}"] = _round_tick(last + tick_size * i, tick_size)
+                    payload[f"bidVol{i}"] = random.randint(1, 40) * i
+                    payload[f"askVol{i}"] = random.randint(1, 40) * i
+                self._bus.publish(payload)
             self._stop.wait(0.6)
 
 

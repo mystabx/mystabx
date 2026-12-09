@@ -397,11 +397,13 @@ onMounted(async () => {
             :session-high="selectedHigh"
             :session-low="selectedLow"
             :stale="stale"
+            :levels="5"
           />
           <TickTape
             :ticks="tickTape"
             :paused="tapePaused"
             :stale="stale"
+            :buffer-size="500"
             @update:paused="setTapePaused"
             @clear="clearTape"
           />

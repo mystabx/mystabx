@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { Tick } from "../../api/types";
+import type { DepthLevel, Tick } from "../../api/types";
 import {
   formatPct,
   formatPrice,
@@ -9,13 +9,22 @@ import {
   sessionChange,
 } from "../../lib/format";
 
-const props = defineProps<{
-  quote: Tick | null;
-  sessionBase: number | null;
-  /** Session high / low from observed ticks. */
-  sessionHigh: number | null;
-  sessionLow: number | null;
-  stale: boolean;
+const props = withDefaults(
+  defineProps<{
+    quote: Tick | null;
+    sessionBase: number | null;
+    sessionHigh: number | null;
+    sessionLow: number | null;
+    stale: boolean;
+    /** Visible depth levels (1–5). */
+    levels?: number;
+  }>(),
+  { levels: 5 },
+);
+
+const emit = defineEmits<{
+  /** Click a book row to fill order price (trading desk reuse). */
+  levelClick: [payload: { side: "bid" | "ask"; level: number; price: number }];
 }>();
 
 const chg = computed(() =>
@@ -23,6 +32,52 @@ const chg = computed(() =>
 );
 
 const lastCls = computed(() => chg.value.dir);
+
+const nLevels = computed(() =>
+  Math.min(5, Math.max(1, Math.trunc(props.levels))),
+);
+
+function levelPrice(side: "bid" | "ask", level: number): number | null {
+  const q = props.quote;
+  if (!q) return null;
+  const key = `${side}${level}` as keyof Tick;
+  const v = q[key];
+  return typeof v === "number" ? v : v == null ? null : Number(v);
+}
+
+function levelQty(side: "bid" | "ask", level: number): number | null {
+  const q = props.quote;
+  if (!q) return null;
+  const key = `${side}Vol${level}` as keyof Tick;
+  const v = q[key];
+  return typeof v === "number" ? v : v == null ? null : Number(v);
+}
+
+const askRows = computed<DepthLevel[]>(() => {
+  const rows: DepthLevel[] = [];
+  for (let i = nLevels.value; i >= 1; i--) {
+    rows.push({
+      side: "ask",
+      level: i,
+      price: levelPrice("ask", i),
+      qty: levelQty("ask", i),
+    });
+  }
+  return rows;
+});
+
+const bidRows = computed<DepthLevel[]>(() => {
+  const rows: DepthLevel[] = [];
+  for (let i = 1; i <= nLevels.value; i++) {
+    rows.push({
+      side: "bid",
+      level: i,
+      price: levelPrice("bid", i),
+      qty: levelQty("bid", i),
+    });
+  }
+  return rows;
+});
 
 /** Approximate buy/sell pressure from bid/ask proximity to last. */
 const pressure = computed(() => {
@@ -32,11 +87,18 @@ const pressure = computed(() => {
   const mid = (Number(bid) + Number(ask)) / 2;
   const last = props.quote?.last ?? mid;
   const span = Number(ask) - Number(bid) || 1;
-  // Closer to ask ⇒ buy pressure (red in CN futures sense of "up side")
   const raw = (Number(last) - Number(bid)) / span;
   const bidPct = Math.round(Math.min(85, Math.max(15, (1 - raw) * 100)));
   return { bidPct, askPct: 100 - bidPct };
 });
+
+const sideLabel = (side: "bid" | "ask", level: number) =>
+  `${side === "bid" ? "买" : "卖"}${["一", "二", "三", "四", "五"][level - 1] || level}`;
+
+function onLevelClick(row: DepthLevel) {
+  if (row.price == null || !Number.isFinite(row.price)) return;
+  emit("levelClick", { side: row.side, level: row.level, price: row.price });
+}
 </script>
 
 <template>
@@ -68,14 +130,6 @@ const pressure = computed(() => {
         <dt>量</dt>
         <dd>{{ formatVol(quote?.vol) }}</dd>
       </div>
-      <div>
-        <dt>买一</dt>
-        <dd class="bid">{{ formatPrice(quote?.bid1) }}</dd>
-      </div>
-      <div>
-        <dt>卖一</dt>
-        <dd class="ask">{{ formatPrice(quote?.ask1) }}</dd>
-      </div>
     </dl>
 
     <div class="depth-bar" aria-hidden="true">
@@ -87,17 +141,41 @@ const pressure = computed(() => {
       <span>卖 {{ pressure.askPct }}%</span>
     </div>
 
-    <div class="depth-book">
-      <div class="book-row ask">
-        <span class="depth-side">卖一</span>
-        <span class="px">{{ formatPrice(quote?.ask1) }}</span>
-        <span class="qty">—</span>
+    <div class="depth-book" role="list" aria-label="五档盘口">
+      <button
+        v-for="row in askRows"
+        :key="`ask-${row.level}`"
+        type="button"
+        class="book-row ask"
+        role="listitem"
+        :aria-label="`${sideLabel('ask', row.level)} ${formatPrice(row.price)}`"
+        :disabled="row.price == null"
+        @click="onLevelClick(row)"
+      >
+        <span class="depth-side">{{ sideLabel("ask", row.level) }}</span>
+        <span class="px">{{ formatPrice(row.price) }}</span>
+        <span class="qty">{{ formatVol(row.qty) }}</span>
+      </button>
+
+      <div class="book-mid" aria-hidden="true">
+        <span>最新</span>
+        <span class="px" :class="lastCls">{{ formatPrice(quote?.last) }}</span>
       </div>
-      <div class="book-row bid">
-        <span class="depth-side">买一</span>
-        <span class="px">{{ formatPrice(quote?.bid1) }}</span>
-        <span class="qty">—</span>
-      </div>
+
+      <button
+        v-for="row in bidRows"
+        :key="`bid-${row.level}`"
+        type="button"
+        class="book-row bid"
+        role="listitem"
+        :aria-label="`${sideLabel('bid', row.level)} ${formatPrice(row.price)}`"
+        :disabled="row.price == null"
+        @click="onLevelClick(row)"
+      >
+        <span class="depth-side">{{ sideLabel("bid", row.level) }}</span>
+        <span class="px">{{ formatPrice(row.price) }}</span>
+        <span class="qty">{{ formatVol(row.qty) }}</span>
+      </button>
     </div>
   </section>
 </template>
@@ -110,6 +188,7 @@ const pressure = computed(() => {
   padding: 8px 10px 6px;
   display: grid;
   gap: 5px;
+  contain: layout paint;
 }
 
 .depth-hero {
@@ -184,13 +263,11 @@ const pressure = computed(() => {
   color: var(--ink);
 }
 
-.depth-stats dd.up,
-.depth-stats dd.bid {
+.depth-stats dd.up {
   color: var(--mx-up);
 }
 
-.depth-stats dd.dn,
-.depth-stats dd.ask {
+.depth-stats dd.dn {
   color: var(--mx-down);
 }
 
@@ -222,19 +299,40 @@ const pressure = computed(() => {
 
 .depth-book {
   display: grid;
-  gap: 2px;
+  gap: 1px;
   margin-top: 1px;
 }
 
 .book-row {
   display: grid;
-  grid-template-columns: 36px 1fr 36px;
+  grid-template-columns: 36px 1fr 40px;
   gap: 6px;
   align-items: center;
   font-size: 11.5px;
-  padding: 3px 6px;
+  padding: 2px 6px;
   border-radius: 3px;
   font-variant-numeric: tabular-nums;
+  appearance: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+}
+
+.book-row:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.book-row:not(:disabled):hover {
+  outline: 1px solid color-mix(in srgb, var(--mx-accent) 40%, transparent);
+}
+
+.book-row:focus-visible {
+  outline: 2px solid var(--mx-accent);
+  outline-offset: 1px;
 }
 
 .book-row.ask {
@@ -243,6 +341,30 @@ const pressure = computed(() => {
 
 .book-row.bid {
   background: color-mix(in srgb, var(--mx-up) 12%, transparent);
+}
+
+.book-mid {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 6px;
+  padding: 3px 6px;
+  font-size: 10.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.book-mid .px {
+  font-family: var(--font-code);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.book-mid .px.chg-up {
+  color: var(--mx-up);
+}
+
+.book-mid .px.chg-down {
+  color: var(--mx-down);
 }
 
 .book-row .depth-side {
@@ -268,6 +390,7 @@ const pressure = computed(() => {
   text-align: right;
   color: var(--faint);
   font-size: 10.5px;
+  font-family: var(--font-code);
 }
 
 .is-stale .depth-stats dd,

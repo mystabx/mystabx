@@ -223,8 +223,22 @@ class MdFeedSpi final : public CThostFtdcMdSpi {
     line << '{' << "\"inst\":\"" << inst << '"' << ',' << "\"last\":"
          << JsonNumber(data->LastPrice) << ',' << "\"bid1\":"
          << JsonNumber(data->BidPrice1) << ',' << "\"ask1\":"
-         << JsonNumber(data->AskPrice1) << ',' << "\"vol\":" << data->Volume
-         << ',' << "\"ts\":\"" << IsoNow() << '"' << ','
+         << JsonNumber(data->AskPrice1) << ',' << "\"bidVol1\":"
+         << data->BidVolume1 << ',' << "\"askVol1\":" << data->AskVolume1
+         << ',' << "\"bid2\":" << JsonNumber(data->BidPrice2) << ','
+         << "\"ask2\":" << JsonNumber(data->AskPrice2) << ',' << "\"bidVol2\":"
+         << data->BidVolume2 << ',' << "\"askVol2\":" << data->AskVolume2
+         << ',' << "\"bid3\":" << JsonNumber(data->BidPrice3) << ','
+         << "\"ask3\":" << JsonNumber(data->AskPrice3) << ',' << "\"bidVol3\":"
+         << data->BidVolume3 << ',' << "\"askVol3\":" << data->AskVolume3
+         << ',' << "\"bid4\":" << JsonNumber(data->BidPrice4) << ','
+         << "\"ask4\":" << JsonNumber(data->AskPrice4) << ',' << "\"bidVol4\":"
+         << data->BidVolume4 << ',' << "\"askVol4\":" << data->AskVolume4
+         << ',' << "\"bid5\":" << JsonNumber(data->BidPrice5) << ','
+         << "\"ask5\":" << JsonNumber(data->AskPrice5) << ',' << "\"bidVol5\":"
+         << data->BidVolume5 << ',' << "\"askVol5\":" << data->AskVolume5
+         << ',' << "\"vol\":" << data->Volume << ',' << "\"oi\":"
+         << data->OpenInterest << ',' << "\"ts\":\"" << IsoNow() << '"' << ','
          << "\"update_time\":\"" << update << '"' << ','
          << "\"source\":\"ctp\"" << '}';
     std::lock_guard<std::mutex> lock(out_mu_);

@@ -7,13 +7,15 @@ import {
   iaLabels,
 } from "../components/nav/navConfig";
 import { useAuth } from "../composables/useAuth";
-import BackendHomePage from "../views/backend/home/BackendHomePage.vue";
-import MarketsPage from "../views/backend/markets/MarketsPage.vue";
-import WatchlistPage from "../views/backend/watchlist/WatchlistPage.vue";
-import BackendStubPage from "../views/backend/BackendStubPage.vue";
-import DocsArticlePage from "../views/portal/docs/DocsArticlePage.vue";
-import DocsCatalogPage from "../views/portal/docs/DocsCatalogPage.vue";
-import HomePage from "../views/portal/home/HomePage.vue";
+
+/** Route-level code splitting: markets first paint must not pull trading stubs etc. (§14.9). */
+const BackendHomePage = () => import("../views/backend/home/BackendHomePage.vue");
+const MarketsPage = () => import("../views/backend/markets/MarketsPage.vue");
+const WatchlistPage = () => import("../views/backend/watchlist/WatchlistPage.vue");
+const BackendStubPage = () => import("../views/backend/BackendStubPage.vue");
+const DocsArticlePage = () => import("../views/portal/docs/DocsArticlePage.vue");
+const DocsCatalogPage = () => import("../views/portal/docs/DocsCatalogPage.vue");
+const HomePage = () => import("../views/portal/home/HomePage.vue");
 
 const portalDocRoutes = docsSlugs.map((slug) => ({
   path: `/${slug}`,
@@ -22,7 +24,7 @@ const portalDocRoutes = docsSlugs.map((slug) => ({
   meta: { title: iaLabels[slug] || slug, shell: "portal" },
 }));
 
-const backendPageByRoute: Record<string, typeof BackendStubPage> = {
+const backendPageByRoute: Record<string, () => Promise<unknown>> = {
   "backend-watchlist": WatchlistPage,
   "backend-markets": MarketsPage,
 };

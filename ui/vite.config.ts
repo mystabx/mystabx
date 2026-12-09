@@ -17,6 +17,24 @@ export default defineConfig({
     mystabxDocsMiddleware(repoRoot),
     mystabxMdHistoryMiddleware(repoRoot),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // Keep heavy chart vendor off the portal/docs first paint (§14.9).
+        manualChunks(id) {
+          if (id.includes("node_modules/lightweight-charts")) {
+            return "vendor-lwc";
+          }
+          if (id.includes("node_modules/vue") || id.includes("node_modules/vue-router")) {
+            return "vendor-vue";
+          }
+          if (id.includes("node_modules/marked")) {
+            return "vendor-marked";
+          }
+        },
+      },
+    },
+  },
   server: {
     host: "127.0.0.1",
     port: 5173,

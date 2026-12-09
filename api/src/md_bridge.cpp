@@ -308,15 +308,17 @@ void MdBridge::mock_loop() {
       mid[inst] = m;
       const double tick_sz = 1.0;
       const double last = RoundTick(m, tick_sz);
-      const double bid = RoundTick(last - tick_sz, tick_sz);
-      const double ask = RoundTick(last + tick_sz, tick_sz);
       const int vol = static_cast<int>(10000 + elapsed * 7 + (rng() % 21));
       Json::Value tick(Json::objectValue);
       tick["inst"] = inst;
       tick["last"] = last;
-      tick["bid1"] = bid;
-      tick["ask1"] = ask;
       tick["vol"] = vol;
+      for (int i = 1; i <= 5; ++i) {
+        tick["bid" + std::to_string(i)] = RoundTick(last - tick_sz * i, tick_sz);
+        tick["ask" + std::to_string(i)] = RoundTick(last + tick_sz * i, tick_sz);
+        tick["bidVol" + std::to_string(i)] = static_cast<int>((rng() % 40) + i);
+        tick["askVol" + std::to_string(i)] = static_cast<int>((rng() % 40) + i);
+      }
       tick["ts"] = IsoNowShanghai();
       tick["source"] = "mock";
       bus_.publish(std::move(tick));

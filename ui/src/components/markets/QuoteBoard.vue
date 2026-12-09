@@ -9,6 +9,7 @@ import {
   formatSigned,
   sessionChange,
 } from "../../lib/format";
+import ContractInfoBar from "./ContractInfoBar.vue";
 import IntradayChart from "./IntradayChart.vue";
 import KlineChart from "./KlineChart.vue";
 
@@ -175,13 +176,16 @@ watch(
 
         <p class="qb-meta">
           <span class="qb-code">{{ inst || "—" }}</span>
-          <span class="qb-meta-label">最新</span>
-          <span class="qb-meta-val" :class="lastCls">{{
-            formatPrice(quote?.last)
-          }}</span>
-          <span class="qb-meta-label">均价</span>
-          <span class="qb-meta-val">{{ formatPrice(avgPrice) }}</span>
         </p>
+
+        <ContractInfoBar
+          :quote="quote"
+          :session-base="sessionBase"
+          :session-high="sessionHigh"
+          :session-low="sessionLow"
+          :avg-price="avgPrice"
+          :stale="stale"
+        />
 
         <p v-if="stale" class="qb-stale-tip">数据可能过期</p>
         <p v-else-if="inst && !quote" class="qb-wait">等待行情…</p>
@@ -194,6 +198,8 @@ watch(
         :ticks="ticks"
         :pre-close="sessionBase"
         :height="360"
+        :max-data-points="20000"
+        :update-interval-ms="50"
       />
       <KlineChart
         v-else
@@ -203,6 +209,9 @@ watch(
         :timeframe="timeframe"
         :show-macd="false"
         :height="360"
+        :max-data-points="20000"
+        :update-interval-ms="50"
+        :conflation="timeframe === '1m'"
       />
     </template>
   </section>

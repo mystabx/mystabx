@@ -1,4 +1,11 @@
-import { computed, onUnmounted, ref, shallowRef, watch, type Ref } from "vue";
+import {
+  computed,
+  onUnmounted,
+  ref,
+  shallowRef,
+  watch,
+  type Ref,
+} from "vue";
 import type { Tick, WsEnvelope } from "../api/types";
 import { normalizeInstCode } from "../data/instruments.stub";
 
@@ -15,12 +22,18 @@ export type EnvLabel = "sim" | "live" | "—";
 
 const RECONNECT_MS = 1500;
 const MAX_RETRIES_BEFORE_ERROR = 5;
-const TAPE_CAP = 100;
+/** Default tape ring buffer (guide §6.6 / §14). */
+const DEFAULT_TAPE_CAP = 500;
+const DEFAULT_UPDATE_MS = 50;
+const SEQ_GAP_THRESHOLD = 50;
 
-export function normalizeTradingEnv(raw: string | undefined | null): "sim" | "live" | "" {
+export function normalizeTradingEnv(
+  raw: string | undefined | null,
+): "sim" | "live" | "" {
   const e = (raw || "").toLowerCase().trim();
   if (e === "sim" || e === "simulation" || e === "paper") return "sim";
-  if (e === "live" || e === "prod" || e === "production" || e === "real") return "live";
+  if (e === "live" || e === "prod" || e === "production" || e === "real")
+    return "live";
   return "";
 }
 
@@ -41,9 +54,16 @@ function buildInstQuery(instruments: string[]): string {
 export type UseMdSocketOptions = {
   instruments: Ref<string[]>;
   selectedInst: Ref<string>;
+  /** Batch commit window in ms (guide §6.6). */
+  updateIntervalMs?: number;
+  /** Tick tape ring-buffer cap. */
+  bufferSize?: number;
 };
 
 export function useMdSocket(opts: UseMdSocketOptions) {
+  const updateIntervalMs = opts.updateIntervalMs ?? DEFAULT_UPDATE_MS;
+  const tapeCap = opts.bufferSize ?? DEFAULT_TAPE_CAP;
+
   const connState = ref<MdConnState>("idle");
   const retryCount = ref(0);
   const mdSource = ref<MdSource>("");
@@ -52,7 +72,7 @@ export function useMdSocket(opts: UseMdSocketOptions) {
   const cornMain = ref("");
   const lastTickAt = ref<number | null>(null);
   const quotes = shallowRef<Record<string, Tick>>({});
-  const tickTape = ref<Tick[]>([]);
+  const tickTape = shallowRef<Tick[]>([]);
   const tapePaused = ref(false);
   const stale = ref(false);
   const noteDismissed = ref(false);
@@ -63,6 +83,15 @@ export function useMdSocket(opts: UseMdSocketOptions) {
   let connectGeneration = 0;
   let activeInstKey = "";
   let pausedBuffer: Tick[] = [];
+
+  /** Non-reactive pending quotes (latest-wins per inst). */
+  const pendingQuotes = new Map<string, Tick>();
+  /** Non-reactive pending tape ticks (newest first). */
+  let pendingTape: Tick[] = [];
+  let flushTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastSeq: number | null = null;
+  let pageHidden = typeof document !== "undefined" && document.hidden;
+  let hiddenFlushNeeded = false;
 
   const envLabel = computed<EnvLabel>(() => {
     const fromFeed = normalizeTradingEnv(feedEnv.value);
@@ -83,34 +112,84 @@ export function useMdSocket(opts: UseMdSocketOptions) {
     }
   }
 
-  function setQuote(tick: Tick) {
-    const inst = normalizeInstCode(tick.inst || "");
-    if (!inst) return;
-    const next = { ...quotes.value, [inst.toLowerCase()]: { ...tick, inst } };
-    quotes.value = next;
+  function clearFlushTimer() {
+    if (flushTimer) {
+      clearTimeout(flushTimer);
+      flushTimer = null;
+    }
   }
 
-  function pushTape(tick: Tick) {
+  function scheduleFlush() {
+    if (pageHidden) {
+      hiddenFlushNeeded = true;
+      return;
+    }
+    if (flushTimer != null) return;
+    flushTimer = setTimeout(() => {
+      flushTimer = null;
+      flushPending();
+    }, updateIntervalMs);
+  }
+
+  function flushPending() {
+    if (typeof performance !== "undefined" && performance.mark) {
+      performance.mark("md-batch-start");
+    }
+
+    if (pendingQuotes.size) {
+      const next = { ...quotes.value };
+      for (const [k, tick] of pendingQuotes) {
+        next[k] = tick;
+      }
+      pendingQuotes.clear();
+      quotes.value = next;
+    }
+
+    if (pendingTape.length) {
+      if (!tapePaused.value) {
+        const merged = [...pendingTape, ...tickTape.value];
+        if (merged.length > tapeCap) merged.length = tapeCap;
+        tickTape.value = merged;
+      } else {
+        for (const t of pendingTape) {
+          pausedBuffer.unshift(t);
+        }
+        if (pausedBuffer.length > tapeCap) pausedBuffer.length = tapeCap;
+      }
+      pendingTape = [];
+    }
+
+    if (typeof performance !== "undefined" && performance.mark) {
+      performance.mark("md-batch-end");
+      try {
+        performance.measure("md-batch", "md-batch-start", "md-batch-end");
+      } catch {
+        /* ignore duplicate measure names */
+      }
+    }
+  }
+
+  function queueQuote(tick: Tick) {
+    const inst = normalizeInstCode(tick.inst || "");
+    if (!inst) return;
+    pendingQuotes.set(inst.toLowerCase(), { ...tick, inst });
+    scheduleFlush();
+  }
+
+  function queueTape(tick: Tick) {
     const selected = normalizeInstCode(opts.selectedInst.value).toLowerCase();
     const inst = normalizeInstCode(tick.inst || "").toLowerCase();
     if (!selected || !inst || inst !== selected) return;
-
-    if (tapePaused.value) {
-      pausedBuffer.unshift(tick);
-      if (pausedBuffer.length > TAPE_CAP) pausedBuffer.length = TAPE_CAP;
-      return;
-    }
-
-    const merged = [tick, ...tickTape.value];
-    if (merged.length > TAPE_CAP) merged.length = TAPE_CAP;
-    tickTape.value = merged;
+    pendingTape.unshift(tick);
+    if (pendingTape.length > tapeCap) pendingTape.length = tapeCap;
+    scheduleFlush();
   }
 
   function flushPausedBuffer() {
     if (!pausedBuffer.length) return;
     const merged = [...pausedBuffer, ...tickTape.value];
     pausedBuffer = [];
-    if (merged.length > TAPE_CAP) merged.length = TAPE_CAP;
+    if (merged.length > tapeCap) merged.length = tapeCap;
     tickTape.value = merged;
   }
 
@@ -123,6 +202,7 @@ export function useMdSocket(opts: UseMdSocketOptions) {
       connState.value = "open";
       retryCount.value = 0;
       stale.value = false;
+      lastSeq = null;
       if (data.mode) {
         const m = String(data.mode).toLowerCase();
         mdSource.value = m === "ctp" || m === "mock" ? m : mdSource.value;
@@ -136,16 +216,27 @@ export function useMdSocket(opts: UseMdSocketOptions) {
 
     if (type === "tick") {
       const tick = data as Tick;
+      const seq = body.seq ?? tick.seq;
+      if (typeof seq === "number") {
+        if (lastSeq != null && seq > lastSeq + 1) {
+          const gap = seq - lastSeq;
+          if (gap > SEQ_GAP_THRESHOLD) {
+            stale.value = true;
+            /* gap too large — keep listening; caller may refresh snapshot later */
+          }
+        }
+        lastSeq = seq;
+      }
       if (tick.source) {
         const s = String(tick.source).toLowerCase();
         if (s === "ctp" || s === "mock") mdSource.value = s;
       }
       connState.value = "open";
       retryCount.value = 0;
-      stale.value = false;
+      if (!pageHidden) stale.value = false;
       lastTickAt.value = Date.now();
-      setQuote(tick);
-      pushTape(tick);
+      queueQuote(tick);
+      queueTape(tick);
     }
   }
 
@@ -196,7 +287,7 @@ export function useMdSocket(opts: UseMdSocketOptions) {
         const body = JSON.parse(String(ev.data)) as WsEnvelope;
         handleEnvelope(body);
       } catch {
-        console.warn("[useMdSocket] non-JSON message ignored");
+        /* ignore non-JSON */
       }
     };
 
@@ -228,6 +319,9 @@ export function useMdSocket(opts: UseMdSocketOptions) {
     intentionalClose = intentional;
     connectGeneration += 1;
     clearReconnect();
+    clearFlushTimer();
+    pendingQuotes.clear();
+    pendingTape = [];
     detachSocket();
   }
 
@@ -239,6 +333,7 @@ export function useMdSocket(opts: UseMdSocketOptions) {
   function clearTape() {
     tickTape.value = [];
     pausedBuffer = [];
+    pendingTape = [];
   }
 
   function dismissNote() {
@@ -252,6 +347,23 @@ export function useMdSocket(opts: UseMdSocketOptions) {
       if (m === "ctp" || m === "mock") mdSource.value = m;
     }
     if (note) mdNote.value = note;
+  }
+
+  function onVisibility() {
+    pageHidden = document.hidden;
+    if (pageHidden) {
+      clearFlushTimer();
+      return;
+    }
+    if (hiddenFlushNeeded || pendingQuotes.size || pendingTape.length) {
+      hiddenFlushNeeded = false;
+      flushPending();
+    }
+    stale.value = false;
+  }
+
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisibility);
   }
 
   watch(
@@ -276,6 +388,9 @@ export function useMdSocket(opts: UseMdSocketOptions) {
   );
 
   onUnmounted(() => {
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", onVisibility);
+    }
     closeSocket(true);
   });
 

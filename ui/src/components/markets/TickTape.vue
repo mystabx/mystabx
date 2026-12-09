@@ -1,20 +1,44 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { Tick } from "../../api/types";
 import { formatPrice, formatTickTime, formatVol, tickDir } from "../../lib/format";
+import VirtualList from "../base/VirtualList.vue";
 
-defineProps<{
-  ticks: Tick[];
-  paused: boolean;
-  stale: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    ticks: Tick[];
+    paused: boolean;
+    stale: boolean;
+    /** Ring-buffer display cap (guide §6.6). */
+    bufferSize?: number;
+    virtual?: boolean;
+    rowHeight?: number;
+    overscan?: number;
+  }>(),
+  {
+    bufferSize: 500,
+    virtual: true,
+    rowHeight: 22,
+    overscan: 6,
+  },
+);
 
 const emit = defineEmits<{
   "update:paused": [value: boolean];
   clear: [];
 }>();
 
+const rows = computed(() => {
+  const cap = Math.max(1, props.bufferSize);
+  return props.ticks.length > cap ? props.ticks.slice(0, cap) : props.ticks;
+});
+
 function rowDir(t: Tick, prev: Tick | undefined) {
   return tickDir(t.last, prev?.last ?? t.bid1 ?? undefined);
+}
+
+function rowKey(t: Tick, i: number) {
+  return `${t.seq ?? i}-${t.ts ?? i}`;
 }
 </script>
 
@@ -42,31 +66,30 @@ function rowDir(t: Tick, prev: Tick | undefined) {
       </div>
     </header>
 
-    <div class="tape-table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>时间</th>
-            <th>价</th>
-            <th>量</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-if="!ticks.length">
-            <td colspan="3" class="empty">暂无 tick</td>
-          </tr>
-          <tr
-            v-for="(t, i) in ticks"
-            :key="`${t.seq ?? i}-${t.ts ?? i}`"
-            :class="rowDir(t, ticks[i + 1])"
-          >
-            <td>{{ formatTickTime(t.ts) }}</td>
-            <td class="px">{{ formatPrice(t.last) }}</td>
-            <td>{{ formatVol(t.vol) }}</td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="tape-cols" aria-hidden="true">
+      <span>时间</span>
+      <span>价</span>
+      <span>量</span>
     </div>
+
+    <VirtualList
+      v-if="rows.length"
+      class="tape-list"
+      :items="rows"
+      :item-key="rowKey"
+      :virtual="virtual"
+      :row-height="rowHeight"
+      :overscan="overscan"
+    >
+      <template #default="{ item, index }">
+        <div class="tape-row" :class="rowDir(item, rows[index + 1])">
+          <span>{{ formatTickTime(item.ts) }}</span>
+          <span class="px">{{ formatPrice(item.last) }}</span>
+          <span>{{ formatVol(item.vol) }}</span>
+        </div>
+      </template>
+    </VirtualList>
+    <div v-else class="tape-empty">暂无 tick</div>
   </section>
 </template>
 
@@ -80,6 +103,7 @@ function rowDir(t: Tick, prev: Tick | undefined) {
   flex-direction: column;
   min-height: 0;
   flex: 1;
+  contain: layout paint;
 }
 
 .tape-head {
@@ -118,59 +142,67 @@ function rowDir(t: Tick, prev: Tick | undefined) {
   border-color: var(--rule-strong);
 }
 
-.tape-table-wrap {
-  overflow: auto;
+.tape-btn:focus-visible {
+  outline: 2px solid var(--mx-accent);
+  outline-offset: 1px;
+}
+
+.tape-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.7fr;
+  gap: 4px;
+  padding: 2px 3px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
+  flex-shrink: 0;
+}
+
+.tape-cols span:nth-child(2),
+.tape-cols span:nth-child(3) {
+  text-align: right;
+}
+
+.tape-list {
   flex: 1;
   min-height: 0;
 }
 
-table {
+.tape-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.7fr;
+  gap: 4px;
   width: 100%;
-  border-collapse: collapse;
+  padding: 0 3px;
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
-}
-
-th,
-td {
-  padding: 2px 3px;
-  text-align: right;
-  white-space: nowrap;
-}
-
-th:first-child,
-td:first-child {
-  text-align: left;
-}
-
-th {
-  color: var(--muted);
-  font-weight: 600;
-  border-bottom: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
-  position: sticky;
-  top: 0;
-  background: color-mix(in srgb, var(--surface) 96%, var(--sunken));
-  font-size: 10px;
-}
-
-td {
-  color: var(--ink-2);
   font-family: var(--font-code);
+  color: var(--ink-2);
+  box-sizing: border-box;
   border-bottom: 1px solid color-mix(in srgb, var(--rule) 35%, transparent);
 }
 
-tr.chg-up td.px {
+.tape-row span:nth-child(2),
+.tape-row span:nth-child(3) {
+  text-align: right;
+}
+
+.tape-row.chg-up .px {
   color: var(--mx-up);
 }
 
-tr.chg-down td.px {
+.tape-row.chg-down .px {
   color: var(--mx-down);
 }
 
-td.empty {
-  text-align: center;
+.tape-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--muted);
-  font-family: var(--font-ui);
+  font-size: 12px;
   padding: 14px 8px;
 }
 
@@ -180,7 +212,7 @@ td.empty {
   font-weight: 600;
 }
 
-.is-stale tbody {
+.is-stale .tape-list {
   opacity: 0.55;
 }
 </style>

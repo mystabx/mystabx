@@ -1,14 +1,24 @@
 /** Unified price / qty / pct formatters for markets & trading UI. */
 
+const priceCache = new Map<string, string>();
+const PRICE_CACHE_MAX = 2048;
+
 export function formatPrice(
   v: number | null | undefined,
   precision?: number,
 ): string {
   if (v == null || Number.isNaN(Number(v))) return "—";
   const n = Number(v);
-  if (precision != null && precision >= 0) return n.toFixed(precision);
-  if (Number.isInteger(n)) return String(n);
-  return n.toFixed(Math.abs(n) >= 100 ? 1 : 2);
+  const key = `${n}|${precision ?? ""}`;
+  const hit = priceCache.get(key);
+  if (hit != null) return hit;
+  let out: string;
+  if (precision != null && precision >= 0) out = n.toFixed(precision);
+  else if (Number.isInteger(n)) out = String(n);
+  else out = n.toFixed(Math.abs(n) >= 100 ? 1 : 2);
+  if (priceCache.size >= PRICE_CACHE_MAX) priceCache.clear();
+  priceCache.set(key, out);
+  return out;
 }
 
 export function formatVol(v: number | null | undefined): string {
