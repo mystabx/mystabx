@@ -60,7 +60,7 @@ const panelStyle = computed(() => {
   if (!a) {
     return { top: "72px", right: "16px" } as Record<string, string>;
   }
-  const width = 300;
+  const width = 312;
   const gap = 8;
   const left = Math.min(
     Math.max(12, a.right - width),
@@ -194,52 +194,54 @@ onUnmounted(() => {
         :style="panelStyle"
       >
       <header class="um-head">
-        <div class="um-avatar-wrap" aria-hidden="true">
-          <img
-            v-if="user?.avatarUrl"
-            class="um-av"
-            :src="user.avatarUrl"
-            width="44"
-            height="44"
-            alt=""
-          />
-          <span v-else class="um-av um-av-fallback" :class="{ wide: avatarWide }">{{
-            avatarLabel
-          }}</span>
-        </div>
-        <div class="um-meta">
-          <div class="um-name-row">
-            <span class="user-name-stack">
-              <span class="um-name">{{ user?.displayName || "用户" }}</span>
-              <span class="user-tier-badge is-super" :data-tier="currentTierId">{{
-                currentTierName
-              }}</span>
-            </span>
+        <div class="um-head-top">
+          <div class="um-avatar-wrap" aria-hidden="true">
+            <img
+              v-if="user?.avatarUrl"
+              class="um-av"
+              :src="user.avatarUrl"
+              width="44"
+              height="44"
+              alt=""
+            />
+            <span v-else class="um-av um-av-fallback" :class="{ wide: avatarWide }">{{
+              avatarLabel
+            }}</span>
           </div>
-          <div class="um-sub">
-            <span class="um-pts">积分 {{ pointsBalance }}</span>
-            <span v-if="checkinFlash" class="um-flash">{{ checkinFlash }}</span>
+          <div class="um-meta">
+            <div class="um-name-row">
+              <span class="user-name-stack">
+                <span class="um-name">{{ user?.displayName || "用户" }}</span>
+                <span class="user-tier-badge is-super" :data-tier="currentTierId">{{
+                  currentTierName
+                }}</span>
+              </span>
+            </div>
+            <div class="um-sub">
+              <span class="um-pts">积分 {{ pointsBalance }}</span>
+              <span v-if="checkinFlash" class="um-flash">{{ checkinFlash }}</span>
+            </div>
           </div>
-          <div v-if="user?.email" class="um-email" :title="user.email">{{ user.email }}</div>
+          <div class="um-head-actions">
+            <button
+              type="button"
+              class="um-checkin-text"
+              :class="{ 'is-done': checkedIn }"
+              role="menuitem"
+              :disabled="checkedIn"
+              :title="checkedIn ? '今日已签到' : '每日签到 +10 积分'"
+              @click="onCheckIn"
+            >
+              {{ checkinLabel }}
+            </button>
+            <button type="button" class="um-close" aria-label="关闭用户菜单" @click="dismiss">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
         </div>
-        <div class="um-head-actions">
-          <button
-            type="button"
-            class="um-checkin-text"
-            :class="{ 'is-done': checkedIn }"
-            role="menuitem"
-            :disabled="checkedIn"
-            :title="checkedIn ? '今日已签到' : '每日签到 +10 积分'"
-            @click="onCheckIn"
-          >
-            {{ checkinLabel }}
-          </button>
-          <button type="button" class="um-close" aria-label="关闭用户菜单" @click="dismiss">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <path d="M6 6l12 12M18 6 6 18" stroke-linecap="round" />
-            </svg>
-          </button>
-        </div>
+        <div v-if="user?.email" class="um-email" :title="user.email">{{ user.email }}</div>
       </header>
 
       <div class="um-cta-block">
