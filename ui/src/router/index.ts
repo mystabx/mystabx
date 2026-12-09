@@ -78,7 +78,9 @@ export const router = createRouter({
     },
     { path: "/:pathMatch(.*)*", redirect: { name: homeNav.slug } },
   ],
-  scrollBehavior() {
+  scrollBehavior(to) {
+    // Docs section jumps use ?s=…; DocsArticlePage scrolls itself.
+    if (to.query.s) return false;
     return { top: 0 };
   },
 });

@@ -26,6 +26,14 @@ DOC_SLUGS: tuple[str, ...] = (
 _SLUG_RE = re.compile(r"^[a-z][a-z0-9-]*$")
 _FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
+# Portal-visible aliases for root docs/*.md (not under a sidebar slug folder).
+# key: (slug, stem) → filename under docs/
+ROOT_DOC_ALIASES: dict[tuple[str, str], str] = {
+    ("topics", "product-design"): "product-design.md",
+    ("topics", "changelog"): "changelog.md",
+    ("topics", "versioning"): "versioning.md",
+}
+
 
 def docs_root() -> Path:
     env = __import__("os").environ.get("MYSTABX_ROOT", "").strip()
@@ -65,10 +73,15 @@ def list_dir_counts() -> list[dict]:
     out: list[dict] = []
     for slug in DOC_SLUGS:
         d = root / slug
-        count = 0
+        names: set[str] = set()
         if d.is_dir():
-            count = sum(1 for p in d.iterdir() if p.is_file() and p.suffix == ".md")
-        out.append({"slug": slug, "count": count})
+            for p in d.iterdir():
+                if p.is_file() and p.suffix == ".md":
+                    names.add(p.stem)
+        for (alias_slug, stem), filename in ROOT_DOC_ALIASES.items():
+            if alias_slug == slug and (root / filename).is_file():
+                names.add(stem)
+        out.append({"slug": slug, "count": len(names)})
     return out
 
 
@@ -76,24 +89,44 @@ def list_files(slug: str) -> Optional[dict]:
     if not is_allowed_slug(slug):
         return None
     d = docs_root() / slug
-    if not d.is_dir():
-        return {"ok": True, "slug": slug, "files": [], "count": 0}
     files: list[dict] = []
-    for p in sorted(d.iterdir(), key=lambda x: x.name.lower()):
-        if not p.is_file() or p.suffix != ".md":
+    seen: set[str] = set()
+    if d.is_dir():
+        for p in sorted(d.iterdir(), key=lambda x: x.name.lower()):
+            if not p.is_file() or p.suffix != ".md":
+                continue
+            try:
+                text = p.read_text(encoding="utf-8")
+            except OSError:
+                text = ""
+            name = p.stem
+            seen.add(name)
+            files.append(
+                {
+                    "name": name,
+                    "file": p.name,
+                    "title": _title_from_md(text, name),
+                }
+            )
+    root = docs_root()
+    for (alias_slug, stem), filename in ROOT_DOC_ALIASES.items():
+        if alias_slug != slug or stem in seen:
+            continue
+        path = root / filename
+        if not path.is_file():
             continue
         try:
-            text = p.read_text(encoding="utf-8")
+            text = path.read_text(encoding="utf-8")
         except OSError:
             text = ""
-        name = p.stem
         files.append(
             {
-                "name": name,
-                "file": p.name,
-                "title": _title_from_md(text, name),
+                "name": stem,
+                "file": filename,
+                "title": _title_from_md(text, stem),
             }
         )
+    files.sort(key=lambda row: str(row["name"]).lower())
     return {"ok": True, "slug": slug, "files": files, "count": len(files)}
 
 
@@ -104,11 +137,19 @@ def read_file(slug: str, name: str) -> Optional[dict]:
     if not stem:
         return None
     root = docs_root().resolve()
-    path = (root / slug / f"{stem}.md").resolve()
-    try:
-        path.relative_to(root / slug)
-    except ValueError:
-        return None
+    alias = ROOT_DOC_ALIASES.get((slug, stem))
+    if alias:
+        path = (root / alias).resolve()
+        try:
+            path.relative_to(root)
+        except ValueError:
+            return None
+    else:
+        path = (root / slug / f"{stem}.md").resolve()
+        try:
+            path.relative_to(root / slug)
+        except ValueError:
+            return None
     if not path.is_file():
         return None
     try:

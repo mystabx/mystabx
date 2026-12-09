@@ -104,4 +104,4 @@
 - 行情 WS：[../marketdata/ctp-md-ws.md](../marketdata/ctp-md-ws.md)  
 - 操作手册同步规则：[../guides/ops-manual-sync.md](../guides/ops-manual-sync.md)  
 - 学习路线索引：[overview.md](overview.md)  
-- 产品 IA / 后台规格：[../product-design.md](../product-design.md) §10、§12  
+- 产品 IA / 后台规格：[产品设计 §10](../product-design.md#10)、[§12](../product-design.md#12)  

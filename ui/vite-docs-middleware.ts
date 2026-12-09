@@ -21,6 +21,15 @@ const DOC_SLUGS = [
 
 const slugSet = new Set<string>(DOC_SLUGS);
 
+/** Root docs/*.md exposed under a portal slug (same as api/docs_lib.py). */
+const ROOT_DOC_ALIASES: Record<string, Record<string, string>> = {
+  topics: {
+    "product-design": "product-design.md",
+    changelog: "changelog.md",
+    versioning: "versioning.md",
+  },
+};
+
 const STATIC_MIME: Record<string, string> = {
   ".svg": "image/svg+xml; charset=utf-8",
   ".png": "image/png",
@@ -133,19 +142,24 @@ export function mystabxDocsMiddleware(repoRoot: string): Plugin {
         if (parts.length === 2) {
           const dirs = DOC_SLUGS.map((slug) => {
             const dir = path.join(root, slug);
-            let count = 0;
+            const names = new Set<string>();
             try {
-              count = fs
-                .readdirSync(dir)
-                .filter(
-                  (f: string) =>
-                    f.endsWith(".md") && fs.statSync(path.join(dir, f)).isFile(),
-                )
-                .length;
+              for (const f of fs.readdirSync(dir)) {
+                if (
+                  f.endsWith(".md") &&
+                  fs.statSync(path.join(dir, f)).isFile()
+                ) {
+                  names.add(f.slice(0, -3));
+                }
+              }
             } catch {
-              count = 0;
+              /* empty */
             }
-            return { slug, count };
+            const aliases = ROOT_DOC_ALIASES[slug] || {};
+            for (const [stem, file] of Object.entries(aliases)) {
+              if (fs.existsSync(path.join(root, file))) names.add(stem);
+            }
+            return { slug, count: names.size };
           });
           sendJson(res, 200, { ok: true, dirs });
           return;
@@ -159,6 +173,7 @@ export function mystabxDocsMiddleware(repoRoot: string): Plugin {
           }
           const dir = path.join(root, slug);
           const files: { name: string; file: string; title: string }[] = [];
+          const seen = new Set<string>();
           try {
             for (const f of fs
               .readdirSync(dir)
@@ -168,11 +183,21 @@ export function mystabxDocsMiddleware(repoRoot: string): Plugin {
               if (!fs.statSync(full).isFile()) continue;
               const text = fs.readFileSync(full, "utf8");
               const name = f.slice(0, -3);
+              seen.add(name);
               files.push({ name, file: f, title: titleFromMd(text, name) });
             }
           } catch {
             /* empty */
           }
+          const aliases = ROOT_DOC_ALIASES[slug] || {};
+          for (const [stem, file] of Object.entries(aliases)) {
+            if (seen.has(stem)) continue;
+            const full = path.join(root, file);
+            if (!fs.existsSync(full) || !fs.statSync(full).isFile()) continue;
+            const text = fs.readFileSync(full, "utf8");
+            files.push({ name: stem, file, title: titleFromMd(text, stem) });
+          }
+          files.sort((a, b) => a.name.localeCompare(b.name));
           sendJson(res, 200, { ok: true, slug, files, count: files.length });
           return;
         }
@@ -184,18 +209,29 @@ export function mystabxDocsMiddleware(repoRoot: string): Plugin {
             sendJson(res, 404, { ok: false, error: "not_found", slug, name: parts[3] });
             return;
           }
-          const full = path.resolve(path.join(root, slug, `${stem}.md`));
-          const base = path.resolve(path.join(root, slug));
-          if (!full.startsWith(base + path.sep) || !fs.existsSync(full)) {
-            sendJson(res, 404, { ok: false, error: "not_found", slug, name: stem });
-            return;
+          const aliasFile = ROOT_DOC_ALIASES[slug]?.[stem];
+          let full: string;
+          if (aliasFile) {
+            full = path.resolve(path.join(root, aliasFile));
+            const base = path.resolve(root);
+            if (!full.startsWith(base + path.sep) || !fs.existsSync(full)) {
+              sendJson(res, 404, { ok: false, error: "not_found", slug, name: stem });
+              return;
+            }
+          } else {
+            full = path.resolve(path.join(root, slug, `${stem}.md`));
+            const base = path.resolve(path.join(root, slug));
+            if (!full.startsWith(base + path.sep) || !fs.existsSync(full)) {
+              sendJson(res, 404, { ok: false, error: "not_found", slug, name: stem });
+              return;
+            }
           }
           const content = fs.readFileSync(full, "utf8");
           sendJson(res, 200, {
             ok: true,
             slug,
             name: stem,
-            file: `${stem}.md`,
+            file: aliasFile || `${stem}.md`,
             title: titleFromMd(content, stem),
             content,
           });

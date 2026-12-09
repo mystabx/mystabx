@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
-import { RouterLink, useRoute } from "vue-router";
+import { computed, nextTick, ref, watch } from "vue";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { fetchDocsArticle } from "../../../api/docs";
 import { iaLabels } from "../../../components/nav/navConfig";
-import { renderMarkdown } from "../../../lib/renderMarkdown";
+import {
+  DOC_SECTION_QUERY,
+  renderMarkdown,
+} from "../../../lib/renderMarkdown";
 
 const route = useRoute();
+const router = useRouter();
 const slug = computed(() => String(route.params.slug || ""));
 const name = computed(() => String(route.params.name || ""));
 const section = computed(() => iaLabels[slug.value] || slug.value);
@@ -14,6 +18,19 @@ const loading = ref(true);
 const error = ref("");
 const title = ref("");
 const html = ref("");
+const articleEl = ref<HTMLElement | null>(null);
+
+/** Root-aliased articles keep relative links as if written under docs/. */
+const ROOT_ALIAS_BASE: Record<string, string> = {
+  "topics/product-design": "/docs",
+  "topics/changelog": "/docs",
+  "topics/versioning": "/docs",
+};
+
+function articleBasePath(): string {
+  const key = `${slug.value}/${name.value}`;
+  return ROOT_ALIAS_BASE[key] || `/docs/${slug.value}`;
+}
 
 async function load() {
   loading.value = true;
@@ -26,15 +43,92 @@ async function load() {
   } else {
     title.value = data.title || data.name;
     html.value = renderMarkdown(data.content || "", {
-      basePath: `/docs/${slug.value}`,
+      basePath: articleBasePath(),
+      articlePath: `/${slug.value}/${name.value}`,
     });
   }
   loading.value = false;
+  await nextTick();
+  scrollToSection(sectionQuery());
+}
+
+function sectionQuery(): string {
+  const raw = route.query[DOC_SECTION_QUERY];
+  const v = Array.isArray(raw) ? raw[0] : raw;
+  return v ? String(v) : "";
+}
+
+function scrollToSection(sectionId: string) {
+  if (!sectionId || !articleEl.value) return;
+  const root = articleEl.value;
+  const escaped = CSS.escape(sectionId);
+  const el =
+    root.querySelector(`#${escaped}`) ||
+    root.querySelector(`[id^="${escaped}-"]`) ||
+    Array.from(root.querySelectorAll("h1,h2,h3,h4")).find((node) => {
+      const id = node.id || "";
+      const text = (node.textContent || "").trim();
+      return (
+        id === sectionId ||
+        id.startsWith(`${sectionId}-`) ||
+        text.startsWith(sectionId)
+      );
+    });
+  if (el && "scrollIntoView" in el) {
+    (el as HTMLElement).scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function onArticleClick(ev: MouseEvent) {
+  const target = ev.target;
+  if (!(target instanceof Element)) return;
+  const a = target.closest("a");
+  if (!a || !articleEl.value?.contains(a)) return;
+
+  const href = a.getAttribute("href") || "";
+  if (!href || a.target === "_blank") return;
+
+  // Portal hash route: #/guides/foo?s=12.7
+  if (href.startsWith("#/")) {
+    ev.preventDefault();
+    const [pathAndQuery] = href.slice(1).split("#");
+    const qIdx = pathAndQuery.indexOf("?");
+    const path = qIdx >= 0 ? pathAndQuery.slice(0, qIdx) : pathAndQuery;
+    const qs = qIdx >= 0 ? pathAndQuery.slice(qIdx + 1) : "";
+    const query: Record<string, string> = {};
+    if (qs) {
+      for (const part of qs.split("&")) {
+        const [k, v = ""] = part.split("=");
+        if (k) query[decodeURIComponent(k)] = decodeURIComponent(v);
+      }
+    }
+    void router.push({ path, query });
+    return;
+  }
+
+  // Same-article section: ?s=12.7
+  if (href.startsWith(`?${DOC_SECTION_QUERY}=`) || href.startsWith("?s=")) {
+    ev.preventDefault();
+    const params = new URLSearchParams(href.slice(1));
+    const s = params.get(DOC_SECTION_QUERY) || params.get("s") || "";
+    void router.replace({
+      path: route.path,
+      query: s ? { ...route.query, [DOC_SECTION_QUERY]: s } : route.query,
+    });
+    nextTick(() => scrollToSection(s));
+  }
 }
 
 watch([slug, name], () => {
   void load();
 }, { immediate: true });
+
+watch(
+  () => route.query[DOC_SECTION_QUERY],
+  () => {
+    if (!loading.value) nextTick(() => scrollToSection(sectionQuery()));
+  },
+);
 </script>
 
 <template>
@@ -51,7 +145,13 @@ watch([slug, name], () => {
         <h1>{{ title || name }}</h1>
         <p class="docs-status is-err">{{ error }}</p>
       </template>
-      <article v-else class="md-body" v-html="html" />
+      <article
+        v-else
+        ref="articleEl"
+        class="md-body"
+        v-html="html"
+        @click="onArticleClick"
+      />
     </main>
   </div>
 </template>
@@ -96,6 +196,7 @@ watch([slug, name], () => {
   letter-spacing: -0.02em;
   margin: 1.25em 0 0.5em;
   line-height: 1.2;
+  scroll-margin-top: 72px;
 }
 .md-body :deep(h1) {
   font-size: clamp(1.55rem, 2.3vw, 1.95rem);

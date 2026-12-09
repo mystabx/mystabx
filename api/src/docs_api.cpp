@@ -27,6 +27,26 @@ const std::vector<std::string> kSlugOrder = {
     "topics",   "learn",      "playbook",
 };
 
+/** Portal aliases for root docs/*.md → (slug, stem) → filename. */
+struct RootAlias {
+  const char* slug;
+  const char* stem;
+  const char* file;
+};
+
+const RootAlias kRootAliases[] = {
+    {"topics", "product-design", "product-design.md"},
+    {"topics", "changelog", "changelog.md"},
+    {"topics", "versioning", "versioning.md"},
+};
+
+const char* RootAliasFile(const std::string& slug, const std::string& stem) {
+  for (const auto& a : kRootAliases) {
+    if (slug == a.slug && stem == a.stem) return a.file;
+  }
+  return nullptr;
+}
+
 bool SafeSlugShape(std::string_view s) {
   if (s.empty() || s.size() > 64) return false;
   if (!std::islower(static_cast<unsigned char>(s[0]))) return false;
@@ -100,17 +120,24 @@ Json::Value ListCountsJson() {
   for (const auto& slug : kSlugOrder) {
     Json::Value row(Json::objectValue);
     row["slug"] = slug;
-    int count = 0;
+    std::unordered_set<std::string> names;
     const fs::path dir = base / slug;
     std::error_code ec;
     if (fs::is_directory(dir, ec)) {
       for (const auto& ent : fs::directory_iterator(dir, ec)) {
         if (ec) break;
         if (!ent.is_regular_file()) continue;
-        if (ent.path().extension() == ".md") ++count;
+        if (ent.path().extension() == ".md") {
+          names.insert(ent.path().stem().string());
+        }
       }
     }
-    row["count"] = count;
+    for (const auto& a : kRootAliases) {
+      if (slug != a.slug) continue;
+      std::error_code fec;
+      if (fs::is_regular_file(base / a.file, fec)) names.insert(a.stem);
+    }
+    row["count"] = static_cast<int>(names.size());
     dirs.append(row);
   }
   root["dirs"] = dirs;
@@ -143,13 +170,28 @@ std::optional<Json::Value> ListFilesJson(const std::string& slug) {
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return la < lb;
   });
+  std::unordered_set<std::string> seen;
   for (const auto& p : paths) {
     const auto stem = p.stem().string();
+    seen.insert(stem);
     const auto text = ReadAll(p);
     Json::Value row(Json::objectValue);
     row["name"] = stem;
     row["file"] = p.filename().string();
     row["title"] = TitleFromMd(text, stem);
+    files.append(row);
+  }
+  const fs::path docs_base(DocsRoot());
+  for (const auto& a : kRootAliases) {
+    if (slug != a.slug || seen.count(a.stem)) continue;
+    std::error_code fec;
+    const fs::path ap = docs_base / a.file;
+    if (!fs::is_regular_file(ap, fec)) continue;
+    const auto text = ReadAll(ap);
+    Json::Value row(Json::objectValue);
+    row["name"] = a.stem;
+    row["file"] = a.file;
+    row["title"] = TitleFromMd(text, a.stem);
     files.append(row);
   }
   root["files"] = files;
@@ -164,17 +206,32 @@ std::optional<Json::Value> ReadFileJson(const std::string& slug,
   if (!SafeStem(stem)) return std::nullopt;
 
   std::error_code ec;
-  const fs::path base = fs::weakly_canonical(fs::path(DocsRoot()) / slug, ec);
-  if (ec || !fs::is_directory(base, ec)) return std::nullopt;
-  const fs::path file =
-      fs::weakly_canonical(base / (stem + ".md"), ec);
-  if (ec || !fs::is_regular_file(file, ec)) return std::nullopt;
-  // Containment check
-  const auto base_s = base.string();
-  const auto file_s = file.string();
-  if (file_s.compare(0, base_s.size(), base_s) != 0) return std::nullopt;
-  if (file_s.size() > base_s.size() && file_s[base_s.size()] != fs::path::preferred_separator) {
-    return std::nullopt;
+  const fs::path docs_root = fs::weakly_canonical(fs::path(DocsRoot()), ec);
+  if (ec || !fs::is_directory(docs_root, ec)) return std::nullopt;
+
+  fs::path file;
+  if (const char* alias = RootAliasFile(slug, stem)) {
+    file = fs::weakly_canonical(docs_root / alias, ec);
+    if (ec || !fs::is_regular_file(file, ec)) return std::nullopt;
+    const auto root_s = docs_root.string();
+    const auto file_s = file.string();
+    if (file_s.compare(0, root_s.size(), root_s) != 0) return std::nullopt;
+    if (file_s.size() > root_s.size() &&
+        file_s[root_s.size()] != fs::path::preferred_separator) {
+      return std::nullopt;
+    }
+  } else {
+    const fs::path base = fs::weakly_canonical(docs_root / slug, ec);
+    if (ec || !fs::is_directory(base, ec)) return std::nullopt;
+    file = fs::weakly_canonical(base / (stem + ".md"), ec);
+    if (ec || !fs::is_regular_file(file, ec)) return std::nullopt;
+    const auto base_s = base.string();
+    const auto file_s = file.string();
+    if (file_s.compare(0, base_s.size(), base_s) != 0) return std::nullopt;
+    if (file_s.size() > base_s.size() &&
+        file_s[base_s.size()] != fs::path::preferred_separator) {
+      return std::nullopt;
+    }
   }
 
   const auto content = ReadAll(file);

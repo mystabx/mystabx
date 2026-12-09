@@ -374,7 +374,7 @@ v1 建议规则类别（实现可裁剪）：
 
 ## 11. 相关文档
 
-- [product-design.md](../product-design.md) — 产品定位与门户侧栏（§10）/ 首页发现区（§11）/ **后台固定侧栏（§12）**；命名：门户 vs 后台  
+- [产品设计 §10–§12](../product-design.md#10) — 产品定位与门户侧栏 / 首页发现区 / **后台固定侧栏**；命名：门户 vs 后台  
 - [versioning.md](../versioning.md) — 产品 x.y.z 版本规则  
 - [changelog.md](../changelog.md) — 每次 z 的变更明细  
  
