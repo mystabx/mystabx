@@ -7,19 +7,22 @@ import {
   type IChartApi,
   type ISeriesApi,
   type IPriceLine,
+  type LogicalRange,
 } from "lightweight-charts";
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
-import { fetchMdHistory } from "../../api/mdHistory";
+import { fetchMdHistory } from "../../api/market";
 import type { Tick } from "../../api/types";
+import { formatPrice } from "../../lib/format";
 import { liveTickChartTime, mapHistoryToIntraday } from "../../lib/chart/mapBars";
 import {
+  CHART_DOWN,
   CHART_DOWN_VOL,
   CHART_UP,
   CHART_UP_VOL,
+  CHART_WARN,
   darkChartOptions,
 } from "../../lib/chart/theme";
 import type { IntradayPoint } from "../../lib/chart/types";
-import { formatPrice } from "./format";
 
 const props = withDefaults(
   defineProps<{
@@ -39,6 +42,12 @@ const props = withDefaults(
     minMove: 1,
   },
 );
+
+const emit = defineEmits<{
+  crosshairChange: [payload: { tip: string }];
+  visibleRangeChange: [range: LogicalRange | null];
+  retry: [];
+}>();
 
 const host = ref<HTMLDivElement | null>(null);
 const chartRef = shallowRef<IChartApi | null>(null);
@@ -74,7 +83,6 @@ function destroyChart() {
 function baselinePrice(): number {
   if (props.preClose != null && props.preClose > 0) return props.preClose;
   const q = props.quote;
-  // Prefer exchange-style session base from first history point later.
   if (q?.last != null && Number.isFinite(Number(q.last))) return Number(q.last);
   return 0;
 }
@@ -99,7 +107,7 @@ function create() {
     topLineColor: CHART_UP,
     topFillColor1: "rgba(242,54,69,.28)",
     topFillColor2: "rgba(242,54,69,.02)",
-    bottomLineColor: "#089981",
+    bottomLineColor: CHART_DOWN,
     bottomFillColor1: "rgba(8,153,129,.02)",
     bottomFillColor2: "rgba(8,153,129,.28)",
     priceLineVisible: false,
@@ -112,7 +120,7 @@ function create() {
   priceRef.value = price;
 
   const avg = chart.addSeries(LineSeries, {
-    color: "#f0b90b",
+    color: CHART_WARN,
     lineWidth: 1,
     priceLineVisible: false,
     lastValueVisible: false,
@@ -147,6 +155,7 @@ function create() {
   chart.subscribeCrosshairMove((param) => {
     if (!param.time || !priceRef.value) {
       tip.value = "";
+      emit("crosshairChange", { tip: "" });
       return;
     }
     const p = param.seriesData.get(priceRef.value) as { value?: number } | undefined;
@@ -155,11 +164,20 @@ function create() {
       : undefined;
     if (p?.value == null) {
       tip.value = "";
+      emit("crosshairChange", { tip: "" });
       return;
     }
-    tip.value = `价 ${formatPrice(p.value)}${
-      a?.value != null ? `  均 ${formatPrice(a.value)}` : ""
+    const next = `价 ${formatPrice(p.value, props.pricePrecision || undefined)}${
+      a?.value != null
+        ? `  均 ${formatPrice(a.value, props.pricePrecision || undefined)}`
+        : ""
     }`;
+    tip.value = next;
+    emit("crosshairChange", { tip: next });
+  });
+
+  chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+    emit("visibleRangeChange", range);
   });
 }
 
@@ -224,6 +242,11 @@ async function loadHistory() {
   }
 }
 
+function onRetry() {
+  emit("retry");
+  void loadHistory();
+}
+
 function applyLiveTick() {
   const price = priceRef.value;
   const avg = avgRef.value;
@@ -239,7 +262,6 @@ function applyLiveTick() {
 
   let avgPrice = px;
   if (prev) {
-    // Approximate running VWAP without full recompute when volume unknown.
     avgPrice = prev.avgPrice;
   }
   price.update({ time, value: px });
@@ -250,6 +272,10 @@ function applyLiveTick() {
     color: px >= (props.preClose ?? avgPrice) ? CHART_UP_VOL : CHART_DOWN_VOL,
   });
 }
+
+defineExpose({
+  refresh: loadHistory,
+});
 
 onMounted(() => {
   create();
@@ -311,7 +337,17 @@ watch(
     <div class="ic-overlay" aria-live="polite">
       <span v-if="tip" class="ic-tip">{{ tip }}</span>
       <span v-else-if="loading" class="ic-status">加载分时…</span>
-      <span v-else-if="error" class="ic-status err">{{ error }}</span>
+      <template v-else-if="error">
+        <span class="ic-status err">{{ error }}</span>
+        <button
+          type="button"
+          class="ic-retry"
+          aria-label="重试加载分时"
+          @click="onRetry"
+        >
+          重试
+        </button>
+      </template>
       <span v-else-if="!pointsRef.length" class="ic-status">暂无分时数据</span>
       <span v-else class="ic-legend">
         <span class="price">分时</span>
@@ -328,8 +364,8 @@ watch(
   flex-direction: column;
   min-height: 0;
   flex: 1;
-  border: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
-  background: #0d1117;
+  border: 1px solid color-mix(in srgb, var(--mx-border, var(--rule)) 75%, transparent);
+  background: var(--mx-bg);
   overflow: hidden;
 }
 
@@ -353,22 +389,41 @@ watch(
 
 .ic-tip {
   font-family: var(--font-code);
-  color: #c9d1d9;
+  color: var(--mx-text);
 }
 
 .ic-status {
-  color: var(--muted);
+  color: var(--mx-muted, var(--muted));
 }
 
 .ic-status.err {
-  color: var(--warn);
+  color: var(--mx-warn, var(--warn));
+}
+
+.ic-retry {
+  pointer-events: auto;
+  appearance: none;
+  border: 1px solid var(--mx-border, var(--rule));
+  background: var(--mx-panel, var(--surface));
+  color: var(--mx-text, var(--ink));
+  border-radius: 4px;
+  padding: 1px 8px;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ic-retry:focus-visible {
+  outline: 2px solid var(--mx-accent);
+  outline-offset: 1px;
 }
 
 .ic-legend .price {
-  color: #f23645;
+  color: var(--mx-up);
 }
 
 .ic-legend .avg {
-  color: #f0b90b;
+  color: var(--mx-warn);
 }
 </style>

@@ -15,7 +15,7 @@ import {
   formatPrice,
   sessionChange,
   tickDir,
-} from "./format";
+} from "../../lib/format";
 
 /** watch = 自选; all = 主连合约 catalog（原「数据」列表） */
 const mode = defineModel<"watch" | "all">("mode", { default: "watch" });
@@ -587,12 +587,12 @@ function runRemove(code: string) {
 
 .wl-last.chg-up,
 .wl-pct.chg-up {
-  color: var(--down);
+  color: var(--mx-up);
 }
 
 .wl-last.chg-down,
 .wl-pct.chg-down {
-  color: var(--up);
+  color: var(--mx-down);
 }
 
 .wl-more {

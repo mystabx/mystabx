@@ -7,7 +7,7 @@ import {
   formatSigned,
   formatVol,
   sessionChange,
-} from "./format";
+} from "../../lib/format";
 
 const props = defineProps<{
   quote: Tick | null;
@@ -132,12 +132,12 @@ const pressure = computed(() => {
 
 .hero-last.chg-up,
 .hero-chg.chg-up {
-  color: var(--down);
+  color: var(--mx-up);
 }
 
 .hero-last.chg-down,
 .hero-chg.chg-down {
-  color: var(--up);
+  color: var(--mx-down);
 }
 
 .hero-chg {
@@ -186,12 +186,12 @@ const pressure = computed(() => {
 
 .depth-stats dd.up,
 .depth-stats dd.bid {
-  color: var(--down);
+  color: var(--mx-up);
 }
 
 .depth-stats dd.dn,
 .depth-stats dd.ask {
-  color: var(--up);
+  color: var(--mx-down);
 }
 
 .depth-bar {
@@ -204,11 +204,11 @@ const pressure = computed(() => {
 }
 
 .bar-bid {
-  background: var(--down);
+  background: var(--mx-up);
 }
 
 .bar-ask {
-  background: var(--up);
+  background: var(--mx-down);
 }
 
 .depth-bar-lbl {
@@ -238,11 +238,11 @@ const pressure = computed(() => {
 }
 
 .book-row.ask {
-  background: color-mix(in srgb, var(--up-soft) 70%, transparent);
+  background: color-mix(in srgb, var(--mx-down) 12%, transparent);
 }
 
 .book-row.bid {
-  background: color-mix(in srgb, var(--down-soft) 70%, transparent);
+  background: color-mix(in srgb, var(--mx-up) 12%, transparent);
 }
 
 .book-row .depth-side {
@@ -257,11 +257,11 @@ const pressure = computed(() => {
 }
 
 .book-row.ask .px {
-  color: var(--up);
+  color: var(--mx-down);
 }
 
 .book-row.bid .px {
-  color: var(--down);
+  color: var(--mx-up);
 }
 
 .book-row .qty {

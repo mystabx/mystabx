@@ -6,18 +6,26 @@ import {
   createChart,
   type IChartApi,
   type ISeriesApi,
+  type LogicalRange,
   type UTCTimestamp,
 } from "lightweight-charts";
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
-import { fetchMdHistory } from "../../api/mdHistory";
+import { fetchMdHistory } from "../../api/market";
 import type { Tick } from "../../api/types";
+import { formatPrice } from "../../lib/format";
 import { macdFromBars } from "../../lib/chart/macd";
 import { mapHistoryToBars, liveTickChartTime } from "../../lib/chart/mapBars";
-import { candleColors, darkChartOptions, CHART_DOWN_VOL, CHART_UP_VOL } from "../../lib/chart/theme";
+import {
+  CHART_ACCENT,
+  CHART_DOWN_VOL,
+  CHART_UP_VOL,
+  CHART_WARN,
+  candleColors,
+  darkChartOptions,
+} from "../../lib/chart/theme";
 import type { BarData } from "../../lib/chart/types";
 import { upsertBar } from "../../lib/chart/upsert";
-import { timeframeMs, type TimeframeId } from "./chartBars";
-import { formatPrice } from "./format";
+import { timeframeMs, type TimeframeId } from "../../lib/chart/timeframes";
 
 const props = withDefaults(
   defineProps<{
@@ -39,6 +47,12 @@ const props = withDefaults(
     minMove: 1,
   },
 );
+
+const emit = defineEmits<{
+  crosshairChange: [payload: { tip: string }];
+  visibleRangeChange: [range: LogicalRange | null];
+  retry: [];
+}>();
 
 const host = ref<HTMLDivElement | null>(null);
 const chartRef = shallowRef<IChartApi | null>(null);
@@ -121,7 +135,7 @@ function create() {
     const dif = chart.addSeries(
       LineSeries,
       {
-        color: "#f0b90b",
+        color: CHART_WARN,
         lineWidth: 1,
         priceLineVisible: false,
         lastValueVisible: false,
@@ -131,7 +145,7 @@ function create() {
     const dea = chart.addSeries(
       LineSeries,
       {
-        color: "#58a6ff",
+        color: CHART_ACCENT,
         lineWidth: 1,
         priceLineVisible: false,
         lastValueVisible: false,
@@ -153,6 +167,7 @@ function create() {
   chart.subscribeCrosshairMove((param) => {
     if (!param.time || !candleRef.value) {
       ohlcTip.value = "";
+      emit("crosshairChange", { tip: "" });
       return;
     }
     const d = param.seriesData.get(candleRef.value) as
@@ -160,14 +175,21 @@ function create() {
       | undefined;
     if (!d) {
       ohlcTip.value = "";
+      emit("crosshairChange", { tip: "" });
       return;
     }
     const vol = volumeRef.value
       ? (param.seriesData.get(volumeRef.value) as { value?: number } | undefined)
       : undefined;
-    ohlcTip.value = `O ${formatPrice(d.open)}  H ${formatPrice(d.high)}  L ${formatPrice(d.low)}  C ${formatPrice(d.close)}${
+    const tip = `O ${formatPrice(d.open, props.pricePrecision || undefined)}  H ${formatPrice(d.high, props.pricePrecision || undefined)}  L ${formatPrice(d.low, props.pricePrecision || undefined)}  C ${formatPrice(d.close, props.pricePrecision || undefined)}${
       vol?.value != null ? `  V ${vol.value}` : ""
     }`;
+    ohlcTip.value = tip;
+    emit("crosshairChange", { tip });
+  });
+
+  chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+    emit("visibleRangeChange", range);
   });
 }
 
@@ -254,6 +276,11 @@ async function loadHistory() {
   }
 }
 
+function onRetry() {
+  emit("retry");
+  void loadHistory();
+}
+
 /** Merge live quote into last minute bar (non-daily). */
 function applyLiveTick() {
   if (isDaily.value || props.timeframe === "tick") return;
@@ -306,6 +333,10 @@ function applyLiveTick() {
   }
 }
 
+defineExpose({
+  refresh: loadHistory,
+});
+
 onMounted(() => {
   create();
   void loadHistory();
@@ -342,7 +373,17 @@ watch(
     <div class="kc-overlay" aria-live="polite">
       <span v-if="ohlcTip" class="kc-ohlc">{{ ohlcTip }}</span>
       <span v-else-if="loading" class="kc-status">加载历史…</span>
-      <span v-else-if="error" class="kc-status err">{{ error }}</span>
+      <template v-else-if="error">
+        <span class="kc-status err">{{ error }}</span>
+        <button
+          type="button"
+          class="kc-retry"
+          aria-label="重试加载 K 线"
+          @click="onRetry"
+        >
+          重试
+        </button>
+      </template>
       <span v-else-if="!barsRef.length" class="kc-status">暂无历史 K 线</span>
       <span v-else-if="source" class="kc-src">{{ source }}</span>
     </div>
@@ -356,8 +397,8 @@ watch(
   flex-direction: column;
   min-height: 0;
   flex: 1;
-  border: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
-  background: #0d1117;
+  border: 1px solid color-mix(in srgb, var(--mx-border, var(--rule)) 75%, transparent);
+  background: var(--mx-bg);
   overflow: hidden;
 }
 
@@ -381,19 +422,38 @@ watch(
 }
 
 .kc-ohlc {
-  color: #c9d1d9;
+  color: var(--mx-text);
 }
 
 .kc-status {
-  color: var(--muted);
+  color: var(--mx-muted, var(--muted));
 }
 
 .kc-status.err {
-  color: var(--warn);
+  color: var(--mx-warn, var(--warn));
+}
+
+.kc-retry {
+  pointer-events: auto;
+  appearance: none;
+  border: 1px solid var(--mx-border, var(--rule));
+  background: var(--mx-panel, var(--surface));
+  color: var(--mx-text, var(--ink));
+  border-radius: 4px;
+  padding: 1px 8px;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.kc-retry:focus-visible {
+  outline: 2px solid var(--mx-accent);
+  outline-offset: 1px;
 }
 
 .kc-src {
-  color: var(--faint);
+  color: var(--mx-muted, var(--faint));
   font-weight: 550;
 }
 </style>

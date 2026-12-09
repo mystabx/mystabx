@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Tick } from "../../api/types";
-import { formatPrice, formatTickTime, formatVol, tickDir } from "./format";
+import { formatPrice, formatTickTime, formatVol, tickDir } from "../../lib/format";
 
 defineProps<{
   ticks: Tick[];
@@ -26,11 +26,19 @@ function rowDir(t: Tick, prev: Tick | undefined) {
         <button
           type="button"
           class="tape-btn"
+          :aria-label="paused ? '继续成交明细' : '暂停成交明细'"
           @click="emit('update:paused', !paused)"
         >
           {{ paused ? "继续" : "暂停" }}
         </button>
-        <button type="button" class="tape-btn" @click="emit('clear')">清空</button>
+        <button
+          type="button"
+          class="tape-btn"
+          aria-label="清空成交明细"
+          @click="emit('clear')"
+        >
+          清空
+        </button>
       </div>
     </header>
 
@@ -152,11 +160,11 @@ td {
 }
 
 tr.chg-up td.px {
-  color: var(--down);
+  color: var(--mx-up);
 }
 
 tr.chg-down td.px {
-  color: var(--up);
+  color: var(--mx-down);
 }
 
 td.empty {

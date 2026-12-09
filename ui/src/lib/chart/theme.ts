@@ -5,31 +5,40 @@ import {
   type ChartOptions,
 } from "lightweight-charts";
 
-/** Dark terminal theme + CN 红涨绿跌 candle colors. */
+/**
+ * Dark terminal theme + CN 红涨绿跌.
+ * Values mirror CSS `--mx-*` tokens; LWC needs concrete colors (no CSS vars).
+ */
 export const CHART_UP = "#f23645";
 export const CHART_DOWN = "#089981";
 export const CHART_UP_VOL = "rgba(242,54,69,.5)";
 export const CHART_DOWN_VOL = "rgba(8,153,129,.5)";
+export const CHART_BG = "#0d1117";
+export const CHART_TEXT = "#c9d1d9";
+export const CHART_BORDER = "#30363d";
+export const CHART_GRID = "#161b22";
+export const CHART_ACCENT = "#58a6ff";
+export const CHART_WARN = "#f0b90b";
 
 export const darkChartOptions: DeepPartial<ChartOptions> = {
   autoSize: true,
   layout: {
-    background: { type: ColorType.Solid, color: "#0d1117" },
-    textColor: "#c9d1d9",
+    background: { type: ColorType.Solid, color: CHART_BG },
+    textColor: CHART_TEXT,
     panes: {
-      separatorColor: "#30363d",
+      separatorColor: CHART_BORDER,
       separatorHoverColor: "rgba(88,166,255,.2)",
       enableResize: true,
     },
   },
   grid: {
-    vertLines: { color: "#161b22" },
-    horzLines: { color: "#161b22" },
+    vertLines: { color: CHART_GRID },
+    horzLines: { color: CHART_GRID },
   },
   crosshair: { mode: CrosshairMode.Normal },
-  rightPriceScale: { borderColor: "#30363d" },
+  rightPriceScale: { borderColor: CHART_BORDER },
   timeScale: {
-    borderColor: "#30363d",
+    borderColor: CHART_BORDER,
     timeVisible: true,
     secondsVisible: false,
     rightOffset: 4,

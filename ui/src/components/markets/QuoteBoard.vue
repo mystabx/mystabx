@@ -2,15 +2,15 @@
 import { computed, ref, watch } from "vue";
 import type { Tick } from "../../api/types";
 import { instrumentName } from "../../data/instruments.stub";
-import { TIMEFRAMES, type TimeframeId } from "./chartBars";
-import IntradayChart from "./IntradayChart.vue";
-import KlineChart from "./KlineChart.vue";
+import { TIMEFRAMES, type TimeframeId } from "../../lib/chart/timeframes";
 import {
   formatPct,
   formatPrice,
   formatSigned,
   sessionChange,
-} from "./format";
+} from "../../lib/format";
+import IntradayChart from "./IntradayChart.vue";
+import KlineChart from "./KlineChart.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -246,7 +246,7 @@ watch(
 .qb-name {
   font-family: var(--font-ui);
   font-weight: 700;
-  color: #e8c547;
+  color: var(--mx-warn);
   font-size: 13.5px;
 }
 
@@ -280,13 +280,13 @@ watch(
 .qb-last.chg-up,
 .qb-chg.chg-up,
 .qb-meta-val.chg-up {
-  color: var(--down);
+  color: var(--mx-up);
 }
 
 .qb-last.chg-down,
 .qb-chg.chg-down,
 .qb-meta-val.chg-down {
-  color: var(--up);
+  color: var(--mx-down);
 }
 
 .qb-last.flash {

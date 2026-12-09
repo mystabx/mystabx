@@ -24,9 +24,9 @@ const path = computed(() => {
 });
 
 const stroke = computed(() => {
-  if (props.up === true) return "var(--down)";
-  if (props.up === false) return "var(--up)";
-  return "var(--muted)";
+  if (props.up === true) return "var(--mx-up)";
+  if (props.up === false) return "var(--mx-down)";
+  return "var(--mx-muted, var(--muted))";
 });
 </script>
 

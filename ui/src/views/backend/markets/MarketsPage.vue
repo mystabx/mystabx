@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { fetchHealth } from "../../../api/health";
 import DepthPanel from "../../../components/markets/DepthPanel.vue";
-import MdConnectionBar from "../../../components/markets/MdConnectionBar.vue";
+import MarketStatusBar from "../../../components/markets/MarketStatusBar.vue";
 import QuoteBoard from "../../../components/markets/QuoteBoard.vue";
 import TickTape from "../../../components/markets/TickTape.vue";
 import WatchlistPanel from "../../../components/markets/WatchlistPanel.vue";
@@ -16,7 +16,7 @@ import {
   FALLBACK_CORN_MAIN,
   useWatchlist,
 } from "../../../composables/useWatchlist";
-import { useMdSocket } from "../../../composables/useMdSocket";
+import { useMarketFeed } from "../../../composables/market/useMarketFeed";
 
 const HISTORY_CAP = 48;
 
@@ -87,7 +87,7 @@ const {
   clearTape,
   dismissNote,
   seedEnvFromHealth,
-} = useMdSocket({
+} = useMarketFeed({
   instruments: subscribeInstruments,
   selectedInst,
 });
@@ -334,7 +334,7 @@ onMounted(async () => {
 <template>
   <div class="page markets-page">
     <main class="content markets">
-      <MdConnectionBar
+      <MarketStatusBar
         :conn-state="connState"
         :md-source="mdSource"
         :env-label="envLabel"

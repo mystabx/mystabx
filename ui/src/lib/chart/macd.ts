@@ -1,6 +1,6 @@
 import type { BusinessDay, UTCTimestamp } from "lightweight-charts";
+import { computeMacd } from "./indicators";
 import type { BarData } from "./types";
-import { computeMacd } from "../../components/markets/chartBars";
 
 export type MacdSeriesPoint = {
   time: UTCTimestamp | BusinessDay;

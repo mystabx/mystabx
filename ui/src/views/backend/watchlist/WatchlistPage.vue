@@ -8,24 +8,24 @@ import { fetchHealth } from "../../../api/health";
 import type { Tick } from "../../../api/types";
 import IntradayChart from "../../../components/markets/IntradayChart.vue";
 import KlineChart from "../../../components/markets/KlineChart.vue";
-import MdConnectionBar from "../../../components/markets/MdConnectionBar.vue";
+import MarketStatusBar from "../../../components/markets/MarketStatusBar.vue";
 import {
   TIMEFRAMES,
   isTimeframeId,
   type TimeframeId,
-} from "../../../components/markets/chartBars";
+} from "../../../lib/chart/timeframes";
 import {
   formatPct,
   formatPrice,
   formatSigned,
   formatVol,
   sessionChange,
-} from "../../../components/markets/format";
+} from "../../../lib/format";
 import {
   FALLBACK_CORN_MAIN,
   useWatchlist,
 } from "../../../composables/useWatchlist";
-import { useMdSocket } from "../../../composables/useMdSocket";
+import { useMarketFeed } from "../../../composables/market/useMarketFeed";
 import { useRecentBrowse } from "../../../composables/useRecentBrowse";
 import {
   instrumentName,
@@ -124,7 +124,7 @@ const {
   reconnectNow,
   dismissNote,
   seedEnvFromHealth,
-} = useMdSocket({
+} = useMarketFeed({
   instruments: subscribeInstruments,
   selectedInst,
 });
@@ -379,7 +379,7 @@ onMounted(async () => {
 <template>
   <div class="page wl-page">
     <main class="content wl">
-      <MdConnectionBar
+      <MarketStatusBar
         :conn-state="connState"
         :md-source="mdSource"
         :env-label="envLabel"
@@ -535,6 +535,7 @@ onMounted(async () => {
                       type="button"
                       class="wl-x"
                       title="移除自选"
+                      :aria-label="`移除自选 ${row.code}`"
                       @click.stop="onRemove(row.code)"
                     >
                       ×
@@ -864,13 +865,13 @@ onMounted(async () => {
   border-radius: 3px;
   font-size: 10px;
   font-weight: 700;
-  color: #e8c547;
-  background: color-mix(in srgb, #e8c547 18%, transparent);
+  color: var(--mx-warn);
+  background: color-mix(in srgb, var(--mx-warn) 18%, transparent);
   vertical-align: middle;
 }
 
 .badge-star {
-  color: #e8c547;
+  color: var(--mx-warn);
   font-size: 10px;
   margin-left: 2px;
 }
@@ -898,15 +899,15 @@ onMounted(async () => {
 }
 
 .chg-up {
-  color: var(--down);
+  color: var(--mx-up);
 }
 
 .chg-down {
-  color: var(--up);
+  color: var(--mx-down);
 }
 
 .chg-flat {
-  color: var(--muted);
+  color: var(--mx-muted, var(--muted));
 }
 
 .wl-charts {
@@ -955,7 +956,7 @@ onMounted(async () => {
 }
 
 .pane-name {
-  color: #e8c547;
+  color: var(--mx-warn);
 }
 
 .pane-last,
@@ -988,30 +989,11 @@ onMounted(async () => {
   background: color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
-.wl-pane :deep(.pc),
-.wl-pane :deep(.ia),
-.wl-pane :deep(.mp) {
+.wl-pane :deep(.kc),
+.wl-pane :deep(.ic) {
   flex: 1;
   min-height: 0;
-}
-
-.wl-pane :deep(.pc-stage),
-.wl-pane :deep(.ia-stage),
-.wl-pane :deep(.mp-stage) {
   border: none;
-  min-height: 0;
-}
-
-.wl-pane :deep(.pc-svg) {
-  min-height: 120px;
-}
-
-.wl-pane :deep(.ia-svg) {
-  min-height: 110px;
-}
-
-.wl-pane :deep(.mp-svg) {
-  min-height: 88px;
 }
 
 .wl-toast {

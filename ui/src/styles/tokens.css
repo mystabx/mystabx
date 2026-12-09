@@ -42,6 +42,18 @@
   --head-h: 58px;
   --gutter: clamp(16px, 3.2vw, 32px);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* Markets / trading terminal (红涨绿跌); charts & quote panels */
+  --mx-bg: #0d1117;
+  --mx-panel: #11161d;
+  --mx-border: #30363d;
+  --mx-text: #c9d1d9;
+  --mx-muted: #8b949e;
+  --mx-up: #f23645;
+  --mx-down: #089981;
+  --mx-accent: #58a6ff;
+  --mx-warn: #f0b90b;
+  --mx-danger: #f85149;
+  --mx-row-height: 32px;
   --paper-grad: linear-gradient(
     165deg,
     #f8fafd 0%,
