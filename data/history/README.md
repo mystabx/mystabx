@@ -2,6 +2,8 @@
 
 Local parquet history migrated from Stabx. Not committed to git.
 
+**Read plan / API**: [`docs/guides/history-data-read.md`](../../docs/guides/history-data-read.md) — partition prune → SQLite/CSV fallback via `GET /api/md/history`.
+
 ```
 data/history/
   daily/symbol=<SYM>/year=<Y>/...

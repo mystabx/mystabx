@@ -10,7 +10,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 // Dev proxy matches docs/architecture.md §3.2 and start.sh defaults.
 // /api/docs* is served from repo docs/ in Vite so the portal docs browser
 // works even when the running server_api binary predates those routes.
-// /api/md/history is served from data/history_db + data/ticks until C++ exposes it.
+// /api/md/history via Python md.history_cli (Parquet + SQLite/CSV) until C++ exposes it.
 export default defineConfig({
   plugins: [
     vue(),

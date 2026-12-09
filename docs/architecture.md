@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.58（本文结构修订主线止于 v0.6.8；产品当前见 [changelog.md](changelog.md)） |
+| 版本 | v0.6.61（本文结构修订主线止于 v0.6.8；产品当前见 [changelog.md](changelog.md)） |
 | 日期 | 2026-12-09（Asia/Shanghai） |
 | 状态 | 重建基线；C++ Drogon **`server_api`**（REST + WS，无 CTP 链接）+ Vue quant.land 风格首页（顶栏次要 WS 报价芯片）；CTP 仅在 `mystabx-md-feed`；无 Drogon/二进制时回退 Python 桥（同提供 `/ws/md`）；无 CTP 资产时 mock；`start.sh` 对已占用本栈端口先 stop 再重启；版本规则见 [versioning.md](versioning.md) |
 | 许可证 | 本仓库 **GNU AGPL-3.0**（根目录 `LICENSE`）；`third_party/` CTP 等随厂商要求 |
@@ -45,7 +45,7 @@
 │  gateway │ marketdata │ risk │ runtime │ engine │ catalog │
 ├─────────────────────────────────────────────────────────┤
 │  Data           SQLite（配置/审计/元数据）+ 文件（缓存/结果） │
-│                 CTP SDK（third_party）                      │
+│                 Hive Parquet 历史（data/history）+ CTP SDK   │
 └─────────────────────────────────────────────────────────┘
 ```
 
@@ -81,6 +81,7 @@
 | GET | `/api/docs/{slug}` | 某侧栏目录的 markdown 列表 |
 | GET | `/api/docs/{slug}/{name}` | 读取一篇 markdown 正文 |
 | GET | `/api/md` | 行情合同摘要与默认玉米主力 |
+| GET | `/api/md/history` | 历史 K 线 / tick（Parquet 优先；见 [history-data-read.md](guides/history-data-read.md)） |
 | GET | `/api/instruments` | 合约目录 |
 | GET | `/api/account` | 资金快照 |
 | GET | `/api/positions` | 持仓快照 |
@@ -108,10 +109,12 @@ WS 消息使用统一信封，例如 `{ "type": "tick" | "order" | "trade" | "se
 
 ### 2.4 Data
 
-- **SQLite**：账户前置配置、布局偏好、回测任务与摘要、操作审计。  
-- **文件**：行情落地（若需要）、回测明细、日志、Vue 构建产物。  
-- **非目标**：云数据库、多租户 schema。  
-- CTP 官方库与头文件放入 `third_party/`（许可证随厂商要求）。
+- **SQLite**：账户前置配置、布局偏好、回测任务与摘要、操作审计；近端历史辅助库 `data/history_db/`。  
+- **文件**：回测明细、日志、Vue 构建产物；近端 tick CSV（`data/ticks/`）。  
+- **历史行情（Hive Parquet）**：本机 `data/history/{daily,minute1,minute5,tick}`（挂牌 `kind=listed` / 连续 `kind=continuous` + near-live `symbol=`）。只读、分区裁剪；**禁止**全表扫描。读取优先序与 `/api/md/history` 合同见 [guides/history-data-read.md](guides/history-data-read.md)。  
+- **元数据**：`data/meta/`（合约、主连片段、交易日历等）。  
+- **CTP SDK**：官方库与头文件在 `third_party/`（许可证随厂商要求）。  
+- **非目标**：云数据库、多租户 schema；C++ `server_api` 内嵌 Parquet 读取为远期项（当前由 Python / Vite 中间件提供 history）。
 
 ## 3. 进程与线程
 

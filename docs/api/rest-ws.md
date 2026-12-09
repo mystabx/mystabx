@@ -7,6 +7,7 @@
 | GET | `/api/docs/{slug}` | 目录 md 列表 |
 | GET | `/api/docs/{slug}/{name}` | md 正文 |
 | GET | `/api/md` | 行情合同摘要 |
+| GET | `/api/md/history` | 历史 K 线 / tick（Parquet 优先；见 [history-data-read](../guides/history-data-read.md)） |
 | WS | `/ws/md?inst=` | 行情推送 |
 
-详情：[../marketdata/ctp-md-ws.md](../marketdata/ctp-md-ws.md)、[../architecture.md](../architecture.md)。
+详情：[../marketdata/ctp-md-ws.md](../marketdata/ctp-md-ws.md)、[../architecture.md](../architecture.md)、[../guides/history-data-read.md](../guides/history-data-read.md)。

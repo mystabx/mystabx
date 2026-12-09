@@ -2,9 +2,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v0.6.59 |
+| 版本 | v0.6.61 |
 | 日期 | 2026-12-09（Asia/Shanghai） |
-| 状态 | 已接入（行情 / 自选；历史经 `/api/md/history`） |
+| 状态 | 已接入（行情 / 自选；历史经 `/api/md/history`，Parquet 优先） |
 | 依赖 | `lightweight-charts@5.3.0`（Apache-2.0） |
 | 数据 | `data/history/{daily,minute1,minute5,tick}`，Tick 自 2020 年起 |
 | 目标 | 替换现有 SVG 图表，支持 2020 年至今的 K 线、分时、成交量与 MACD |
@@ -498,15 +498,15 @@ chart.applyOptions({
 
 ## 11. 与现有代码的迁移
 
-已落地（v0.6.59）：
+已落地（v0.6.61）：
 
 - `ui/src/components/markets/KlineChart.vue` / `IntradayChart.vue`（lightweight-charts 5.3.0）
 - `ui/src/lib/chart/`：时间偏移、主题（红涨绿跌）、MACD、`upsertBar`
 - `QuoteBoard.vue`、`WatchlistPage.vue` 已切换；旧 SVG `PriceChart` / `IntradayAreaChart` / `MacdPane` 已删
 - `seedBars` / `mergeLiveBars` 已移除；`aggregateBars` 仅保留实时尾部聚合
-- `GET /api/md/history`：Vite 中间件 + Python 桥读 `data/history_db`（SQLite）与 `data/ticks` CSV；C++ `server_api` 尚未内置该路由（开发期走 Vite 拦截）
+- `GET /api/md/history`：Vite → `md.history_cli` / Python 桥；**Hive Parquet 分区裁剪优先**，回退 `history_db` + `ticks` CSV（见 [history-data-read.md](history-data-read.md)）；C++ `server_api` 尚未内置该路由
 
-仍待：Parquet 直读多年分钟线、主连换月 marker、缺口 whitespace、C++ 同构 history、无限历史分页。
+仍待：主连换月 marker、缺口 whitespace、C++ 同构 history、无限历史 `next` 分页、全量多年一次拉齐的性能调优。
 
 ## 12. 验收清单
 

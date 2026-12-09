@@ -1,8 +1,12 @@
 /**
- * Dev-only: serve GET /api/md/history from data/history_db + data/ticks
- * before the Vite proxy (C++ server_api does not yet expose this route).
- * Contract: docs/guides/lightweight-charts.md §5.
+ * Dev-only: serve GET /api/md/history before the Vite proxy
+ * (C++ server_api does not yet expose this route).
+ *
+ * Preferred: spawn Python `md.history_cli` (Hive Parquet + SQLite/CSV fallback).
+ * Fallback: in-process SQLite + CSV (same contract) when Python is unavailable.
+ * Contract: docs/guides/lightweight-charts.md §5 · docs/guides/history-data-read.md.
  */
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
@@ -405,6 +409,39 @@ function historyPayload(
   };
 }
 
+function historyViaPython(
+  repoRoot: string,
+  params: URLSearchParams,
+): Record<string, unknown> | null {
+  const apiDir = path.join(repoRoot, "api");
+  const args = [
+    "-m",
+    "md.history_cli",
+    `symbol=${params.get("symbol") || params.get("inst") || ""}`,
+    `period=${params.get("period") || "1m"}`,
+  ];
+  for (const key of ["from", "to", "limit", "kind", "exchange"] as const) {
+    const v = params.get(key);
+    if (v) args.push(`${key}=${v}`);
+  }
+  const r = spawnSync("python3", args, {
+    cwd: apiDir,
+    encoding: "utf8",
+    env: { ...process.env, PYTHONPATH: apiDir },
+    maxBuffer: 64 * 1024 * 1024,
+    timeout: 60_000,
+  });
+  if (r.error || r.status === null) return null;
+  const text = (r.stdout || "").trim();
+  if (!text) return null;
+  try {
+    const line = text.includes("\n") ? text.split("\n").filter(Boolean).pop()! : text;
+    return JSON.parse(line) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
 export function mystabxMdHistoryMiddleware(repoRoot: string): Plugin {
   return {
     name: "mystabx-md-history-middleware",
@@ -416,7 +453,8 @@ export function mystabxMdHistoryMiddleware(repoRoot: string): Plugin {
 
         try {
           const u = new URL(url, "http://127.0.0.1");
-          const body = historyPayload(repoRoot, u.searchParams);
+          const viaPy = historyViaPython(repoRoot, u.searchParams);
+          const body = viaPy ?? historyPayload(repoRoot, u.searchParams);
           sendJson(res, body.ok === false ? 400 : 200, body);
         } catch (err) {
           sendJson(res, 500, {

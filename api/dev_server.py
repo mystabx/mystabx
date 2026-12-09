@@ -128,7 +128,11 @@ class Handler(BaseHTTPRequestHandler):
             from_s = (qs.get("from") or [None])[0]
             to_s = (qs.get("to") or [None])[0]
             limit_s = (qs.get("limit") or [None])[0]
-            body = history_payload(symbol, period, from_s, to_s, limit_s)
+            kind_s = (qs.get("kind") or [None])[0]
+            exchange_s = (qs.get("exchange") or [None])[0]
+            body = history_payload(
+                symbol, period, from_s, to_s, limit_s, kind=kind_s, exchange=exchange_s
+            )
             code = 200 if body.get("ok", True) else 400
             self._send_json(code, body)
             return

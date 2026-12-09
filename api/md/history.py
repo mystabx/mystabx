@@ -1,6 +1,8 @@
-"""GET /api/md/history — bars from data/history_db SQLite + data/ticks CSV.
+"""GET /api/md/history — bars from Hive Parquet + SQLite/CSV fallback.
 
-Stdlib only. Aligns with docs/guides/lightweight-charts.md §5.
+Preferred path: partition-pruned `data/history/` Parquet (see
+`docs/guides/history-data-read.md`). Fallback: `data/history_db` SQLite +
+`data/ticks` CSV. Aligns with docs/guides/lightweight-charts.md §5.
 """
 
 from __future__ import annotations
@@ -10,6 +12,8 @@ import sqlite3
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
+
+from md.parquet_history import read_bars_parquet, read_ticks_parquet
 
 CN = timezone(timedelta(hours=8))
 ROOT = Path(__file__).resolve().parents[2]
@@ -325,8 +329,14 @@ def history_payload(
     from_s: Optional[str] = None,
     to_s: Optional[str] = None,
     limit_s: Optional[str] = None,
+    kind: Optional[str] = None,
+    exchange: Optional[str] = None,
 ) -> dict[str, Any]:
     sym = normalize_symbol(symbol)
+    # Keep continuous Chinese names intact (normalize_symbol uppercases ASCII only path).
+    raw_sym = (symbol or "").strip()
+    if "主力连续" in raw_sym:
+        sym = raw_sym
     per = PERIOD_ALIAS.get((period or "1m").strip().lower(), None)
     if not sym:
         return {"ok": False, "error": "missing_symbol", "bars": [], "next": None}
@@ -342,8 +352,34 @@ def history_payload(
     limit = _clamp_limit(limit_s)
     from_d = _parse_day(from_s)
     to_d = _parse_day(to_s)
+    kind_s = (kind or "auto").strip().lower() or "auto"
+    exchange_s = (exchange or "").strip() or None
+
+    def _ok(
+        bars: list[dict[str, Any]], source: str, extra: Optional[dict[str, Any]] = None
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {
+            "ok": True,
+            "symbol": sym,
+            "period": per,
+            "source": source,
+            "bars": bars,
+            "next": None,
+        }
+        if kind_s != "auto":
+            body["kind"] = kind_s
+        if exchange_s:
+            body["exchange"] = exchange_s
+        if extra:
+            body.update(extra)
+        return body
 
     if per == "tick":
+        pq_bars, pq_src = read_ticks_parquet(
+            sym, from_d, to_d, limit, kind=kind_s, exchange=exchange_s
+        )
+        if pq_bars:
+            return _ok(pq_bars, pq_src)
         rows = _load_ticks(sym, from_d, to_d, limit)
         bars = [
             {
@@ -357,77 +393,145 @@ def history_payload(
             }
             for r in rows
         ]
-        return {
-            "ok": True,
-            "symbol": sym,
-            "period": per,
-            "source": "ticks_csv",
-            "bars": bars,
-            "next": None,
-        }
+        return _ok(bars, "ticks_csv" if bars else "none", {"fallback_from": pq_src})
 
     if per == "1d":
+        pq_bars, pq_src = read_bars_parquet(
+            sym,
+            "daily",
+            from_d,
+            to_d,
+            limit,
+            kind=kind_s,
+            exchange=exchange_s,
+            daily=True,
+        )
+        if len(pq_bars) >= 2:
+            return _ok(pq_bars, pq_src)
+        if pq_bars:
+            return _ok(pq_bars, pq_src)
         rows = _query_bars("1d", sym, from_d, to_d, limit)
-        if len(rows) < 2:
-            # Fallback: synthesize daily from 1m when 1d sparse.
-            m1 = _query_bars("1m", sym, from_d, to_d, min(limit * 400, MAX_LIMIT))
+        if len(rows) >= 2:
+            return _ok(_to_api_bars(rows, daily=True), "history_db", {"fallback_from": pq_src})
+        # Prefer synthesizing from parquet 1m, then SQLite 1m.
+        m1_pq, _m1_src = read_bars_parquet(
+            sym,
+            "minute1",
+            from_d,
+            to_d,
+            min(limit * 400, MAX_LIMIT),
+            kind=kind_s,
+            exchange=exchange_s,
+            daily=False,
+        )
+        if m1_pq:
             by_day: dict[str, dict[str, Any]] = {}
-            for r in m1:
-                td = r["trade_date"]
-                cur = by_day.get(td)
+            for b in m1_pq:
+                day = datetime.fromtimestamp(b["ts"], tz=CN).date().isoformat()
+                cur = by_day.get(day)
                 if cur is None:
-                    by_day[td] = {
-                        "trade_date": td,
-                        "minute": "15:00",
-                        "o": r["o"],
-                        "h": r["h"],
-                        "l": r["l"],
-                        "c": r["c"],
-                        "v": r["v"],
+                    y, m, d = (int(x) for x in day.split("-"))
+                    by_day[day] = {
+                        "ts": int(datetime(y, m, d, tzinfo=timezone.utc).timestamp()),
+                        "o": b["o"],
+                        "h": b["h"],
+                        "l": b["l"],
+                        "c": b["c"],
+                        "v": b["v"],
                     }
                 else:
-                    cur["h"] = max(cur["h"], r["h"])
-                    cur["l"] = min(cur["l"], r["l"])
-                    cur["c"] = r["c"]
-                    cur["v"] += r["v"]
-            rows = [by_day[k] for k in sorted(by_day)]
-            if len(rows) > limit:
-                rows = rows[-limit:]
+                    cur["h"] = max(cur["h"], b["h"])
+                    cur["l"] = min(cur["l"], b["l"])
+                    cur["c"] = b["c"]
+                    cur["v"] += b["v"]
+            bars = [by_day[k] for k in sorted(by_day)]
+            if len(bars) > limit:
+                bars = bars[-limit:]
+            return _ok(bars, "history_parquet", {"derived_from": "minute1"})
+        m1 = _query_bars("1m", sym, from_d, to_d, min(limit * 400, MAX_LIMIT))
+        by_day_sql: dict[str, dict[str, Any]] = {}
+        for r in m1:
+            td = r["trade_date"]
+            cur = by_day_sql.get(td)
+            if cur is None:
+                by_day_sql[td] = {
+                    "trade_date": td,
+                    "minute": "15:00",
+                    "o": r["o"],
+                    "h": r["h"],
+                    "l": r["l"],
+                    "c": r["c"],
+                    "v": r["v"],
+                }
+            else:
+                cur["h"] = max(cur["h"], r["h"])
+                cur["l"] = min(cur["l"], r["l"])
+                cur["c"] = r["c"]
+                cur["v"] += r["v"]
+        rows = [by_day_sql[k] for k in sorted(by_day_sql)]
+        if len(rows) > limit:
+            rows = rows[-limit:]
         bars = _to_api_bars(rows, daily=True)
-        return {
-            "ok": True,
-            "symbol": sym,
-            "period": per,
-            "source": "history_db",
-            "bars": bars,
-            "next": None,
-        }
+        return _ok(bars, "history_db" if bars else "none", {"fallback_from": pq_src})
 
     if per == "1m":
+        pq_bars, pq_src = read_bars_parquet(
+            sym,
+            "minute1",
+            from_d,
+            to_d,
+            limit,
+            kind=kind_s,
+            exchange=exchange_s,
+            daily=False,
+        )
+        if pq_bars:
+            return _ok(pq_bars, pq_src)
         rows = _query_bars("1m", sym, from_d, to_d, limit)
         bars = _to_api_bars(rows, daily=False)
-        return {
-            "ok": True,
-            "symbol": sym,
-            "period": per,
-            "source": "history_db",
-            "bars": bars,
-            "next": None,
-        }
+        return _ok(bars, "history_db" if bars else "none", {"fallback_from": pq_src})
 
-    # Aggregate from 1m
+    # Aggregate from 1m (parquet preferred; minute5 dataset is sparse).
     minutes = AGG_MINUTES[per]
-    # Pull enough 1m rows to fill aggregated limit.
     raw_limit = min(limit * minutes, MAX_LIMIT)
+    pq_bars, pq_src = read_bars_parquet(
+        sym,
+        "minute1",
+        from_d,
+        to_d,
+        raw_limit,
+        kind=kind_s,
+        exchange=exchange_s,
+        daily=False,
+    )
+    if pq_bars:
+        buckets: dict[int, dict[str, Any]] = {}
+        for b in pq_bars:
+            bucket = (b["ts"] // (minutes * 60)) * (minutes * 60)
+            cur = buckets.get(bucket)
+            if cur is None:
+                buckets[bucket] = {
+                    "ts": bucket,
+                    "o": b["o"],
+                    "h": b["h"],
+                    "l": b["l"],
+                    "c": b["c"],
+                    "v": b["v"],
+                }
+            else:
+                cur["h"] = max(cur["h"], b["h"])
+                cur["l"] = min(cur["l"], b["l"])
+                cur["c"] = b["c"]
+                cur["v"] += b["v"]
+        bars = [buckets[k] for k in sorted(buckets)]
+        if len(bars) > limit:
+            bars = bars[-limit:]
+        return _ok(bars, pq_src, {"derived_from": "minute1"})
+
     rows = _query_bars("1m", sym, from_d, to_d, raw_limit)
     bars = _aggregate(rows, minutes)
     if len(bars) > limit:
         bars = bars[-limit:]
-    return {
-        "ok": True,
-        "symbol": sym,
-        "period": per,
-        "source": "history_db",
-        "bars": bars,
-        "next": None,
-    }
+    return _ok(
+        bars, "history_db" if bars else "none", {"fallback_from": pq_src}
+    )

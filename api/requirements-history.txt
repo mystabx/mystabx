@@ -1,0 +1,2 @@
+# Optional deps for GET /api/md/history Parquet path
+pyarrow>=14

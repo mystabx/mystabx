@@ -2,9 +2,14 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.60**（2026-12-09，Asia/Shanghai）
+当前版本：**v0.6.61**（2026-12-09，Asia/Shanghai）
 
 ---
+
+## v0.6.61 — 2026-12-09
+
+- 数据层增加历史行情读取方案：Hive Parquet（`data/history`）分区裁剪优先，SQLite/`ticks` CSV 回退；指南 [guides/history-data-read.md](guides/history-data-read.md)；架构 §2.4 与分层示意图同步。
+- `GET /api/md/history` 实现 Parquet 直读基础（`api/md/parquet_history.py` + `history.py`）；Vite 中间件经 `md.history_cli` 共用；FE 契约不变。C++ `server_api` 同路由仍延期。
 
 ## v0.6.60 — 2026-12-09
 

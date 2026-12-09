@@ -101,8 +101,8 @@
   <!-- Data -->
   <rect x="32" y="544" width="856" height="56" rx="10" fill="#f3e8ff" stroke="#a855f7" stroke-width="1.5"/>
   <text x="48" y="568" class="layer-label">Data</text>
-  <text x="100" y="568" class="layer-desc">SQLite（配置 / 审计 / 回测元数据）· 文件（行情缓存 / 结果 / 日志 / Vue 产物）· third_party CTP SDK</text>
-  <text x="48" y="588" class="box-sub">单操作者本地数据 · 无多租户云库 · 仿真与实盘配置命名空间隔离</text>
+  <text x="100" y="568" class="layer-desc">SQLite · Hive Parquet 历史（data/history）· 文件缓存 · third_party CTP SDK</text>
+  <text x="48" y="588" class="box-sub">历史只读分区裁剪 · 单操作者本地数据 · 无多租户云库 · 仿真/实盘配置隔离</text>
 
   <text x="32" y="624" class="footer">远期可选：Tauri 打包 Vue 桌面壳、Linux 托管后端 + 远程浏览器、独立回测进程 —— 非 v1 必需</text>
 </svg>
