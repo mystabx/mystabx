@@ -32,7 +32,7 @@ withDefaults(
     ],
     primaryLabel: "查看权益 / 升级",
     secondaryLabel: "打开搭建手册",
-    secondaryHref: "#/playbook",
+    secondaryHref: "#/playbook/architecture",
   },
 );
 
