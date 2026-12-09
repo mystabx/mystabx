@@ -3,14 +3,20 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { mystabxDocsMiddleware } from "./vite-docs-middleware";
+import { mystabxMdHistoryMiddleware } from "./vite-md-history-middleware";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // Dev proxy matches docs/architecture.md §3.2 and start.sh defaults.
 // /api/docs* is served from repo docs/ in Vite so the portal docs browser
 // works even when the running server_api binary predates those routes.
+// /api/md/history is served from data/history_db + data/ticks until C++ exposes it.
 export default defineConfig({
-  plugins: [vue(), mystabxDocsMiddleware(repoRoot)],
+  plugins: [
+    vue(),
+    mystabxDocsMiddleware(repoRoot),
+    mystabxMdHistoryMiddleware(repoRoot),
+  ],
   server: {
     host: "127.0.0.1",
     port: 5173,

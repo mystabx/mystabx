@@ -3,7 +3,8 @@ import { computed, ref, watch } from "vue";
 import type { Tick } from "../../api/types";
 import { instrumentName } from "../../data/instruments.stub";
 import { TIMEFRAMES, type TimeframeId } from "./chartBars";
-import PriceChart from "./PriceChart.vue";
+import IntradayChart from "./IntradayChart.vue";
+import KlineChart from "./KlineChart.vue";
 import {
   formatPct,
   formatPrice,
@@ -186,12 +187,22 @@ watch(
         <p v-else-if="inst && !quote" class="qb-wait">等待行情…</p>
       </header>
 
-      <PriceChart
+      <IntradayChart
+        v-if="timeframe === 'tick'"
         :inst="inst"
         :quote="quote"
         :ticks="ticks"
-        :price-series="priceSeries"
+        :pre-close="sessionBase"
+        :height="360"
+      />
+      <KlineChart
+        v-else
+        :inst="inst"
+        :quote="quote"
+        :ticks="ticks"
         :timeframe="timeframe"
+        :show-macd="false"
+        :height="360"
       />
     </template>
   </section>

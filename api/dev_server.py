@@ -4,6 +4,7 @@
 Serves:
   GET /api/health
   GET /api/md
+  GET /api/md/history?symbol=&period=&from=&to=&limit=
   WS  /ws/md?inst=c2705[,…]   JSON envelopes {type,env,seq,data}
   GET /api/md/sse?inst=…      legacy SSE (optional)
 
@@ -31,6 +32,7 @@ if str(_API_DIR) not in sys.path:
 
 import docs_lib  # noqa: E402
 from md.bus import parse_inst_query  # noqa: E402
+from md.history import history_payload  # noqa: E402
 from md.service import MdService  # noqa: E402
 from md.ws_util import (  # noqa: E402
     accept_key,
@@ -120,6 +122,17 @@ class Handler(BaseHTTPRequestHandler):
             self._stream_sse(qs)
             return
 
+        if path in ("/api/md/history", "/md/history"):
+            symbol = (qs.get("symbol") or qs.get("inst") or [""])[0]
+            period = (qs.get("period") or ["1m"])[0]
+            from_s = (qs.get("from") or [None])[0]
+            to_s = (qs.get("to") or [None])[0]
+            limit_s = (qs.get("limit") or [None])[0]
+            body = history_payload(symbol, period, from_s, to_s, limit_s)
+            code = 200 if body.get("ok", True) else 400
+            self._send_json(code, body)
+            return
+
         if path in ("/api/md", "/md"):
             self._send_json(
                 200,
@@ -127,6 +140,7 @@ class Handler(BaseHTTPRequestHandler):
                     "service": "mystabx-md",
                     "ws": "/ws/md?inst=" + MD.settings.corn_main,
                     "sse": "/api/md/sse?inst=" + MD.settings.corn_main,
+                    "history": "/api/md/history?symbol=&period=1m",
                     "corn_main": MD.settings.corn_main,
                     "status": MD.status(),
                     "contract": {

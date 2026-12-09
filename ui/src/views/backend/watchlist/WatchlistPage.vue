@@ -1,21 +1,17 @@
 <script setup lang="ts">
 /**
- * 「自选」— 宽表自选 + 右侧双图（同周期芯片、默认不同）/ MACD 副图三栏（无下单）。
+ * 「自选」— 宽表自选 + 右侧双图（分时 / K 线含成交量+MACD，无下单）。
  */
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { fetchHealth } from "../../../api/health";
 import type { Tick } from "../../../api/types";
-import IntradayAreaChart from "../../../components/markets/IntradayAreaChart.vue";
-import MacdPane from "../../../components/markets/MacdPane.vue";
+import IntradayChart from "../../../components/markets/IntradayChart.vue";
+import KlineChart from "../../../components/markets/KlineChart.vue";
 import MdConnectionBar from "../../../components/markets/MdConnectionBar.vue";
-import PriceChart from "../../../components/markets/PriceChart.vue";
 import {
-  INDICATORS,
   TIMEFRAMES,
-  isIndicatorId,
   isTimeframeId,
-  type IndicatorId,
   type TimeframeId,
 } from "../../../components/markets/chartBars";
 import {
@@ -40,7 +36,6 @@ import {
 const HISTORY_CAP = 64;
 const ROUTE_NAME = "backend-watchlist";
 const K_DEFAULT_TF_KEY = "mystabx.backend.watchlist.kDefaultTf";
-const INDICATOR_DEFAULT_KEY = "mystabx.backend.watchlist.indicatorDefault";
 
 function readKDefaultTf(): TimeframeId {
   try {
@@ -50,16 +45,6 @@ function readKDefaultTf(): TimeframeId {
     /* ignore */
   }
   return "1d";
-}
-
-function readIndicatorDefault(): IndicatorId {
-  try {
-    const raw = localStorage.getItem(INDICATOR_DEFAULT_KEY) || "";
-    if (isIndicatorId(raw)) return raw;
-  } catch {
-    /* ignore */
-  }
-  return "macd";
 }
 
 type TabId = "watch" | "recent";
@@ -94,7 +79,6 @@ const sessionLow = reactive<Record<string, number>>({});
 /** 上图默认分时；下图默认日K（或本地记忆的非分时周期）。 */
 const intraTf = ref<TimeframeId>("tick");
 const kTf = ref<TimeframeId>(readKDefaultTf());
-const indicator = ref<IndicatorId>(readIndicatorDefault());
 
 function setIntraTf(id: TimeframeId) {
   intraTf.value = id;
@@ -105,15 +89,6 @@ function setKTf(id: TimeframeId) {
   if (id === "tick") return;
   try {
     localStorage.setItem(K_DEFAULT_TF_KEY, id);
-  } catch {
-    /* ignore */
-  }
-}
-
-function setIndicator(id: IndicatorId) {
-  indicator.value = id;
-  try {
-    localStorage.setItem(INDICATOR_DEFAULT_KEY, id);
   } catch {
     /* ignore */
   }
@@ -166,10 +141,6 @@ const selectedQuote = computed(() => {
 
 const selectedKey = computed(() =>
   normalizeInstCode(selectedInst.value).toLowerCase(),
-);
-
-const selectedSeries = computed(
-  () => priceHistory[selectedKey.value] || [],
 );
 
 const selectedBase = computed(
@@ -605,20 +576,22 @@ onMounted(async () => {
                 </button>
               </div>
             </header>
-            <IntradayAreaChart
+            <IntradayChart
               v-if="intraTf === 'tick'"
               :inst="selectedInst"
               :quote="selectedQuote"
               :ticks="tickTape"
-              :price-series="selectedSeries"
+              :pre-close="selectedBase"
+              :height="260"
             />
-            <PriceChart
+            <KlineChart
               v-else
               :inst="selectedInst"
               :quote="selectedQuote"
               :ticks="tickTape"
-              :price-series="selectedSeries"
               :timeframe="intraTf"
+              :show-macd="false"
+              :height="260"
             />
           </section>
 
@@ -650,46 +623,22 @@ onMounted(async () => {
                 </button>
               </div>
             </header>
-            <IntradayAreaChart
+            <IntradayChart
               v-if="kTf === 'tick'"
               :inst="selectedInst"
               :quote="selectedQuote"
               :ticks="tickTape"
-              :price-series="selectedSeries"
+              :pre-close="selectedBase"
+              :height="320"
             />
-            <PriceChart
+            <KlineChart
               v-else
               :inst="selectedInst"
               :quote="selectedQuote"
               :ticks="tickTape"
-              :price-series="selectedSeries"
               :timeframe="kTf"
-            />
-          </section>
-
-          <section class="wl-pane pane-ind">
-            <header class="pane-head pane-head-ind">
-              <div class="pane-tf" role="tablist" aria-label="副图指标">
-                <button
-                  v-for="ind in INDICATORS"
-                  :key="ind.id"
-                  type="button"
-                  class="tf-chip"
-                  :class="{ active: indicator === ind.id }"
-                  :aria-selected="indicator === ind.id"
-                  @click="setIndicator(ind.id)"
-                >
-                  {{ ind.label }}
-                </button>
-              </div>
-            </header>
-            <MacdPane
-              :inst="selectedInst"
-              :quote="selectedQuote"
-              :ticks="tickTape"
-              :price-series="selectedSeries"
-              :timeframe="kTf"
-              :indicator="indicator"
+              :show-macd="true"
+              :height="360"
             />
           </section>
         </aside>
@@ -976,15 +925,11 @@ onMounted(async () => {
 }
 
 .wl-pane.pane-intraday {
-  flex: 1.05 1 0;
+  flex: 1 1 0;
 }
 
 .wl-pane.pane-kline {
-  flex: 1.15 1 0;
-}
-
-.wl-pane.pane-ind {
-  flex: 0.72 1 0;
+  flex: 1.25 1 0;
 }
 
 .wl-pane:last-child {
@@ -997,10 +942,6 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-
-.pane-head-ind {
-  padding-bottom: 0;
 }
 
 .pane-title {

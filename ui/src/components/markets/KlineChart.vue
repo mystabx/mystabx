@@ -1,0 +1,399 @@
+<script setup lang="ts">
+import {
+  CandlestickSeries,
+  HistogramSeries,
+  LineSeries,
+  createChart,
+  type IChartApi,
+  type ISeriesApi,
+  type UTCTimestamp,
+} from "lightweight-charts";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+import { fetchMdHistory } from "../../api/mdHistory";
+import type { Tick } from "../../api/types";
+import { macdFromBars } from "../../lib/chart/macd";
+import { mapHistoryToBars, liveTickChartTime } from "../../lib/chart/mapBars";
+import { candleColors, darkChartOptions, CHART_DOWN_VOL, CHART_UP_VOL } from "../../lib/chart/theme";
+import type { BarData } from "../../lib/chart/types";
+import { upsertBar } from "../../lib/chart/upsert";
+import { timeframeMs, type TimeframeId } from "./chartBars";
+import { formatPrice } from "./format";
+
+const props = withDefaults(
+  defineProps<{
+    inst: string;
+    quote: Tick | null;
+    ticks: Tick[];
+    timeframe: TimeframeId;
+    /** Include MACD pane (watchlist lower chart). */
+    showMacd?: boolean;
+    /** Host height in px. */
+    height?: number;
+    pricePrecision?: number;
+    minMove?: number;
+  }>(),
+  {
+    showMacd: true,
+    height: 540,
+    pricePrecision: 0,
+    minMove: 1,
+  },
+);
+
+const host = ref<HTMLDivElement | null>(null);
+const chartRef = shallowRef<IChartApi | null>(null);
+const candleRef = shallowRef<ISeriesApi<"Candlestick"> | null>(null);
+const volumeRef = shallowRef<ISeriesApi<"Histogram"> | null>(null);
+const macdHistRef = shallowRef<ISeriesApi<"Histogram"> | null>(null);
+const difRef = shallowRef<ISeriesApi<"Line"> | null>(null);
+const deaRef = shallowRef<ISeriesApi<"Line"> | null>(null);
+
+const loading = ref(false);
+const error = ref("");
+const source = ref("");
+const ohlcTip = ref("");
+const barsRef = shallowRef<BarData[]>([]);
+
+let abort: AbortController | null = null;
+let fitted = false;
+
+const isDaily = computed(() => props.timeframe === "1d");
+const periodParam = computed(() =>
+  props.timeframe === "tick" ? "1m" : props.timeframe,
+);
+
+function priceFormat() {
+  return {
+    type: "price" as const,
+    precision: props.pricePrecision,
+    minMove: props.minMove,
+  };
+}
+
+function destroyChart() {
+  chartRef.value?.remove();
+  chartRef.value = null;
+  candleRef.value = null;
+  volumeRef.value = null;
+  macdHistRef.value = null;
+  difRef.value = null;
+  deaRef.value = null;
+}
+
+function create() {
+  if (!host.value) return;
+  destroyChart();
+  const chart = createChart(host.value, {
+    ...darkChartOptions,
+    height: props.height,
+    timeScale: {
+      ...darkChartOptions.timeScale,
+      timeVisible: !isDaily.value,
+      enableConflation: props.timeframe === "1m",
+      precomputeConflationOnInit: props.timeframe === "1m",
+    },
+  });
+  chartRef.value = chart;
+
+  const candle = chart.addSeries(CandlestickSeries, {
+    ...candleColors(),
+    priceFormat: priceFormat(),
+  });
+  candleRef.value = candle;
+
+  const volume = chart.addSeries(
+    HistogramSeries,
+    {
+      priceFormat: { type: "volume" },
+      priceLineVisible: false,
+      lastValueVisible: false,
+    },
+    1,
+  );
+  volumeRef.value = volume;
+
+  if (props.showMacd) {
+    const macdHist = chart.addSeries(
+      HistogramSeries,
+      { priceLineVisible: false, lastValueVisible: false },
+      2,
+    );
+    const dif = chart.addSeries(
+      LineSeries,
+      {
+        color: "#f0b90b",
+        lineWidth: 1,
+        priceLineVisible: false,
+        lastValueVisible: false,
+      },
+      2,
+    );
+    const dea = chart.addSeries(
+      LineSeries,
+      {
+        color: "#58a6ff",
+        lineWidth: 1,
+        priceLineVisible: false,
+        lastValueVisible: false,
+      },
+      2,
+    );
+    macdHistRef.value = macdHist;
+    difRef.value = dif;
+    deaRef.value = dea;
+    const panes = chart.panes();
+    panes[1]?.setHeight(80);
+    panes[2]?.setHeight(100);
+    panes[0]?.setHeight(Math.max(180, props.height - 200));
+  } else {
+    chart.panes()[1]?.setHeight(90);
+    chart.panes()[0]?.setHeight(Math.max(200, props.height - 110));
+  }
+
+  chart.subscribeCrosshairMove((param) => {
+    if (!param.time || !candleRef.value) {
+      ohlcTip.value = "";
+      return;
+    }
+    const d = param.seriesData.get(candleRef.value) as
+      | { open: number; high: number; low: number; close: number }
+      | undefined;
+    if (!d) {
+      ohlcTip.value = "";
+      return;
+    }
+    const vol = volumeRef.value
+      ? (param.seriesData.get(volumeRef.value) as { value?: number } | undefined)
+      : undefined;
+    ohlcTip.value = `O ${formatPrice(d.open)}  H ${formatPrice(d.high)}  L ${formatPrice(d.low)}  C ${formatPrice(d.close)}${
+      vol?.value != null ? `  V ${vol.value}` : ""
+    }`;
+  });
+}
+
+function applyBars(bars: BarData[]) {
+  barsRef.value = bars;
+  const candle = candleRef.value;
+  const volume = volumeRef.value;
+  if (!candle || !volume) return;
+
+  candle.setData(
+    bars.map((b) => ({
+      time: b.time,
+      open: b.open,
+      high: b.high,
+      low: b.low,
+      close: b.close,
+    })),
+  );
+  volume.setData(
+    bars.map((b) => ({
+      time: b.time,
+      value: b.volume,
+      color: b.close >= b.open ? CHART_UP_VOL : CHART_DOWN_VOL,
+    })),
+  );
+
+  if (props.showMacd && macdHistRef.value && difRef.value && deaRef.value) {
+    const macd = macdFromBars(bars);
+    macdHistRef.value.setData(
+      macd
+        .filter((p) => p.hist != null)
+        .map((p) => ({
+          time: p.time,
+          value: p.hist as number,
+          color:
+            (p.hist as number) >= 0 ? CHART_UP_VOL : CHART_DOWN_VOL,
+        })),
+    );
+    difRef.value.setData(
+      macd
+        .filter((p) => p.dif != null)
+        .map((p) => ({ time: p.time, value: p.dif as number })),
+    );
+    deaRef.value.setData(
+      macd
+        .filter((p) => p.dea != null)
+        .map((p) => ({ time: p.time, value: p.dea as number })),
+    );
+  }
+
+  if (!fitted) {
+    chartRef.value?.timeScale().fitContent();
+    fitted = true;
+  }
+}
+
+async function loadHistory() {
+  if (!props.inst || props.timeframe === "tick") return;
+  abort?.abort();
+  abort = new AbortController();
+  loading.value = true;
+  error.value = "";
+  fitted = false;
+  try {
+    const res = await fetchMdHistory({
+      symbol: props.inst,
+      period: periodParam.value,
+      limit: props.timeframe === "1m" ? 20000 : 5000,
+      signal: abort.signal,
+    });
+    if (!res) {
+      if (!abort.signal.aborted) error.value = "历史加载失败";
+      return;
+    }
+    if (res.error && !res.bars?.length) {
+      error.value = res.error;
+      applyBars([]);
+      return;
+    }
+    source.value = res.source || "";
+    applyBars(mapHistoryToBars(res.bars || [], periodParam.value));
+  } finally {
+    loading.value = false;
+  }
+}
+
+/** Merge live quote into last minute bar (non-daily). */
+function applyLiveTick() {
+  if (isDaily.value || props.timeframe === "tick") return;
+  const candle = candleRef.value;
+  const volume = volumeRef.value;
+  if (!candle || !volume) return;
+  const last = props.quote?.last;
+  if (last == null || !Number.isFinite(Number(last))) return;
+  const px = Number(last);
+  const periodMs = timeframeMs(props.timeframe);
+  const chartTs = liveTickChartTime(props.quote?.ts);
+  // chartTs is already CN-shifted; bucket in chart-time domain.
+  const bucket = Math.floor(Number(chartTs) / (periodMs / 1000)) * (periodMs / 1000);
+  const time = bucket as UTCTimestamp;
+
+  const data = candle.data();
+  const prev = data[data.length - 1];
+  const prevTime =
+    prev && typeof prev.time === "number" ? prev.time : null;
+
+  if (prevTime != null && prevTime === time && "close" in prev) {
+    const bar = {
+      time,
+      open: prev.open,
+      high: Math.max(prev.high, px),
+      low: Math.min(prev.low, px),
+      close: px,
+    };
+    upsertBar(candle, bar);
+    const up = bar.close >= bar.open;
+    volume.update({
+      time,
+      value:
+        (volume.data().at(-1) as { value?: number } | undefined)?.value ?? 0,
+      color: up ? CHART_UP_VOL : CHART_DOWN_VOL,
+    });
+  } else if (prevTime == null || time > prevTime) {
+    upsertBar(candle, {
+      time,
+      open: px,
+      high: px,
+      low: px,
+      close: px,
+    });
+    volume.update({
+      time,
+      value: 0,
+      color: CHART_UP_VOL,
+    });
+  }
+}
+
+onMounted(() => {
+  create();
+  void loadHistory();
+});
+
+onBeforeUnmount(() => {
+  abort?.abort();
+  destroyChart();
+});
+
+watch(
+  () => [props.inst, props.timeframe, props.showMacd, props.height] as const,
+  () => {
+    create();
+    void loadHistory();
+  },
+);
+
+watch(
+  () => props.quote?.last,
+  () => applyLiveTick(),
+);
+</script>
+
+<template>
+  <div class="kc" :style="{ minHeight: `${height}px` }">
+    <div
+      ref="host"
+      class="chart-host"
+      :style="{ height: `${height}px` }"
+      role="img"
+      :aria-label="`${inst || '合约'} K 线`"
+    />
+    <div class="kc-overlay" aria-live="polite">
+      <span v-if="ohlcTip" class="kc-ohlc">{{ ohlcTip }}</span>
+      <span v-else-if="loading" class="kc-status">加载历史…</span>
+      <span v-else-if="error" class="kc-status err">{{ error }}</span>
+      <span v-else-if="!barsRef.length" class="kc-status">暂无历史 K 线</span>
+      <span v-else-if="source" class="kc-src">{{ source }}</span>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.kc {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  border: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+  background: #0d1117;
+  overflow: hidden;
+}
+
+.chart-host {
+  position: relative;
+  width: 100%;
+}
+
+.kc-overlay {
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 10.5px;
+  font-weight: 650;
+  pointer-events: none;
+  z-index: 2;
+  font-family: var(--font-code);
+}
+
+.kc-ohlc {
+  color: #c9d1d9;
+}
+
+.kc-status {
+  color: var(--muted);
+}
+
+.kc-status.err {
+  color: var(--warn);
+}
+
+.kc-src {
+  color: var(--faint);
+  font-weight: 550;
+}
+</style>

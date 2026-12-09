@@ -1,4 +1,4 @@
-/** Tick → OHLC bar aggregation + polished seed series (主连 continuous stub). */
+/** Tick → OHLC bar aggregation + indicators (MACD / RSI). No synthetic seed bars. */
 
 export type OhlcBar = {
   t: number;
@@ -54,11 +54,11 @@ export function isIndicatorId(v: string): v is IndicatorId {
 
 type PricePoint = { t: number; p: number; v?: number };
 
-/** Aggregate chronological price points into OHLC bars. */
+/** Aggregate chronological price points into OHLC bars (live tail; maxBars=0 keeps all). */
 export function aggregateBars(
   points: PricePoint[],
   bucketMs: number,
-  maxBars = 48,
+  maxBars = 0,
 ): OhlcBar[] {
   if (!points.length) return [];
   const sorted = [...points].sort((a, b) => a.t - b.t);
@@ -84,69 +84,8 @@ export function aggregateBars(
     }
   }
   const bars = [...map.values()].sort((a, b) => a.t - b.t);
-  return bars.length > maxBars ? bars.slice(-maxBars) : bars;
-}
-
-/** Deterministic walk around anchor so chart never looks like an empty dashed box. */
-export function seedBars(
-  anchor: number,
-  count: number,
-  bucketMs: number,
-  seedKey: string,
-): OhlcBar[] {
-  if (!Number.isFinite(anchor) || anchor <= 0) return [];
-  let h = 2166136261;
-  for (let i = 0; i < seedKey.length; i++) {
-    h ^= seedKey.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  const rand = () => {
-    h ^= h << 13;
-    h ^= h >>> 17;
-    h ^= h << 5;
-    return (h >>> 0) / 4294967296;
-  };
-  const now = Date.now();
-  const bars: OhlcBar[] = [];
-  let px = anchor * (0.992 + rand() * 0.01);
-  for (let i = count; i >= 1; i--) {
-    const drift = (rand() - 0.48) * anchor * 0.0045;
-    const o = px;
-    const c = Math.max(1, o + drift);
-    const wiggle = anchor * 0.0018 * (0.4 + rand());
-    const hi = Math.max(o, c) + wiggle;
-    const lo = Math.min(o, c) - wiggle * (0.5 + rand() * 0.5);
-    bars.push({
-      t: now - i * bucketMs,
-      o,
-      h: hi,
-      l: Math.max(1, lo),
-      c,
-      v: Math.floor(40 + rand() * 220),
-    });
-    px = c;
-  }
-  // Nudge last close toward live anchor.
-  const last = bars[bars.length - 1];
-  if (last) {
-    last.c = anchor;
-    last.h = Math.max(last.h, anchor);
-    last.l = Math.min(last.l, anchor);
-  }
+  if (maxBars > 0 && bars.length > maxBars) return bars.slice(-maxBars);
   return bars;
-}
-
-export function mergeLiveBars(
-  live: OhlcBar[],
-  seeded: OhlcBar[],
-  minLive = 6,
-): { bars: OhlcBar[]; fromTicks: boolean } {
-  if (live.length >= minLive) return { bars: live, fromTicks: true };
-  if (!seeded.length) return { bars: live, fromTicks: live.length > 0 };
-  if (!live.length) return { bars: seeded, fromTicks: false };
-  // Prefill with seed, overlay trailing live bars.
-  const head = seeded.slice(0, Math.max(0, seeded.length - live.length));
-  return { bars: [...head, ...live], fromTicks: false };
 }
 
 export function sma(values: number[], period: number): (number | null)[] {

@@ -2,9 +2,14 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.58**（2026-12-09，Asia/Shanghai）
+当前版本：**v0.6.59**（2026-12-09，Asia/Shanghai）
 
 ---
+
+## v0.6.59 — 2026-12-09
+
+- 按 `docs/guides/lightweight-charts.md` 接入 TradingView **lightweight-charts@5.3.0**：行情 `QuoteBoard` 与自选双图用 `KlineChart` / `IntradayChart` 替换 SVG `PriceChart` / `IntradayAreaChart` / `MacdPane`；涨红跌绿、成交量 + MACD pane；移除 `seedBars` 合成 K 线。
+- 新增 `GET /api/md/history`（Vite 中间件读 `data/history_db` + `data/ticks`；Python 桥同步实现）；前端 `fetchMdHistory` + AbortController。
 
 ## v0.6.58 — 2026-12-09
 
