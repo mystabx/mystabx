@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 import {
   checkInToday,
   ensureRegisteredStub,
   hasCheckedInToday,
 } from "../../api/membership";
+import { openOrFocusPortalTab } from "../../api/shellTabs";
 import { userAvatarLabel } from "../../api/userDisplay";
 import { useAuth } from "../../composables/useAuth";
 import { useMembership } from "../../composables/useMembership";
@@ -13,6 +15,7 @@ import { useUserMenu } from "../../composables/useUserMenu";
 
 const open = defineModel<boolean>("open", { default: false });
 
+const route = useRoute();
 const { user, signOut } = useAuth();
 const {
   pointsBalance,
@@ -24,6 +27,10 @@ const {
 } = useMembership();
 const { themePreference, setThemePreference } = useTheme();
 const { anchor, preferUp, closeUserMenu } = useUserMenu();
+
+const isBackend = computed(
+  () => route.meta.shell === "backend" || String(route.path).startsWith("/backend"),
+);
 
 const checkinFlash = ref("");
 const checkedIn = ref(false);
@@ -122,6 +129,12 @@ function onPickTheme(pref: ThemePreference) {
       : pref === "dark"
         ? "已切换到暗色"
         : "已切换到亮色";
+}
+
+function onReturnPortal() {
+  dismiss();
+  // Same as former backend TopBar「返回门户」: focus portal tab or open #/home.
+  void openOrFocusPortalTab();
 }
 
 function onSignOut() {
@@ -239,6 +252,16 @@ onUnmounted(() => {
       </div>
 
       <ul class="um-list" role="none">
+        <li v-if="isBackend">
+          <button
+            type="button"
+            role="menuitem"
+            title="切换到已打开的知识平台门户标签（无则新开）"
+            @click="onReturnPortal"
+          >
+            返回门户
+          </button>
+        </li>
         <li>
           <button type="button" role="menuitem" @click="onStub('我的账户')">我的账户</button>
         </li>
