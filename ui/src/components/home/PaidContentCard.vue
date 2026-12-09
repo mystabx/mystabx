@@ -9,6 +9,8 @@ withDefaults(
     eyebrow?: string;
     title?: string;
     titleEm?: string;
+    /** Optional compact meta chip (e.g. points balance). */
+    stat?: string;
     description?: string;
     pills?: PaidPill[];
     primaryLabel?: string;
@@ -61,7 +63,8 @@ const emit = defineEmits<{
       <h2 v-if="variant === 'full'" id="paid-card-h" class="paid-title">
         {{ title }} <em>{{ titleEm }}</em>
       </h2>
-      <b v-else class="paid-title-sm">{{ title }} {{ titleEm }}</b>
+      <b v-else class="paid-title-sm">{{ title }} <em>{{ titleEm }}</em></b>
+      <p v-if="variant === 'compact' && stat" class="paid-stat">{{ stat }}</p>
       <p class="paid-desc">{{ description }}</p>
       <div v-if="variant === 'full' && pills?.length" class="paid-pills">
         <span v-for="(p, i) in pills" :key="i">

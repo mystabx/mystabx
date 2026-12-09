@@ -1939,8 +1939,10 @@ html[data-theme="dark"] .pill-access-ultra {
 .paid-eyebrow {
   margin: 0;
   color: var(--accent);
+  font-family: var(--font-sans);
   font-size: 12.5px;
   font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .paid-title {
@@ -1968,6 +1970,14 @@ html[data-theme="dark"] .pill-access-ultra {
   letter-spacing: -0.02em;
 }
 
+.paid-title-sm em {
+  font-family: var(--font-ui);
+  font-style: normal;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: -0.01em;
+}
+
 .paid-desc {
   color: var(--ink-2);
   max-width: 60ch;
@@ -1976,8 +1986,32 @@ html[data-theme="dark"] .pill-access-ultra {
   line-height: 1.45;
 }
 
+.paid-stat {
+  margin: 8px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--rule));
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface));
+  color: var(--accent);
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
 .paid-card.is-compact .paid-desc {
   font-size: 12.5px;
+  margin-top: 8px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.paid-card.is-compact .paid-stat + .paid-desc {
   margin-top: 6px;
 }
 
@@ -2010,20 +2044,57 @@ html[data-theme="dark"] .pill-access-ultra {
 }
 
 .paid-card.is-compact {
-  border: 1px solid var(--rule);
-  background: var(--surface);
-  border-radius: var(--r-md);
-  padding: 12px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--rule));
+  background:
+    radial-gradient(120% 130% at 100% 0%, color-mix(in srgb, var(--accent-soft) 88%, transparent) 0%, transparent 58%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface) 96%, var(--accent-soft)) 0%, var(--surface) 100%);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+  padding: 14px 14px 12px;
   display: block;
+  transition:
+    border-color var(--motion-med) var(--ease),
+    box-shadow var(--motion-med) var(--ease);
+}
+
+.paid-card.is-compact:hover {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--rule-strong));
+  box-shadow: var(--shadow-2);
+}
+
+.paid-card.is-compact .paid-eyebrow {
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+}
+
+.paid-card.is-compact .paid-title-sm {
+  margin-top: 6px;
+  font-size: 17px;
+  line-height: 1.18;
 }
 
 .paid-card.is-compact .paid-cta {
-  margin-top: 10px;
+  margin-top: 12px;
+  gap: 12px;
 }
 
 .paid-card.is-compact .btn-primary {
   height: 34px;
-  padding: 0 12px;
+  padding: 0 14px;
+  font-size: 12.5px;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--accent-ink) 12%, transparent) inset,
+    0 6px 14px -8px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.paid-card.is-compact .btn-primary:hover {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--accent-ink) 12%, transparent) inset,
+    0 8px 18px -8px color-mix(in srgb, var(--accent) 65%, transparent);
+}
+
+.paid-card.is-compact .sec-more {
   font-size: 12.5px;
 }
 

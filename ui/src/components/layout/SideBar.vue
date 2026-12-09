@@ -31,9 +31,8 @@ const isBackend = computed(
   () => route.meta.shell === "backend" || String(route.path).startsWith("/backend"),
 );
 
-const sidePaidDesc = computed(
-  () => `积分 ${pointsBalance.value}。升级解锁搭建手册完整章节与模板。`,
-);
+const sidePaidStat = computed(() => `积分 ${pointsBalance.value}`);
+const sidePaidDesc = "升级解锁搭建手册完整章节与模板。";
 
 const wordmark = computed(() =>
   theme.value === "dark" ? "/brand-wordmark-light.png" : "/brand-wordmark-dark.png",
@@ -103,6 +102,7 @@ const brandTo = computed(() =>
           eyebrow="Upgrade & guide"
           title="Mystabx"
           title-em="权益"
+          :stat="sidePaidStat"
           :description="sidePaidDesc"
           primary-label="升级"
           secondary-label="手册 →"
