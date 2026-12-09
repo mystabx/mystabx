@@ -19,7 +19,7 @@ import {
   formatPrice,
   formatSigned,
   formatVol,
-  sessionChange,
+  quoteChange,
 } from "../../../lib/format";
 import {
   FALLBACK_CORN_MAIN,
@@ -131,7 +131,7 @@ const selectedBase = computed(
 );
 
 const selectedChg = computed(() =>
-  sessionChange(selectedQuote.value?.last, selectedBase.value),
+  quoteChange(selectedQuote.value, selectedBase.value),
 );
 
 const selectedName = computed(() =>
@@ -165,7 +165,7 @@ const rows = computed<Row[]>(() =>
     const base = sessionBase[key];
     const hi = sessionHigh[key] ?? null;
     const lo = sessionLow[key] ?? null;
-    const chg = sessionChange(q?.last, base);
+    const chg = quoteChange(q, base);
     let ampPct: number | null = null;
     if (hi != null && lo != null && base != null && base !== 0) {
       ampPct = ((hi - lo) / base) * 100;

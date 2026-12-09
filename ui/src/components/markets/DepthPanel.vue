@@ -6,7 +6,8 @@ import {
   formatPrice,
   formatSigned,
   formatVol,
-  sessionChange,
+  preferPrice,
+  quoteChange,
 } from "../../lib/format";
 
 const props = withDefaults(
@@ -27,9 +28,11 @@ const emit = defineEmits<{
   levelClick: [payload: { side: "bid" | "ask"; level: number; price: number }];
 }>();
 
-const chg = computed(() =>
-  sessionChange(props.quote?.last, props.sessionBase),
-);
+const chg = computed(() => quoteChange(props.quote, props.sessionBase));
+
+const openPx = computed(() => preferPrice(props.quote?.open, props.sessionBase));
+const highPx = computed(() => preferPrice(props.quote?.high, props.sessionHigh));
+const lowPx = computed(() => preferPrice(props.quote?.low, props.sessionLow));
 
 const lastCls = computed(() => chg.value.dir);
 
@@ -116,15 +119,15 @@ function onLevelClick(row: DepthLevel) {
     <dl class="depth-stats">
       <div>
         <dt>开</dt>
-        <dd>{{ formatPrice(sessionBase) }}</dd>
+        <dd>{{ formatPrice(openPx) }}</dd>
       </div>
       <div>
         <dt>高</dt>
-        <dd class="up">{{ formatPrice(sessionHigh) }}</dd>
+        <dd class="up">{{ formatPrice(highPx) }}</dd>
       </div>
       <div>
         <dt>低</dt>
-        <dd class="dn">{{ formatPrice(sessionLow) }}</dd>
+        <dd class="dn">{{ formatPrice(lowPx) }}</dd>
       </div>
       <div>
         <dt>量</dt>

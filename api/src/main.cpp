@@ -3,11 +3,13 @@
 
 #include "docs_api.hpp"
 #include "md_bridge.hpp"
+#include "md_history.hpp"
 #include "md_ws.hpp"
 
 #include <drogon/drogon.h>
 
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <string>
 
@@ -96,6 +98,9 @@ int main(int argc, char** argv) {
   runtime.bridge = std::make_unique<mystabx::md::MdBridge>(runtime.bus);
   runtime.bridge->start();
   mystabx::SetMdRuntime(&runtime);
+  mystabx::md::RegisterMdHistoryRoutes(
+      runtime.bridge ? runtime.bridge->settings().repo_root
+                     : std::filesystem::path{});
 
   drogon::app().setLogLevel(trantor::Logger::kWarn);
   drogon::app().addListener(host, static_cast<uint16_t>(port));
@@ -136,6 +141,7 @@ int main(int argc, char** argv) {
         Json::Value contract(Json::objectValue);
         contract["envelope"] = "type/env/seq/data";
         contract["types"] = "hello|tick|pong";
+        j["history"] = "/api/md/history?symbol=&period=1m";
         j["contract"] = contract;
         auto resp = drogon::HttpResponse::newHttpJsonResponse(j);
         resp->addHeader("Cache-Control", "no-store");
@@ -258,6 +264,7 @@ int main(int argc, char** argv) {
     if (runtime.bridge) {
       runtime.bridge->stop();
     }
+    mystabx::md::ShutdownMdHistory();
     drogon::app().quit();
   });
 
@@ -265,6 +272,7 @@ int main(int argc, char** argv) {
   if (runtime.bridge) {
     runtime.bridge->stop();
   }
+  mystabx::md::ShutdownMdHistory();
   mystabx::SetMdRuntime(nullptr);
   return 0;
 }

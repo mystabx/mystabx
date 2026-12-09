@@ -44,6 +44,15 @@ export type Tick = {
   vol?: number | null;
   /** Open interest when feed provides it. */
   oi?: number | null;
+  open?: number | null;
+  high?: number | null;
+  low?: number | null;
+  /** Previous settlement — preferred baseline for 涨跌. */
+  preSettle?: number | null;
+  preClose?: number | null;
+  avg?: number | null;
+  turnover?: number | null;
+  tradingDay?: string | null;
   limitUp?: number | null;
   limitDown?: number | null;
   settle?: number | null;

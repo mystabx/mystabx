@@ -1,6 +1,8 @@
 #include "md_bridge.hpp"
 
+#include <algorithm>
 #include <cctype>
+#include <cerrno>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -15,8 +17,11 @@
 
 #include <fcntl.h>
 #include <signal.h>
+#include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>
+
+extern char** environ;
 
 namespace mystabx::md {
 namespace {
@@ -69,7 +74,7 @@ MdBridge::MdBridge(TickBus& bus) : bus_(bus) {}
 MdBridge::~MdBridge() { stop(); }
 
 void MdBridge::start() {
-  std::lock_guard<std::mutex> lock(mu_);
+  std::unique_lock<std::mutex> lock(mu_);
   if (started_) {
     return;
   }
@@ -90,14 +95,20 @@ void MdBridge::start() {
   instruments_.insert(settings_.corn_main);
 
   if (CanAttemptCtp(settings_)) {
-    try {
-      start_ctp_locked(instruments_);
-    } catch (const std::exception& ex) {
-      note_ = std::string("CTP attempt failed (") + ex.what() +
+    started_ = true;
+    lock.unlock();
+    std::string err;
+    if (!spawn_ctp_child(&err)) {
+      std::lock_guard<std::mutex> guard(mu_);
+      note_ = std::string("CTP attempt failed (") + err +
               "); falling back to mock";
       std::cerr << "[server_api] " << note_ << "\n";
       start_mock_locked(instruments_);
+      return;
     }
+    stop_.store(false);
+    worker_ = std::thread([this] { ctp_supervisor(); });
+    return;
   } else {
     std::vector<std::string> reasons;
     if (!settings_.ctp_frameworks_present) {
@@ -135,30 +146,38 @@ void MdBridge::start() {
 
 void MdBridge::stop() {
   stop_.store(true);
-  if (child_pid_ > 0) {
-    kill(child_pid_, SIGTERM);
-    int status = 0;
-    waitpid(child_pid_, &status, 0);
-    child_pid_ = -1;
+  pid_t pid = -1;
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    pid = child_pid_;
   }
-  if (child_stdout_fd_ >= 0) {
-    close(child_stdout_fd_);
-    child_stdout_fd_ = -1;
+  if (pid > 0) {
+    kill(pid, SIGTERM);
   }
   if (worker_.joinable()) {
     worker_.join();
   }
+  reap_child();
   std::lock_guard<std::mutex> lock(mu_);
   started_ = false;
 }
 
 void MdBridge::ensure_instruments(
     const std::unordered_set<std::string>& instruments) {
-  std::lock_guard<std::mutex> lock(mu_);
-  for (const auto& inst : instruments) {
-    if (!inst.empty()) {
-      instruments_.insert(inst);
+  std::vector<std::string> fresh;
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    for (const auto& inst : instruments) {
+      if (inst.empty()) {
+        continue;
+      }
+      if (instruments_.insert(inst).second) {
+        fresh.push_back(inst);
+      }
     }
+  }
+  for (const auto& inst : fresh) {
+    write_subscribe(inst);
   }
 }
 
@@ -205,23 +224,27 @@ void MdBridge::start_mock_locked(
   worker_ = std::thread([this] { mock_loop(); });
 }
 
-void MdBridge::start_ctp_locked(
-    const std::unordered_set<std::string>& instruments) {
-  if (!settings_.md_feed_bin) {
-    throw std::runtime_error("mystabx-md-feed binary not found");
+bool MdBridge::spawn_ctp_child(std::string* err) {
+  Settings settings;
+  std::unordered_set<std::string> spawned;
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    settings = settings_;
+    spawned = instruments_;
+  }
+  if (!settings.md_feed_bin) {
+    if (err) {
+      *err = "mystabx-md-feed binary not found";
+    }
+    return false;
   }
   std::error_code ec;
-  std::filesystem::create_directories(settings_.flow_dir, ec);
-
-  int pipefd[2];
-  if (pipe(pipefd) != 0) {
-    throw std::runtime_error("pipe() failed");
-  }
+  std::filesystem::create_directories(settings.flow_dir, ec);
 
   std::string inst_arg;
   {
     bool first = true;
-    for (const auto& i : instruments) {
+    for (const auto& i : spawned) {
       if (!first) {
         inst_arg.push_back(',');
       }
@@ -229,51 +252,218 @@ void MdBridge::start_ctp_locked(
       inst_arg += i;
     }
   }
-
-  const pid_t pid = fork();
-  if (pid < 0) {
-    close(pipefd[0]);
-    close(pipefd[1]);
-    throw std::runtime_error("fork() failed");
+  if (inst_arg.empty()) {
+    inst_arg = settings.default_inst.empty() ? settings.corn_main
+                                              : settings.default_inst;
   }
-  if (pid == 0) {
-    // Child: md-feed → stdout to pipe.
-    close(pipefd[0]);
-    dup2(pipefd[1], STDOUT_FILENO);
-    close(pipefd[1]);
 
-    setenv("MYSTABX_CTP_USER", settings_.user_id.c_str(), 1);
-    setenv("MYSTABX_CTP_PASSWORD", settings_.password.c_str(), 1);
-    const auto fw_dir =
-        settings_.repo_root / "third_party/ctp/macos-universal/lib";
-    if (std::filesystem::is_directory(fw_dir)) {
-      const char* prev = getenv("DYLD_FRAMEWORK_PATH");
-      std::string path = fw_dir.string();
-      if (prev && prev[0]) {
-        path = path + ":" + prev;
-      }
-      setenv("DYLD_FRAMEWORK_PATH", path.c_str(), 1);
+  int out_pipe[2];
+  int in_pipe[2];
+  if (pipe(out_pipe) != 0 || pipe(in_pipe) != 0) {
+    if (err) {
+      *err = "pipe() failed";
     }
-
-    const std::string bin = settings_.md_feed_bin->string();
-    const std::string front = settings_.md_front;
-    const std::string broker = settings_.broker_id;
-    const std::string flow = settings_.flow_dir.string();
-    execl(bin.c_str(), bin.c_str(), "--front", front.c_str(), "--broker",
-          broker.c_str(), "--flow", flow.c_str(), "--inst", inst_arg.c_str(),
-          static_cast<char*>(nullptr));
-    _exit(127);
+    return false;
   }
 
-  close(pipefd[1]);
-  child_pid_ = pid;
-  child_stdout_fd_ = pipefd[0];
-  mode_ = "ctp";
-  note_ = "CTP MdApi via mystabx-md-feed (process pipe)";
-  instruments_ = instruments;
-  stop_.store(false);
+  posix_spawn_file_actions_t actions;
+  posix_spawn_file_actions_init(&actions);
+  posix_spawn_file_actions_adddup2(&actions, out_pipe[1], STDOUT_FILENO);
+  posix_spawn_file_actions_adddup2(&actions, in_pipe[0], STDIN_FILENO);
+  posix_spawn_file_actions_addclose(&actions, out_pipe[0]);
+  posix_spawn_file_actions_addclose(&actions, out_pipe[1]);
+  posix_spawn_file_actions_addclose(&actions, in_pipe[0]);
+  posix_spawn_file_actions_addclose(&actions, in_pipe[1]);
+
+  const std::string bin = settings.md_feed_bin->string();
+  const std::string front = settings.md_front;
+  const std::string broker = settings.broker_id;
+  const std::string flow = settings.flow_dir.string();
+  std::vector<std::string> argv_store = {
+      bin, "--front", front, "--broker", broker, "--flow", flow, "--inst", inst_arg};
+  std::vector<char*> argv;
+  argv.reserve(argv_store.size() + 1);
+  for (auto& s : argv_store) {
+    argv.push_back(s.data());
+  }
+  argv.push_back(nullptr);
+
+  std::string dyld;
+  const auto fw_dir = settings.repo_root / "third_party/ctp/macos-universal/lib";
+  if (std::filesystem::is_directory(fw_dir)) {
+    dyld = fw_dir.string();
+    if (const char* prev = std::getenv("DYLD_FRAMEWORK_PATH")) {
+      if (prev[0]) {
+        dyld += ":";
+        dyld += prev;
+      }
+    }
+  }
+
+  std::vector<std::string> env_store;
+  if (environ) {
+    for (char** e = environ; *e; ++e) {
+      const std::string line(*e);
+      if (line.rfind("MYSTABX_CTP_USER=", 0) == 0 ||
+          line.rfind("MYSTABX_CTP_PASSWORD=", 0) == 0 ||
+          line.rfind("DYLD_FRAMEWORK_PATH=", 0) == 0) {
+        continue;
+      }
+      env_store.push_back(line);
+    }
+  }
+  env_store.push_back("MYSTABX_CTP_USER=" + settings.user_id);
+  env_store.push_back("MYSTABX_CTP_PASSWORD=" + settings.password);
+  if (!dyld.empty()) {
+    env_store.push_back("DYLD_FRAMEWORK_PATH=" + dyld);
+  }
+  std::vector<char*> envp;
+  envp.reserve(env_store.size() + 1);
+  for (auto& s : env_store) {
+    envp.push_back(s.data());
+  }
+  envp.push_back(nullptr);
+
+  pid_t pid = -1;
+  const int rc =
+      posix_spawn(&pid, bin.c_str(), &actions, nullptr, argv.data(), envp.data());
+  posix_spawn_file_actions_destroy(&actions);
+  close(out_pipe[1]);
+  close(in_pipe[0]);
+  if (rc != 0) {
+    close(out_pipe[0]);
+    close(in_pipe[1]);
+    if (err) {
+      *err = std::strerror(rc);
+    }
+    return false;
+  }
+
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    if (child_pid_ > 0 && child_pid_ != pid) {
+      kill(child_pid_, SIGTERM);
+    }
+    child_pid_ = pid;
+    child_stdout_fd_ = out_pipe[0];
+    child_stdin_fd_ = in_pipe[1];
+    mode_ = "ctp";
+    note_ = "CTP MdApi via mystabx-md-feed (process pipe)";
+  }
   std::cerr << "[server_api] md feed: CTP (mystabx-md-feed)\n";
-  worker_ = std::thread([this] { ctp_reader_loop(); });
+
+  std::vector<std::string> extra;
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    for (const auto& inst : instruments_) {
+      if (!spawned.count(inst)) {
+        extra.push_back(inst);
+      }
+    }
+  }
+  for (const auto& inst : extra) {
+    write_subscribe(inst);
+  }
+  return true;
+}
+
+void MdBridge::reap_child() {
+  int out_fd = -1;
+  int in_fd = -1;
+  pid_t pid = -1;
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    out_fd = child_stdout_fd_;
+    in_fd = child_stdin_fd_;
+    pid = child_pid_;
+    child_stdout_fd_ = -1;
+    child_stdin_fd_ = -1;
+    child_pid_ = -1;
+  }
+  if (in_fd >= 0) {
+    close(in_fd);
+  }
+  if (out_fd >= 0) {
+    close(out_fd);
+  }
+  if (pid <= 0) {
+    return;
+  }
+  kill(pid, SIGTERM);
+  for (int i = 0; i < 20; ++i) {
+    int status = 0;
+    const pid_t got = waitpid(pid, &status, WNOHANG);
+    if (got == pid || (got < 0 && errno != EINTR)) {
+      return;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  }
+  kill(pid, SIGKILL);
+  int status = 0;
+  waitpid(pid, &status, 0);
+}
+
+void MdBridge::write_subscribe(const std::string& inst) {
+  if (inst.empty()) {
+    return;
+  }
+  int fd = -1;
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    fd = child_stdin_fd_;
+  }
+  if (fd < 0) {
+    return;
+  }
+  const std::string line = "sub " + inst + "\n";
+  std::lock_guard<std::mutex> write_lock(write_mu_);
+  const char* p = line.data();
+  std::size_t n = line.size();
+  while (n > 0) {
+    const ssize_t w = ::write(fd, p, n);
+    if (w < 0) {
+      if (errno == EINTR) {
+        continue;
+      }
+      return;
+    }
+    p += w;
+    n -= static_cast<std::size_t>(w);
+  }
+}
+
+void MdBridge::ctp_supervisor() {
+  int fails = 0;
+  while (!stop_.load()) {
+    const bool got = ctp_reader_loop();
+    if (got) {
+      fails = 0;
+    }
+    reap_child();
+    if (stop_.load()) {
+      break;
+    }
+    ++fails;
+    if (fails >= 5) {
+      std::lock_guard<std::mutex> lock(mu_);
+      note_ = "md-feed exited repeatedly; CTP feed stopped";
+      std::cerr << "[server_api] " << note_ << "\n";
+      break;
+    }
+    const int slices = std::min(16, 1 << fails) * 10;
+    for (int i = 0; i < slices && !stop_.load(); ++i) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    if (stop_.load()) {
+      break;
+    }
+    std::string err;
+    if (!spawn_ctp_child(&err)) {
+      std::lock_guard<std::mutex> lock(mu_);
+      note_ = "CTP restart failed (" + err + ")";
+      std::cerr << "[server_api] " << note_ << "\n";
+    }
+  }
 }
 
 void MdBridge::mock_loop() {
@@ -319,6 +509,16 @@ void MdBridge::mock_loop() {
         tick["bidVol" + std::to_string(i)] = static_cast<int>((rng() % 40) + i);
         tick["askVol" + std::to_string(i)] = static_cast<int>((rng() % 40) + i);
       }
+      const double seed = SeedMid(inst);
+      tick["open"] = seed;
+      tick["high"] = std::max(seed, last);
+      tick["low"] = std::min(seed, last);
+      tick["preSettle"] = seed;
+      tick["preClose"] = seed;
+      tick["settle"] = seed;
+      tick["limitUp"] = RoundTick(seed * 1.08, tick_sz);
+      tick["limitDown"] = RoundTick(seed * 0.92, tick_sz);
+      tick["oi"] = 120000;
       tick["ts"] = IsoNowShanghai();
       tick["source"] = "mock";
       bus_.publish(std::move(tick));
@@ -329,11 +529,17 @@ void MdBridge::mock_loop() {
   }
 }
 
-void MdBridge::ctp_reader_loop() {
+bool MdBridge::ctp_reader_loop() {
+  int fd = -1;
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    fd = child_stdout_fd_;
+  }
   std::string buf;
   char tmp[4096];
-  while (!stop_.load() && child_stdout_fd_ >= 0) {
-    const ssize_t n = read(child_stdout_fd_, tmp, sizeof(tmp));
+  bool got = false;
+  while (!stop_.load() && fd >= 0) {
+    const ssize_t n = ::read(fd, tmp, sizeof(tmp));
     if (n < 0) {
       if (errno == EINTR) {
         continue;
@@ -369,11 +575,13 @@ void MdBridge::ctp_reader_loop() {
         tick["ts"] = IsoNowShanghai();
       }
       bus_.publish(std::move(tick));
+      got = true;
     }
   }
   if (!stop_.load()) {
     std::cerr << "[server_api] md-feed pipe closed\n";
   }
+  return got;
 }
 
 }  // namespace mystabx::md

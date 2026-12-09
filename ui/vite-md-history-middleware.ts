@@ -409,6 +409,37 @@ function historyPayload(
   };
 }
 
+function pythonCandidates(): string[] {
+  const list: string[] = [];
+  const push = (bin?: string) => {
+    if (bin && !list.includes(bin)) list.push(bin);
+  };
+  push(process.env.MYSTABX_PYTHON);
+  push("python3");
+  push("/usr/bin/python3");
+  push("/opt/homebrew/bin/python3");
+  return list;
+}
+
+let historyPython: string | undefined;
+
+/** Prefer an interpreter that can import pyarrow (Hive Parquet). */
+function resolveHistoryPython(): string {
+  if (historyPython) return historyPython;
+  for (const bin of pythonCandidates()) {
+    const probe = spawnSync(bin, ["-c", "import pyarrow"], {
+      encoding: "utf8",
+      timeout: 20_000,
+    });
+    if (probe.status === 0) {
+      historyPython = bin;
+      return bin;
+    }
+  }
+  historyPython = process.env.MYSTABX_PYTHON || "python3";
+  return historyPython;
+}
+
 function historyViaPython(
   repoRoot: string,
   params: URLSearchParams,
@@ -424,7 +455,7 @@ function historyViaPython(
     const v = params.get(key);
     if (v) args.push(`${key}=${v}`);
   }
-  const r = spawnSync("python3", args, {
+  const r = spawnSync(resolveHistoryPython(), args, {
     cwd: apiDir,
     encoding: "utf8",
     env: { ...process.env, PYTHONPATH: apiDir },

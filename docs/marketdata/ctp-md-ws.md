@@ -45,13 +45,21 @@ access: lite
 | 字段 | 说明 |
 | --- | --- |
 | `inst` | 合约代码 |
-| `last` / `bid1` / `ask1` | 最新 / 买一 / 卖一；无效价可为 `null` |
-| `vol` | 成交量 |
-| `ts` | ISO-8601 时间戳 |
-| `source` | `mock` 或 `ctp` |
+| `last` / `bid1`–`bid5` / `ask1`–`ask5` | 最新与五档价；无效价为 `null` |
+| `bidVol1`–`bidVol5` / `askVol1`–`askVol5` | 五档挂量 |
+| `open` / `high` / `low` / `preSettle` / `preClose` / `settle` | 开高低、昨结、昨收、今结；没有则为 `null` |
+| `limitUp` / `limitDown` / `oi` / `avg` / `turnover` | 涨跌停、持仓、均价、成交额 |
+| `vol` | 成交量（0 是合法值） |
+| `update_time` / `tradingDay` | CTP 更新时刻与交易日 |
+| `ts` | ISO-8601 UTC |
+| `source` | `mock` 或 `ctp`。`source=ctp` 只表示这路进程接的是 CTP，不等于当前一定有新成交 |
 | `seq` | 进程内递增序号 |
 
-断线：前端约 1.5s 重连；首版不做序号补发。
+合约代码大小写不敏感匹配（郑商所 / 中金所前缀按 CTP 习惯大写，其余小写）。同一页里的订阅合并成一条 `/ws/md`。
+
+断线：前端约 1.5s 重连；首版不做序号补发。午盘休市时可能只有最后一笔快照，没有新 tick。
+
+`mystabx-md-feed` 在回调里只把行情拷进有界队列（满则丢最旧），写线程再打 JSONL。标准输入一行 `sub c2705,rb2705` 可追加订阅。API 在增删自选时写入该行。子进程退出后 API 会退避重拉，已成功连上 CTP 之后不会自动改回 mock。改字段或订阅协议后需重启 `./start.sh` 才会作用到正在跑的 8080。
 
 ## 4. 进程边界（无 Thost 进 server_api）
 

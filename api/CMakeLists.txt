@@ -26,6 +26,7 @@ add_executable(server_api
   src/md_bus.cpp
   src/md_config.cpp
   src/md_bridge.cpp
+  src/md_history.cpp
   src/md_ws.cpp
 )
 

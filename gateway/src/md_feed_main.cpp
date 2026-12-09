@@ -1,32 +1,43 @@
 // mystabx-md-feed — CTP MdApi → JSONL stdout for server_api / Python MD bridge.
 // Built only when MYSTABX_WITH_CTP=ON and SDK libs are present.
 //
-// One JSON object per line (no secrets):
-//   {"inst":"c2705","last":2380,"bid1":2379,"ask1":2381,"vol":12345,"ts":"...","source":"ctp"}
+// CTP callbacks only copy a POD into a bounded ring (drop oldest). A writer
+// thread emits one JSON object per line. Extra subscriptions arrive on stdin:
+//   sub rb2705,c2705
 
 #include "ThostFtdcMdApi.h"
 
 #include <atomic>
+#include <array>
+#include <cctype>
+#include <cerrno>
 #include <chrono>
+#include <condition_variable>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <iomanip>
 #include <iostream>
 #include <mutex>
 #include <sstream>
 #include <string>
 #include <thread>
+#include <unordered_set>
 #include <vector>
 
+#include <fcntl.h>
+#include <poll.h>
+#include <unistd.h>
+
 namespace {
+
+constexpr std::size_t kQuoteCap = 4096;
 
 bool ValidPrice(double v) {
   if (!std::isfinite(v)) {
     return false;
   }
-  // CTP uses DBL_MAX-ish sentinels for empty book levels.
   if (std::fabs(v) > 1e20) {
     return false;
   }
@@ -38,8 +49,51 @@ std::string JsonNumber(double v) {
     return "null";
   }
   std::ostringstream oss;
-  oss << std::setprecision(12) << v;
-  return oss.str();
+  oss.setf(std::ios::fixed);
+  oss.precision(6);
+  oss << v;
+  std::string s = oss.str();
+  while (s.size() > 1 && s.find('.') != std::string::npos && s.back() == '0') {
+    s.pop_back();
+  }
+  if (!s.empty() && s.back() == '.') {
+    s.pop_back();
+  }
+  return s.empty() ? "null" : s;
+}
+
+void CopyField(char* dest, std::size_t n, const char* src) {
+  if (n == 0) {
+    return;
+  }
+  dest[0] = '\0';
+  if (!src) {
+    return;
+  }
+  std::size_t i = 0;
+  for (; i + 1 < n && src[i] != '\0'; ++i) {
+    dest[i] = src[i];
+  }
+  dest[i] = '\0';
+  while (i > 0 && dest[i - 1] == ' ') {
+    dest[--i] = '\0';
+  }
+}
+
+std::string JsonString(const char* s) {
+  std::string out = "\"";
+  if (s) {
+    for (const char* p = s; *p; ++p) {
+      if (*p == '"' || *p == '\\') {
+        out.push_back('\\');
+      }
+      if (static_cast<unsigned char>(*p) >= 0x20) {
+        out.push_back(*p);
+      }
+    }
+  }
+  out.push_back('"');
+  return out;
 }
 
 std::string IsoNow() {
@@ -62,16 +116,151 @@ std::string IsoNow() {
   return buf;
 }
 
-std::string TrimCtp(const char* s) {
-  if (!s) {
-    return {};
+bool UpperExchange(const std::string& letters_upper) {
+  static const char* kUpper[] = {
+      "IF", "IH", "IC", "IM", "TS", "TF", "TL", "T",  "SR", "CF", "TA",
+      "MA", "OI", "RM", "FG", "SA", "UR", "PF", "PK", "CJ", "AP", "SM",
+      "SF", "ZC", "WH", "PM", "RI", "LR", "JR", "CY", "PX", "SH", "PR",
+      "PL", nullptr};
+  for (const char** p = kUpper; *p; ++p) {
+    if (letters_upper == *p) {
+      return true;
+    }
   }
-  std::string out(s);
-  while (!out.empty() && out.back() == ' ') {
-    out.pop_back();
+  return false;
+}
+
+std::string CanonicalInst(std::string in) {
+  while (!in.empty() && (in.back() == ' ' || in.back() == '\r' || in.back() == '\t')) {
+    in.pop_back();
+  }
+  std::size_t b = 0;
+  while (b < in.size() && (in[b] == ' ' || in[b] == '\t')) {
+    ++b;
+  }
+  if (b > 0) {
+    in = in.substr(b);
+  }
+  std::string letters;
+  std::string digits;
+  for (unsigned char c : in) {
+    if (std::isalpha(c)) {
+      letters.push_back(static_cast<char>(c));
+    } else if (std::isdigit(c)) {
+      digits.push_back(static_cast<char>(c));
+    }
+  }
+  if (letters.empty()) {
+    return in;
+  }
+  std::string up = letters;
+  for (char& c : up) {
+    c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  }
+  std::string out;
+  if (UpperExchange(up)) {
+    out = up;
+  } else {
+    for (char c : letters) {
+      out.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+    }
+  }
+  out += digits;
+  return out;
+}
+
+std::vector<std::string> SplitInsts(const std::string& raw) {
+  std::vector<std::string> out;
+  std::string cur;
+  for (char c : raw) {
+    if (c == ',' || c == ';' || c == ' ' || c == '\t' || c == '\r') {
+      if (!cur.empty()) {
+        out.push_back(CanonicalInst(cur));
+        cur.clear();
+      }
+    } else {
+      cur.push_back(c);
+    }
+  }
+  if (!cur.empty()) {
+    out.push_back(CanonicalInst(cur));
   }
   return out;
 }
+
+struct QuotePod {
+  char inst[32];
+  char update_time[16];
+  char trading_day[16];
+  double last;
+  double open;
+  double high;
+  double low;
+  double bid[5];
+  double ask[5];
+  int bid_vol[5];
+  int ask_vol[5];
+  int volume;
+  double oi;
+  double turnover;
+  double avg;
+  double pre_settle;
+  double pre_close;
+  double settle;
+  double upper;
+  double lower;
+  int update_ms;
+};
+
+class QuoteQueue {
+ public:
+  void Push(const QuotePod& pod) {
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      if (stop_) {
+        return;
+      }
+      if (tail_ - head_ >= kQuoteCap) {
+        ++head_;
+        ++drops_;
+      }
+      ring_[tail_ % kQuoteCap] = pod;
+      ++tail_;
+    }
+    cv_.notify_one();
+  }
+
+  bool Pop(QuotePod* out, std::uint64_t* drops) {
+    std::unique_lock<std::mutex> lock(mu_);
+    cv_.wait(lock, [&] { return stop_ || tail_ != head_; });
+    if (tail_ == head_) {
+      return false;
+    }
+    *out = ring_[head_ % kQuoteCap];
+    ++head_;
+    if (drops) {
+      *drops = drops_;
+    }
+    return true;
+  }
+
+  void Stop() {
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      stop_ = true;
+    }
+    cv_.notify_all();
+  }
+
+ private:
+  std::mutex mu_;
+  std::condition_variable cv_;
+  std::array<QuotePod, kQuoteCap> ring_{};
+  std::uint64_t head_ = 0;
+  std::uint64_t tail_ = 0;
+  std::uint64_t drops_ = 0;
+  bool stop_ = false;
+};
 
 struct Args {
   std::string front;
@@ -85,10 +274,11 @@ struct Args {
 void PrintUsage(const char* argv0) {
   std::cerr
       << "Usage: " << argv0
-      << " --front tcp://host:port --broker 3070 --inst c2705[,c2701] "
+      << " --front tcp://host:port --broker 3070 --inst c2705[,rb2705] "
          "[--flow DIR]\n"
          "Credentials: prefer env MYSTABX_CTP_USER / MYSTABX_CTP_PASSWORD "
-         "(avoid --user/--password so secrets stay off argv/ps).\n";
+         "(avoid --user/--password so secrets stay off argv/ps).\n"
+         "stdin: `sub inst[,inst]` adds subscriptions after login.\n";
 }
 
 bool ParseArgs(int argc, char** argv, Args& out) {
@@ -126,20 +316,7 @@ bool ParseArgs(int argc, char** argv, Args& out) {
       if (!need(raw)) {
         return false;
       }
-      std::string cur;
-      for (char c : raw) {
-        if (c == ',' || c == ';') {
-          if (!cur.empty()) {
-            out.instruments.push_back(cur);
-            cur.clear();
-          }
-        } else if (c != ' ') {
-          cur.push_back(c);
-        }
-      }
-      if (!cur.empty()) {
-        out.instruments.push_back(cur);
-      }
+      out.instruments = SplitInsts(raw);
     } else if (a == "-h" || a == "--help") {
       PrintUsage(argv[0]);
       std::exit(0);
@@ -148,7 +325,6 @@ bool ParseArgs(int argc, char** argv, Args& out) {
       return false;
     }
   }
-  // Prefer env so credentials are not visible in `ps` argv.
   if (const char* u = std::getenv("MYSTABX_CTP_USER")) {
     if (u[0] != '\0') {
       out.user = u;
@@ -165,119 +341,253 @@ bool ParseArgs(int argc, char** argv, Args& out) {
 
 class MdFeedSpi final : public CThostFtdcMdSpi {
  public:
-  MdFeedSpi(CThostFtdcMdApi* api, Args args)
-      : api_(api), args_(std::move(args)) {}
+  MdFeedSpi(CThostFtdcMdApi* api, Args args, QuoteQueue* queue)
+      : api_(api), args_(std::move(args)), queue_(queue) {}
 
   void OnFrontConnected() override {
     std::cerr << "[mystabx-md-feed] front connected, login...\n";
     CThostFtdcReqUserLoginField req{};
-    std::snprintf(req.BrokerID, sizeof(req.BrokerID), "%s",
-                  args_.broker.c_str());
+    std::snprintf(req.BrokerID, sizeof(req.BrokerID), "%s", args_.broker.c_str());
     std::snprintf(req.UserID, sizeof(req.UserID), "%s", args_.user.c_str());
-    std::snprintf(req.Password, sizeof(req.Password), "%s",
-                  args_.password.c_str());
+    std::snprintf(req.Password, sizeof(req.Password), "%s", args_.password.c_str());
     api_->ReqUserLogin(&req, ++req_id_);
   }
 
   void OnFrontDisconnected(int reason) override {
     ready_.store(false);
-    std::cerr << "[mystabx-md-feed] front disconnected reason=" << reason
-              << "\n";
+    std::cerr << "[mystabx-md-feed] front disconnected reason=" << reason << "\n";
   }
 
   void OnRspUserLogin(CThostFtdcRspUserLoginField* /*login*/,
                       CThostFtdcRspInfoField* info, int /*requestId*/,
                       bool /*isLast*/) override {
     if (info && info->ErrorID != 0) {
-      std::cerr << "[mystabx-md-feed] login failed id=" << info->ErrorID
-                << " msg=" << TrimCtp(info->ErrorMsg) << "\n";
+      std::cerr << "[mystabx-md-feed] login failed id=" << info->ErrorID << "\n";
       failed_.store(true);
       return;
     }
-    ready_.store(true);
     std::cerr << "[mystabx-md-feed] login ok, subscribe...\n";
-    SubscribeAll();
+    std::vector<std::string> pending;
+    {
+      std::lock_guard<std::mutex> lock(sub_mu_);
+      ready_.store(true);
+      pending = args_.instruments;
+      pending.insert(pending.end(), queued_.begin(), queued_.end());
+      queued_.clear();
+    }
+    Subscribe(pending);
   }
 
   void OnRspSubMarketData(CThostFtdcSpecificInstrumentField* inst,
                           CThostFtdcRspInfoField* info, int /*requestId*/,
                           bool /*isLast*/) override {
     if (info && info->ErrorID != 0) {
-      std::cerr << "[mystabx-md-feed] subscribe failed id=" << info->ErrorID
-                << "\n";
+      std::cerr << "[mystabx-md-feed] subscribe failed id=" << info->ErrorID << "\n";
       return;
     }
-    if (inst) {
-      std::cerr << "[mystabx-md-feed] subscribed " << TrimCtp(inst->InstrumentID)
-                << "\n";
+    if (inst && inst->InstrumentID[0]) {
+      std::cerr << "[mystabx-md-feed] subscribed " << inst->InstrumentID << "\n";
     }
   }
 
   void OnRtnDepthMarketData(CThostFtdcDepthMarketDataField* data) override {
-    if (!data) {
+    if (!data || !queue_) {
       return;
     }
-    const std::string inst = TrimCtp(data->InstrumentID);
-    const std::string update = TrimCtp(data->UpdateTime);
-    std::ostringstream line;
-    line << '{' << "\"inst\":\"" << inst << '"' << ',' << "\"last\":"
-         << JsonNumber(data->LastPrice) << ',' << "\"bid1\":"
-         << JsonNumber(data->BidPrice1) << ',' << "\"ask1\":"
-         << JsonNumber(data->AskPrice1) << ',' << "\"bidVol1\":"
-         << data->BidVolume1 << ',' << "\"askVol1\":" << data->AskVolume1
-         << ',' << "\"bid2\":" << JsonNumber(data->BidPrice2) << ','
-         << "\"ask2\":" << JsonNumber(data->AskPrice2) << ',' << "\"bidVol2\":"
-         << data->BidVolume2 << ',' << "\"askVol2\":" << data->AskVolume2
-         << ',' << "\"bid3\":" << JsonNumber(data->BidPrice3) << ','
-         << "\"ask3\":" << JsonNumber(data->AskPrice3) << ',' << "\"bidVol3\":"
-         << data->BidVolume3 << ',' << "\"askVol3\":" << data->AskVolume3
-         << ',' << "\"bid4\":" << JsonNumber(data->BidPrice4) << ','
-         << "\"ask4\":" << JsonNumber(data->AskPrice4) << ',' << "\"bidVol4\":"
-         << data->BidVolume4 << ',' << "\"askVol4\":" << data->AskVolume4
-         << ',' << "\"bid5\":" << JsonNumber(data->BidPrice5) << ','
-         << "\"ask5\":" << JsonNumber(data->AskPrice5) << ',' << "\"bidVol5\":"
-         << data->BidVolume5 << ',' << "\"askVol5\":" << data->AskVolume5
-         << ',' << "\"vol\":" << data->Volume << ',' << "\"oi\":"
-         << data->OpenInterest << ',' << "\"ts\":\"" << IsoNow() << '"' << ','
-         << "\"update_time\":\"" << update << '"' << ','
-         << "\"source\":\"ctp\"" << '}';
-    std::lock_guard<std::mutex> lock(out_mu_);
-    std::cout << line.str() << '\n';
-    std::cout.flush();
+    QuotePod pod{};
+    CopyField(pod.inst, sizeof(pod.inst), data->InstrumentID);
+    if (pod.inst[0] == '\0') {
+      return;
+    }
+    pod.last = data->LastPrice;
+    pod.open = data->OpenPrice;
+    pod.high = data->HighestPrice;
+    pod.low = data->LowestPrice;
+    pod.pre_settle = data->PreSettlementPrice;
+    pod.pre_close = data->PreClosePrice;
+    pod.settle = data->SettlementPrice;
+    pod.upper = data->UpperLimitPrice;
+    pod.lower = data->LowerLimitPrice;
+    pod.turnover = data->Turnover;
+    pod.avg = data->AveragePrice;
+    pod.oi = data->OpenInterest;
+    pod.volume = data->Volume;
+    pod.update_ms = data->UpdateMillisec;
+    const double bids[5] = {data->BidPrice1, data->BidPrice2, data->BidPrice3,
+                            data->BidPrice4, data->BidPrice5};
+    const double asks[5] = {data->AskPrice1, data->AskPrice2, data->AskPrice3,
+                            data->AskPrice4, data->AskPrice5};
+    const int bid_vol[5] = {data->BidVolume1, data->BidVolume2, data->BidVolume3,
+                            data->BidVolume4, data->BidVolume5};
+    const int ask_vol[5] = {data->AskVolume1, data->AskVolume2, data->AskVolume3,
+                            data->AskVolume4, data->AskVolume5};
+    for (int i = 0; i < 5; ++i) {
+      pod.bid[i] = bids[i];
+      pod.ask[i] = asks[i];
+      pod.bid_vol[i] = bid_vol[i];
+      pod.ask_vol[i] = ask_vol[i];
+    }
+    CopyField(pod.update_time, sizeof(pod.update_time), data->UpdateTime);
+    CopyField(pod.trading_day, sizeof(pod.trading_day), data->TradingDay);
+    queue_->Push(pod);
   }
 
   void OnRspError(CThostFtdcRspInfoField* info, int /*requestId*/,
                   bool /*isLast*/) override {
-    if (info) {
-      std::cerr << "[mystabx-md-feed] rsp error id=" << info->ErrorID
-                << " msg=" << TrimCtp(info->ErrorMsg) << "\n";
+    if (info && info->ErrorID != 0) {
+      std::cerr << "[mystabx-md-feed] rsp error id=" << info->ErrorID << "\n";
     }
+  }
+
+  void RequestSub(const std::string& csv) {
+    const auto ids = SplitInsts(csv);
+    if (ids.empty()) {
+      return;
+    }
+    if (!ready_.load()) {
+      std::lock_guard<std::mutex> lock(sub_mu_);
+      if (!ready_.load()) {
+        queued_.insert(queued_.end(), ids.begin(), ids.end());
+        return;
+      }
+    }
+    Subscribe(ids);
   }
 
   bool Failed() const { return failed_.load(); }
 
  private:
-  void SubscribeAll() {
-    if (args_.instruments.empty()) {
+  void Subscribe(const std::vector<std::string>& ids) {
+    std::vector<std::string> fresh;
+    {
+      std::lock_guard<std::mutex> lock(sub_mu_);
+      for (const auto& id : ids) {
+        if (id.empty()) {
+          continue;
+        }
+        if (seen_.insert(id).second) {
+          fresh.push_back(id);
+        }
+      }
+    }
+    if (fresh.empty() || !api_) {
       return;
     }
-    pending_ = args_.instruments;
     std::vector<char*> ptrs;
-    ptrs.reserve(pending_.size());
-    for (auto& s : pending_) {
+    ptrs.reserve(fresh.size());
+    for (auto& s : fresh) {
       ptrs.push_back(s.data());
     }
+    std::lock_guard<std::mutex> lock(api_mu_);
     api_->SubscribeMarketData(ptrs.data(), static_cast<int>(ptrs.size()));
   }
 
   CThostFtdcMdApi* api_;
   Args args_;
+  QuoteQueue* queue_;
   int req_id_ = 0;
   std::atomic<bool> ready_{false};
   std::atomic<bool> failed_{false};
-  std::vector<std::string> pending_;
-  std::mutex out_mu_;
+  std::mutex sub_mu_;
+  std::mutex api_mu_;
+  std::unordered_set<std::string> seen_;
+  std::vector<std::string> queued_;
 };
+
+void AppendLevel(std::ostream& out, const char* price_key, const char* vol_key,
+                 double price, int vol) {
+  out << ",\"" << price_key << "\":" << JsonNumber(price) << ",\"" << vol_key
+      << "\":" << vol;
+}
+
+std::string ToJson(const QuotePod& pod) {
+  std::ostringstream out;
+  out << "{\"inst\":" << JsonString(pod.inst) << ",\"last\":" << JsonNumber(pod.last)
+      << ",\"open\":" << JsonNumber(pod.open) << ",\"high\":" << JsonNumber(pod.high)
+      << ",\"low\":" << JsonNumber(pod.low)
+      << ",\"preSettle\":" << JsonNumber(pod.pre_settle)
+      << ",\"preClose\":" << JsonNumber(pod.pre_close)
+      << ",\"settle\":" << JsonNumber(pod.settle)
+      << ",\"limitUp\":" << JsonNumber(pod.upper)
+      << ",\"limitDown\":" << JsonNumber(pod.lower)
+      << ",\"turnover\":" << JsonNumber(pod.turnover)
+      << ",\"avg\":" << JsonNumber(pod.avg) << ",\"oi\":" << JsonNumber(pod.oi)
+      << ",\"vol\":" << pod.volume;
+  static const char* kBidPx[] = {"bid1", "bid2", "bid3", "bid4", "bid5"};
+  static const char* kAskPx[] = {"ask1", "ask2", "ask3", "ask4", "ask5"};
+  static const char* kBidVol[] = {"bidVol1", "bidVol2", "bidVol3", "bidVol4", "bidVol5"};
+  static const char* kAskVol[] = {"askVol1", "askVol2", "askVol3", "askVol4", "askVol5"};
+  for (int i = 0; i < 5; ++i) {
+    AppendLevel(out, kBidPx[i], kBidVol[i], pod.bid[i], pod.bid_vol[i]);
+    AppendLevel(out, kAskPx[i], kAskVol[i], pod.ask[i], pod.ask_vol[i]);
+  }
+  out << ",\"update_time\":" << JsonString(pod.update_time)
+      << ",\"tradingDay\":" << JsonString(pod.trading_day) << ",\"ts\":\""
+      << IsoNow() << "\",\"source\":\"ctp\"}";
+  return out.str();
+}
+
+void WriterLoop(QuoteQueue* queue, std::stop_token /*st*/) {
+  std::uint64_t seen_drops = 0;
+  while (true) {
+    QuotePod pod{};
+    std::uint64_t drops = 0;
+    if (!queue->Pop(&pod, &drops)) {
+      break;
+    }
+    if (drops > seen_drops && (drops % 1024) < 8) {
+      std::cerr << "[mystabx-md-feed] quote queue dropped " << drops << "\n";
+      seen_drops = drops;
+    }
+    const std::string line = ToJson(pod);
+    std::cout << line << '\n';
+    std::cout.flush();
+  }
+}
+
+void StdinLoop(MdFeedSpi* spi, std::stop_token st) {
+  const int fd = STDIN_FILENO;
+  const int flags = fcntl(fd, F_GETFL, 0);
+  if (flags >= 0) {
+    fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+  }
+  std::string buf;
+  while (!st.stop_requested()) {
+    pollfd pfd{};
+    pfd.fd = fd;
+    pfd.events = POLLIN;
+    const int pr = poll(&pfd, 1, 200);
+    if (pr < 0) {
+      if (errno == EINTR) {
+        continue;
+      }
+      break;
+    }
+    if (pr == 0) {
+      continue;
+    }
+    char tmp[512];
+    const ssize_t n = ::read(fd, tmp, sizeof(tmp));
+    if (n < 0) {
+      if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) {
+        continue;
+      }
+      break;
+    }
+    if (n == 0) {
+      break;
+    }
+    buf.append(tmp, static_cast<std::size_t>(n));
+    std::size_t pos = 0;
+    while ((pos = buf.find('\n')) != std::string::npos) {
+      std::string line = buf.substr(0, pos);
+      buf.erase(0, pos + 1);
+      if (line.rfind("sub ", 0) == 0) {
+        spi->RequestSub(line.substr(4));
+      }
+    }
+  }
+}
 
 }  // namespace
 
@@ -287,8 +597,6 @@ int main(int argc, char** argv) {
     PrintUsage(argv[0]);
     return 2;
   }
-
-  // Ensure trailing slash for CTP flow path.
   if (!args.flow.empty() && args.flow.back() != '/' && args.flow.back() != '\\') {
     args.flow.push_back('/');
   }
@@ -300,7 +608,8 @@ int main(int argc, char** argv) {
     return 1;
   }
 
-  MdFeedSpi spi(api, args);
+  QuoteQueue queue;
+  MdFeedSpi spi(api, args, &queue);
   api->RegisterSpi(&spi);
   api->RegisterFront(const_cast<char*>(args.front.c_str()));
   api->Init();
@@ -308,11 +617,17 @@ int main(int argc, char** argv) {
   std::cerr << "[mystabx-md-feed] running front=" << args.front
             << " broker=" << args.broker << "\n";
 
-  // Block until process is killed by parent (Python bridge).
+  std::jthread writer([&](std::stop_token st) { WriterLoop(&queue, st); });
+  std::jthread stdin_thread([&](std::stop_token st) { StdinLoop(&spi, st); });
+
   while (!spi.Failed()) {
-    std::this_thread::sleep_for(std::chrono::seconds(1));
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
   }
 
+  stdin_thread.request_stop();
+  stdin_thread.join();
+  queue.Stop();
+  writer.join();
   api->Release();
   return 1;
 }

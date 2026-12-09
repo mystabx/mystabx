@@ -13,7 +13,7 @@ import MiniSparkline from "./MiniSparkline.vue";
 import {
   formatPct,
   formatPrice,
-  sessionChange,
+  quoteChange,
   tickDir,
 } from "../../lib/format";
 
@@ -132,7 +132,7 @@ function sparkOf(code: string): number[] {
 function changeOf(code: string) {
   const q = quoteOf(code);
   const base = props.sessionBase[code.toLowerCase()];
-  return sessionChange(q?.last, base);
+  return quoteChange(q, base);
 }
 
 function rowDir(code: string) {

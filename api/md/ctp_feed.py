@@ -51,7 +51,7 @@ class CtpFeed:
         if self._thread and self._thread.is_alive():
             return
         self._stop.clear()
-        self._thread = threading.Thread(target=self._run, name="md-ctp", daemon=True)
+        self._thread = threading.Thread(target=self._supervise, name="md-ctp", daemon=True)
         self._thread.start()
 
     def stop(self) -> None:
@@ -73,13 +73,45 @@ class CtpFeed:
             self._thread.join(timeout=3.0)
 
     def ensure_instruments(self, instruments: Iterable[str]) -> None:
-        # First version: instruments fixed at process start; extra interest is documented.
+        fresh: List[str] = []
         for inst in instruments:
             inst = inst.strip()
-            if inst:
-                self._instruments.add(inst)
+            if not inst or inst in self._instruments:
+                continue
+            self._instruments.add(inst)
+            fresh.append(inst)
+        self._write_subs(fresh)
 
-    def _run(self) -> None:
+    def _write_subs(self, instruments: Iterable[str]) -> None:
+        proc = self._proc
+        if not proc or not proc.stdin or proc.poll() is not None:
+            return
+        try:
+            for inst in instruments:
+                inst = inst.strip()
+                if inst:
+                    proc.stdin.write(f"sub {inst}\n")
+            proc.stdin.flush()
+        except (OSError, ValueError):
+            return
+
+    def _supervise(self) -> None:
+        fails = 0
+        while not self._stop.is_set():
+            got = self._run_once()
+            if self._stop.is_set():
+                break
+            if got:
+                fails = 0
+            else:
+                fails += 1
+            if fails >= 5:
+                self._err = "md-feed exited repeatedly"
+                sys.stderr.write(f"[mystabx-api] {self._err}\n")
+                return
+            self._stop.wait(min(16, 2**fails))
+
+    def _run_once(self) -> bool:
         assert self._settings.md_feed_bin is not None
         self._settings.flow_dir.mkdir(parents=True, exist_ok=True)
         inst_arg = ",".join(sorted(self._instruments))
@@ -112,6 +144,7 @@ class CtpFeed:
         try:
             self._proc = subprocess.Popen(
                 cmd,
+                stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 env=env,
@@ -121,9 +154,10 @@ class CtpFeed:
         except OSError as exc:
             self._err = f"failed to spawn md-feed: {exc}"
             sys.stderr.write(f"[mystabx-api] {self._err}\n")
-            return
+            return False
 
         assert self._proc.stdout is not None
+        got = False
         # Drain stderr in background so the pipe never blocks.
         threading.Thread(
             target=self._drain_stderr, args=(self._proc,), name="md-ctp-err", daemon=True
@@ -145,11 +179,13 @@ class CtpFeed:
             if "ts" not in tick:
                 tick["ts"] = datetime.now(tz=SH_TZ).isoformat(timespec="milliseconds")
             self._bus.publish(tick)
+            got = True
 
         code = self._proc.poll()
         if code not in (0, None) and not self._stop.is_set():
             self._err = f"md-feed exited with code {code}"
             sys.stderr.write(f"[mystabx-api] {self._err}\n")
+        return got
 
     def _drain_stderr(self, proc: subprocess.Popen) -> None:
         if not proc.stderr:

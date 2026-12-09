@@ -278,7 +278,7 @@ class Handler(BaseHTTPRequestHandler):
                         tick = None
                     if tick is not None:
                         inst = str(tick.get("inst") or "")
-                        if inst in instruments:
+                        if any(inst.lower() == i.lower() for i in instruments):
                             sock.sendall(
                                 encode_text(
                                     envelope(
@@ -351,7 +351,7 @@ class Handler(BaseHTTPRequestHandler):
                     tick = None
                 if tick is not None:
                     inst = str(tick.get("inst") or "")
-                    if inst in instruments:
+                    if any(inst.lower() == i.lower() for i in instruments):
                         self._sse_write("tick", tick, event_id=str(tick.get("seq", "")))
                 now = time.monotonic()
                 if now - last_ping >= 15.0:

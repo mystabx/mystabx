@@ -8,6 +8,11 @@ import {
 } from "vue";
 import type { Tick, WsEnvelope } from "../api/types";
 import { normalizeInstCode } from "../data/instruments.stub";
+import {
+  hubActiveInstKey,
+  hubReconnect,
+  hubSubscribe,
+} from "./market/mdFeedHub";
 
 export type MdConnState =
   | "idle"
@@ -20,8 +25,6 @@ export type MdSource = "mock" | "ctp" | "";
 
 export type EnvLabel = "sim" | "live" | "—";
 
-const RECONNECT_MS = 1500;
-const MAX_RETRIES_BEFORE_ERROR = 5;
 /** Default tape ring buffer (guide §6.6 / §14). */
 const DEFAULT_TAPE_CAP = 500;
 const DEFAULT_UPDATE_MS = 50;
@@ -77,12 +80,8 @@ export function useMdSocket(opts: UseMdSocketOptions) {
   const stale = ref(false);
   const noteDismissed = ref(false);
 
-  let ws: WebSocket | null = null;
-  let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-  let intentionalClose = false;
-  let connectGeneration = 0;
-  let activeInstKey = "";
   let pausedBuffer: Tick[] = [];
+  let hub: ReturnType<typeof hubSubscribe> | null = null;
 
   /** Non-reactive pending quotes (latest-wins per inst). */
   const pendingQuotes = new Map<string, Tick>();
@@ -104,13 +103,6 @@ export function useMdSocket(opts: UseMdSocketOptions) {
     const q = buildInstQuery(opts.instruments.value);
     return q ? q.split(",").length : 0;
   });
-
-  function clearReconnect() {
-    if (reconnectTimer) {
-      clearTimeout(reconnectTimer);
-      reconnectTimer = null;
-    }
-  }
 
   function clearFlushTimer() {
     if (flushTimer) {
@@ -240,89 +232,17 @@ export function useMdSocket(opts: UseMdSocketOptions) {
     }
   }
 
-  function detachSocket() {
-    if (!ws) return;
-    const old = ws;
-    ws = null;
-    old.onopen = null;
-    old.onmessage = null;
-    old.onerror = null;
-    old.onclose = null;
-    try {
-      old.close();
-    } catch {
-      /* ignore */
-    }
-  }
-
-  function connect(reason: "open" | "reconnect" = "open") {
-    const instQuery = buildInstQuery(opts.instruments.value);
-    if (!instQuery) {
-      closeSocket(true);
-      connState.value = "idle";
-      activeInstKey = "";
-      return;
-    }
-
-    clearReconnect();
-    intentionalClose = false;
-    detachSocket();
-
-    const generation = ++connectGeneration;
-    activeInstKey = instQuery;
-    connState.value = reason === "reconnect" ? "reconnecting" : "connecting";
-    if (reason === "reconnect") stale.value = true;
-
-    const proto = location.protocol === "https:" ? "wss" : "ws";
-    const url = `${proto}://${location.host}/ws/md?inst=${encodeURIComponent(instQuery)}`;
-    ws = new WebSocket(url);
-
-    ws.onopen = () => {
-      /* wait for hello before clearing stale */
-    };
-
-    ws.onmessage = (ev) => {
-      if (generation !== connectGeneration) return;
-      try {
-        const body = JSON.parse(String(ev.data)) as WsEnvelope;
-        handleEnvelope(body);
-      } catch {
-        /* ignore non-JSON */
-      }
-    };
-
-    ws.onerror = () => {
-      /* onclose handles reconnect */
-    };
-
-    ws.onclose = () => {
-      if (generation !== connectGeneration) return;
-      ws = null;
-      if (intentionalClose) return;
-      stale.value = true;
-      retryCount.value += 1;
-      if (retryCount.value >= MAX_RETRIES_BEFORE_ERROR) {
-        connState.value = "error";
-      } else {
-        connState.value = "reconnecting";
-      }
-      reconnectTimer = setTimeout(() => connect("reconnect"), RECONNECT_MS);
-    };
-  }
-
   function reconnectNow() {
     retryCount.value = 0;
-    connect("reconnect");
+    hubReconnect();
   }
 
-  function closeSocket(intentional = true) {
-    intentionalClose = intentional;
-    connectGeneration += 1;
-    clearReconnect();
+  function closeSocket() {
     clearFlushTimer();
     pendingQuotes.clear();
     pendingTape = [];
-    detachSocket();
+    hub?.close();
+    hub = null;
   }
 
   function setTapePaused(paused: boolean) {
@@ -366,17 +286,21 @@ export function useMdSocket(opts: UseMdSocketOptions) {
     document.addEventListener("visibilitychange", onVisibility);
   }
 
+  hub = hubSubscribe(opts.instruments.value, {
+    onStatus(state, n) {
+      connState.value = state;
+      retryCount.value = n;
+      if (state === "reconnecting" || state === "error") stale.value = true;
+    },
+    onMessage(body) {
+      handleEnvelope(body);
+    },
+  });
+
   watch(
     () => buildInstQuery(opts.instruments.value),
-    (next, prev) => {
-      if (next === prev) return;
-      if (!next) {
-        closeSocket(true);
-        connState.value = "idle";
-        activeInstKey = "";
-        return;
-      }
-      connect(prev ? "reconnect" : "open");
+    (next) => {
+      hub?.update(next ? next.split(",") : []);
     },
   );
 
@@ -391,7 +315,7 @@ export function useMdSocket(opts: UseMdSocketOptions) {
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", onVisibility);
     }
-    closeSocket(true);
+    closeSocket();
   });
 
   return {
@@ -408,13 +332,12 @@ export function useMdSocket(opts: UseMdSocketOptions) {
     stale,
     noteDismissed,
     subscribedCount,
-    connect,
     reconnectNow,
     closeSocket,
     setTapePaused,
     clearTape,
     dismissNote,
     seedEnvFromHealth,
-    activeInstKey: () => activeInstKey,
+    activeInstKey: () => hubActiveInstKey(),
   };
 }

@@ -196,6 +196,29 @@ def iter_month_partitions(
     return months
 
 
+def _partition_sort_key(path: Path) -> tuple[int, int, int]:
+    """year=/month=/day= from a hive path; missing pieces stay 0."""
+    y = m = d = 0
+    for part in path.parts:
+        if part.startswith("year="):
+            y = _parse_hive_int(part, "year") or 0
+        elif part.startswith("month="):
+            m = _parse_hive_int(part, "month") or 0
+        elif part.startswith("day="):
+            d = _parse_hive_int(part, "day") or 0
+    return (y, m, d)
+
+
+def _trading_day_key(raw: Any) -> Optional[str]:
+    if isinstance(raw, datetime):
+        return raw.date().isoformat()
+    if isinstance(raw, date):
+        return raw.isoformat()
+    if isinstance(raw, str) and len(raw) >= 10:
+        return raw[:10]
+    return None
+
+
 def iter_day_partitions(
     root: Path,
     from_d: Optional[date],
@@ -437,12 +460,10 @@ def read_ticks_parquet(
     for root in roots:
         day_dirs.extend(iter_day_partitions(root, from_d, to_d))
 
-    if not day_dirs and not from_d and not to_d:
-        # Latest day only (intraday chart).
-        all_days: list[Path] = []
-        for root in roots:
-            all_days.extend(iter_day_partitions(root, None, None))
-        day_dirs = all_days[-1:] if all_days else []
+    if not from_d and not to_d and day_dirs:
+        # Intraday default: one latest partition. Listed tick is often
+        # year=/month=/part-*.parquet (no day=); do not walk older months.
+        day_dirs = [max(day_dirs, key=_partition_sort_key)]
 
     files = list_parquet_files(day_dirs, MAX_TICK_FILES)
     if not files:
@@ -457,8 +478,11 @@ def read_ticks_parquet(
         except Exception:
             continue
 
-        def sort_key(r: dict[str, Any]) -> str:
-            return str(r.get("datetime") or "")
+        def sort_key(r: dict[str, Any]) -> tuple[float, str]:
+            ts_raw = r.get("ts")
+            if isinstance(ts_raw, datetime):
+                return (ts_raw.timestamp(), "")
+            return (0.0, str(r.get("datetime") or ""))
 
         for raw in sorted(rows, key=sort_key):
             last = raw.get("last_price")
@@ -470,7 +494,10 @@ def read_ticks_parquet(
                 continue
             ts = _to_utc_seconds(raw.get("datetime"))
             if ts is None:
+                ts = _to_utc_seconds(raw.get("ts"))
+            if ts is None:
                 continue
+            td_s = _trading_day_key(raw.get("trading_day"))
             if from_d or to_d:
                 day = datetime.fromtimestamp(ts, tz=CN).date()
                 if from_d and day < from_d:
@@ -496,14 +523,24 @@ def read_ticks_parquet(
                     "l": last_f,
                     "c": last_f,
                     "v": delta,
+                    "td": td_s,
                 }
             else:
                 prev["h"] = max(prev["h"], last_f)
                 prev["l"] = min(prev["l"], last_f)
                 prev["c"] = last_f
                 prev["v"] += delta
+                if td_s:
+                    prev["td"] = td_s
 
     points = [by_ts[k] for k in sorted(by_ts)]
+    if not from_d and not to_d:
+        tagged = [str(p["td"]) for p in points if p.get("td")]
+        if tagged:
+            last_td = max(tagged)
+            points = [p for p in points if p.get("td") == last_td]
+    if len(points) > limit:
+        points = points[-limit:]
     sum_pv = 0.0
     sum_v = 0
     for p in points:
@@ -512,9 +549,7 @@ def read_ticks_parquet(
             sum_pv += p["c"] * dv
             sum_v += dv
         p["avg"] = (sum_pv / sum_v) if sum_v > 0 else p["c"]
-
-    if len(points) > limit:
-        points = points[-limit:]
+        p.pop("td", None)
     if not points:
         return [], "parquet_empty"
     return points, "history_parquet"

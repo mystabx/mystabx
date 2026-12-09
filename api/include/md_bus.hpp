@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cctype>
 #include <functional>
 #include <mutex>
 #include <optional>
@@ -11,6 +12,13 @@
 #include <json/json.h>
 
 namespace mystabx::md {
+
+inline std::string AsciiLower(std::string s) {
+  for (char& c : s) {
+    c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  }
+  return s;
+}
 
 // Thread-safe tick fan-out for WebSocket subscribers (no CTP types).
 class TickBus {

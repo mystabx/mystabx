@@ -7,7 +7,8 @@ import {
   formatPct,
   formatPrice,
   formatSigned,
-  sessionChange,
+  quoteBaseline,
+  quoteChange,
 } from "../../lib/format";
 import ContractInfoBar from "./ContractInfoBar.vue";
 import IntradayChart from "./IntradayChart.vue";
@@ -50,8 +51,10 @@ const isMain = computed(
       props.inst.toLowerCase() === props.cornMain.toLowerCase()),
 );
 
-const chg = computed(() =>
-  sessionChange(props.quote?.last, props.sessionBase),
+const chg = computed(() => quoteChange(props.quote, props.sessionBase));
+
+const chartBaseline = computed(() =>
+  quoteBaseline(props.quote, props.sessionBase),
 );
 
 const lastCls = computed(() => {
@@ -196,7 +199,7 @@ watch(
         :inst="inst"
         :quote="quote"
         :ticks="ticks"
-        :pre-close="sessionBase"
+        :pre-close="chartBaseline"
         :height="360"
         :max-data-points="20000"
         :update-interval-ms="50"

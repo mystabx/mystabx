@@ -1,6 +1,7 @@
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { fetchHealth } from "../api/health";
 import type { Tick, WsEnvelope } from "../api/types";
+import { hubSubscribe } from "./market/mdFeedHub";
 
 function normalizeTradingEnv(raw: string | undefined | null): "sim" | "live" | "" {
   const e = (raw || "").toLowerCase().trim();
@@ -18,9 +19,7 @@ export function useEnvChip() {
   const mdMode = ref("");
   const feedEnv = ref("");
 
-  let ws: WebSocket | null = null;
-  let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-  let intentionalClose = false;
+  let sub: ReturnType<typeof hubSubscribe> | null = null;
 
   const mdSource = computed(() => {
     const s = (tick.value?.source || mdMode.value || "").toLowerCase();
@@ -57,65 +56,25 @@ export function useEnvChip() {
     return mdSource.value || "";
   });
 
-  function clearReconnect() {
-    if (reconnectTimer) {
-      clearTimeout(reconnectTimer);
-      reconnectTimer = null;
+  function onHubMessage(body: WsEnvelope) {
+    const type = body.type;
+    const data = body.data || {};
+    if (body.env) feedEnv.value = body.env;
+    if (type === "hello") {
+      if (data.mode) mdMode.value = String(data.mode);
+      if (data.corn_main) cornInst.value = String(data.corn_main);
+      wsState.value = "connecting";
+      wsDetail.value = data.note || data.mode || "已连接";
+      return;
     }
-  }
-
-  function connectWs(inst: string) {
-    clearReconnect();
-    intentionalClose = false;
-    if (ws) {
-      ws.close();
-      ws = null;
+    if (type === "tick") {
+      const quote = data as Tick;
+      const want = cornInst.value.toLowerCase();
+      if (quote.inst && quote.inst.toLowerCase() !== want) return;
+      tick.value = quote;
+      wsState.value = "live";
+      if (quote.source) mdMode.value = quote.source;
     }
-    wsState.value = "connecting";
-    wsDetail.value = `订阅 ${inst}…`;
-    const proto = location.protocol === "https:" ? "wss" : "ws";
-    const url = `${proto}://${location.host}/ws/md?inst=${encodeURIComponent(inst)}`;
-    ws = new WebSocket(url);
-
-    ws.onopen = () => {
-      wsDetail.value = "已连接，等待行情…";
-    };
-
-    ws.onmessage = (ev) => {
-      try {
-        const body = JSON.parse(String(ev.data)) as WsEnvelope;
-        const type = body.type;
-        const data = body.data || {};
-        if (body.env) feedEnv.value = body.env;
-        if (type === "hello") {
-          if (data.mode) mdMode.value = data.mode;
-          if (data.corn_main) cornInst.value = data.corn_main;
-          wsDetail.value = data.note || data.mode || "已连接";
-          return;
-        }
-        if (type === "tick") {
-          tick.value = data as Tick;
-          wsState.value = "live";
-          if (data.source) mdMode.value = data.source;
-        }
-      } catch {
-        wsState.value = "error";
-        wsDetail.value = "消息解析失败";
-      }
-    };
-
-    ws.onerror = () => {
-      wsState.value = "error";
-      wsDetail.value = "WebSocket 错误";
-    };
-
-    ws.onclose = () => {
-      ws = null;
-      if (intentionalClose) return;
-      wsState.value = "error";
-      wsDetail.value = "WebSocket 断开，重连中…";
-      reconnectTimer = setTimeout(() => connectWs(cornInst.value), 1500);
-    };
   }
 
   onMounted(async () => {
@@ -127,16 +86,26 @@ export function useEnvChip() {
         feedEnv.value = health.env || health.md?.trading_env || health.md?.env_mode || "";
       }
     }
-    connectWs(cornInst.value);
+    sub = hubSubscribe([cornInst.value], {
+      onStatus(state) {
+        if (state === "error") {
+          wsState.value = "error";
+          wsDetail.value = "行情服务不可用";
+        } else if (state === "reconnecting") {
+          wsState.value = "error";
+          wsDetail.value = "WebSocket 断开，重连中…";
+        } else if (state === "connecting") {
+          wsState.value = "connecting";
+          wsDetail.value = `订阅 ${cornInst.value}…`;
+        }
+      },
+      onMessage: onHubMessage,
+    });
   });
 
   onUnmounted(() => {
-    intentionalClose = true;
-    clearReconnect();
-    if (ws) {
-      ws.close();
-      ws = null;
-    }
+    sub?.close();
+    sub = null;
   });
 
   return {

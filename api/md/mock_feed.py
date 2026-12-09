@@ -62,10 +62,20 @@ class MockFeed:
                 self._mid[inst] = mid
                 tick_size = _tick_size(inst)
                 last = _round_tick(mid, tick_size)
+                seed = _seed_mid(inst)
                 vol = int(10000 + (elapsed * 7) + random.randint(0, 20))
                 payload = {
                     "inst": inst,
                     "last": last,
+                    "open": seed,
+                    "high": max(seed, last),
+                    "low": min(seed, last),
+                    "preSettle": seed,
+                    "preClose": seed,
+                    "settle": seed,
+                    "limitUp": _round_tick(seed * 1.08, tick_size),
+                    "limitDown": _round_tick(seed * 0.92, tick_size),
+                    "oi": 120000,
                     "vol": vol,
                     "ts": now.isoformat(timespec="milliseconds"),
                     "source": "mock",

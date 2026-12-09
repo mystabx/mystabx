@@ -34,9 +34,21 @@ std::vector<Json::Value> TickBus::latest(
   std::vector<Json::Value> out;
   out.reserve(instruments.size());
   for (const auto& inst : instruments) {
+    const Json::Value* found = nullptr;
     auto it = latest_.find(inst);
     if (it != latest_.end()) {
-      out.push_back(it->second);
+      found = &it->second;
+    } else {
+      const auto key = AsciiLower(inst);
+      for (const auto& kv : latest_) {
+        if (AsciiLower(kv.first) == key) {
+          found = &kv.second;
+          break;
+        }
+      }
+    }
+    if (found) {
+      out.push_back(*found);
     }
   }
   return out;

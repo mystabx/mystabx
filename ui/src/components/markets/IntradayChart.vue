@@ -9,9 +9,9 @@ import {
   type IPriceLine,
   type LogicalRange,
 } from "lightweight-charts";
-import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
-import { fetchMdHistory } from "../../api/market";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import type { Tick } from "../../api/types";
+import { useBarFeed } from "../../composables/market/useBarFeed";
 import { useTheme } from "../../composables/useTheme";
 import { formatPrice } from "../../lib/format";
 import { liveTickChartTime, mapHistoryToIntraday } from "../../lib/chart/mapBars";
@@ -68,7 +68,18 @@ const error = ref("");
 const tip = ref("");
 const pointsRef = shallowRef<IntradayPoint[]>([]);
 
-let abort: AbortController | null = null;
+const tickPeriod = computed(() => "tick");
+const tickLimit = computed(() => props.maxDataPoints);
+const {
+  bars: historyBars,
+  loading: historyLoading,
+  error: historyError,
+  reload: reloadHistory,
+} = useBarFeed({
+  symbol: computed(() => props.inst),
+  period: tickPeriod,
+  limit: tickLimit,
+});
 let preCloseLine: IPriceLine | null = null;
 let fitted = false;
 let liveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -232,43 +243,19 @@ function applyPoints(points: IntradayPoint[], base?: number) {
   }
 }
 
-async function loadHistory() {
-  if (!props.inst) return;
-  abort?.abort();
-  abort = new AbortController();
-  loading.value = true;
-  error.value = "";
+function paintHistory() {
   fitted = false;
-  try {
-    const res = await fetchMdHistory({
-      symbol: props.inst,
-      period: "tick",
-      limit: props.maxDataPoints,
-      signal: abort.signal,
-    });
-    if (!res) {
-      if (!abort.signal.aborted) error.value = "分时加载失败";
-      return;
-    }
-    if (res.error && !res.bars?.length) {
-      error.value = res.error;
-      applyPoints([]);
-      return;
-    }
-    const points = mapHistoryToIntraday(res.bars || []);
-    const base =
-      props.preClose != null && props.preClose > 0
-        ? props.preClose
-        : points[0]?.price ?? baselinePrice();
-    applyPoints(points, base);
-  } finally {
-    loading.value = false;
-  }
+  const points = mapHistoryToIntraday(historyBars.value);
+  const base =
+    props.preClose != null && props.preClose > 0
+      ? props.preClose
+      : points[0]?.price ?? baselinePrice();
+  applyPoints(points, base);
 }
 
 function onRetry() {
   emit("retry");
-  void loadHistory();
+  void reloadHistory();
 }
 
 function applyLiveTick() {
@@ -322,12 +309,25 @@ function onVisibility() {
 }
 
 defineExpose({
-  refresh: loadHistory,
+  refresh: reloadHistory,
+});
+
+watch(historyLoading, (v) => {
+  loading.value = v;
+});
+watch(historyError, (v) => {
+  error.value = v || (v === "" ? "" : v);
+  if (!v && historyBars.value.length === 0 && !historyLoading.value) {
+    /* empty is a valid gap, not an error string */
+  }
+});
+watch(historyBars, () => {
+  paintHistory();
 });
 
 onMounted(() => {
   create();
-  void loadHistory();
+  paintHistory();
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", onVisibility);
   }
@@ -341,7 +341,6 @@ onBeforeUnmount(() => {
   liveTimer = null;
   if (crosshairRaf) cancelAnimationFrame(crosshairRaf);
   crosshairRaf = 0;
-  abort?.abort();
   destroyChart();
 });
 
@@ -349,7 +348,7 @@ watch(
   () => [props.inst, props.height] as const,
   () => {
     create();
-    void loadHistory();
+    paintHistory();
   },
 );
 

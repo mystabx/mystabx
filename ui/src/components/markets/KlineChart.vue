@@ -10,8 +10,8 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
-import { fetchMdHistory } from "../../api/market";
 import type { Tick } from "../../api/types";
+import { useBarFeed } from "../../composables/market/useBarFeed";
 import { useTheme } from "../../composables/useTheme";
 import { formatPrice } from "../../lib/format";
 import { macdFromBars } from "../../lib/chart/macd";
@@ -80,7 +80,6 @@ const source = ref("");
 const ohlcTip = ref("");
 const barsRef = shallowRef<BarData[]>([]);
 
-let abort: AbortController | null = null;
 let fitted = false;
 let liveTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingLive = false;
@@ -93,6 +92,22 @@ const isDaily = computed(() => props.timeframe === "1d");
 const periodParam = computed(() =>
   props.timeframe === "tick" ? "1m" : props.timeframe,
 );
+const historyLimit = computed(() =>
+  props.timeframe === "1m"
+    ? props.maxDataPoints
+    : Math.min(5000, props.maxDataPoints),
+);
+const {
+  bars: historyBars,
+  loading: historyLoading,
+  error: historyError,
+  source: historySource,
+  reload: reloadHistory,
+} = useBarFeed({
+  symbol: computed(() => props.inst),
+  period: periodParam,
+  limit: historyLimit,
+});
 
 function priceFormat() {
   return {
@@ -315,42 +330,14 @@ function applyBars(bars: BarData[]) {
   }
 }
 
-async function loadHistory() {
-  if (!props.inst || props.timeframe === "tick") return;
-  abort?.abort();
-  abort = new AbortController();
-  loading.value = true;
-  error.value = "";
+function paintHistory() {
   fitted = false;
-  try {
-    const res = await fetchMdHistory({
-      symbol: props.inst,
-      period: periodParam.value,
-      limit:
-        props.timeframe === "1m"
-          ? props.maxDataPoints
-          : Math.min(5000, props.maxDataPoints),
-      signal: abort.signal,
-    });
-    if (!res) {
-      if (!abort.signal.aborted) error.value = "历史加载失败";
-      return;
-    }
-    if (res.error && !res.bars?.length) {
-      error.value = res.error;
-      applyBars([]);
-      return;
-    }
-    source.value = res.source || "";
-    applyBars(mapHistoryToBars(res.bars || [], periodParam.value));
-  } finally {
-    loading.value = false;
-  }
+  applyBars(mapHistoryToBars(historyBars.value, periodParam.value));
 }
 
 function onRetry() {
   emit("retry");
-  void loadHistory();
+  void reloadHistory();
 }
 
 /** Merge live quote into last minute bar (non-daily); coalesced by updateIntervalMs. */
@@ -430,12 +417,25 @@ function onVisibility() {
 }
 
 defineExpose({
-  refresh: loadHistory,
+  refresh: reloadHistory,
+});
+
+watch(historyLoading, (v) => {
+  loading.value = v;
+});
+watch(historyError, (v) => {
+  error.value = v;
+});
+watch(historySource, (v) => {
+  source.value = v;
+});
+watch(historyBars, () => {
+  paintHistory();
 });
 
 onMounted(() => {
   create();
-  void loadHistory();
+  paintHistory();
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", onVisibility);
   }
@@ -447,7 +447,6 @@ onBeforeUnmount(() => {
   }
   if (liveTimer) clearTimeout(liveTimer);
   liveTimer = null;
-  abort?.abort();
   destroyChart();
 });
 
@@ -462,7 +461,7 @@ watch(
     ] as const,
   () => {
     create();
-    void loadHistory();
+    paintHistory();
   },
 );
 

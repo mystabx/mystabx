@@ -79,7 +79,7 @@ export type SessionChange = {
   dir: "" | "chg-up" | "chg-down" | "chg-flat";
 };
 
-/** Change vs session baseline (first last seen). No pre_settle in tick envelope. */
+/** Change vs an explicit baseline (昨结 / 昨收 / 会话首笔). */
 export function sessionChange(
   last: number | null | undefined,
   base: number | null | undefined,
@@ -90,4 +90,49 @@ export function sessionChange(
   const abs = Number(last) - Number(base);
   const pct = (abs / Number(base)) * 100;
   return { abs, pct, dir: tickDir(last, base) };
+}
+
+export type QuoteLike = {
+  last?: number | null;
+  preSettle?: number | null;
+  preClose?: number | null;
+  open?: number | null;
+  high?: number | null;
+  low?: number | null;
+};
+
+function finiteOrNull(v: number | null | undefined): number | null {
+  if (v == null || !Number.isFinite(Number(v))) return null;
+  return Number(v);
+}
+
+/** 昨结, then 昨收, then the session's first last. Zero is not a price. */
+export function quoteBaseline(
+  quote: QuoteLike | null | undefined,
+  sessionBase: number | null | undefined,
+): number | null {
+  const pre = finiteOrNull(quote?.preSettle);
+  if (pre != null && pre !== 0) return pre;
+  const prevClose = finiteOrNull(quote?.preClose);
+  if (prevClose != null && prevClose !== 0) return prevClose;
+  const session = finiteOrNull(sessionBase);
+  if (session != null && session !== 0) return session;
+  return null;
+}
+
+export function quoteChange(
+  quote: QuoteLike | null | undefined,
+  sessionBase: number | null | undefined,
+): SessionChange {
+  return sessionChange(quote?.last, quoteBaseline(quote, sessionBase));
+}
+
+/** Exchange field when it is a real price; otherwise the session fallback. */
+export function preferPrice(
+  primary: number | null | undefined,
+  fallback: number | null | undefined,
+): number | null {
+  const main = finiteOrNull(primary);
+  if (main != null && main !== 0) return main;
+  return finiteOrNull(fallback);
 }

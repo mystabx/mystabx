@@ -95,6 +95,7 @@ GET /api/md/history?symbol=rb主力连续&period=1m&kind=continuous&from=2024-01
 - **禁止**对 `data/history/tick` 做全树 `rglob`。  
 - `5m`/`15m`/`30m`/`1h` 由 **1m** 聚合（`minute5` 数据集过稀）。  
 - tick 的 `volume` 为累计值，接口返回**差分**；同秒多笔合并为一点（满足图表严格升序）。
+- 未传 `from`/`to` 时，分时只读**最新一个**分区（`day=` 或无日分区时的最新 `month=` 文件），并按 `trading_day` 留最后一个交易日。时间列认 `datetime`，没有则认 `ts`。
 
 依赖（可选但推荐）：
 
@@ -108,9 +109,9 @@ python3 -m pip install --user 'pyarrow>=14'
 
 | 路径 | 角色 |
 | --- | --- |
-| Vite 开发 | `ui/vite-md-history-middleware.ts` → `python3 -m md.history_cli` |
+| Vite 开发 | `ui/vite-md-history-middleware.ts` → 能 `import pyarrow` 的 Python（`MYSTABX_PYTHON` 优先）跑 `md.history_cli` |
 | Python 桥 | `api/dev_server.py` → `md.history.history_payload` |
-| C++ `server_api` | **尚未**暴露同路由（远期 Arrow/自研 reader） |
+| C++ `server_api` | `GET /api/md/history` 与 `/md/history`：工作线程 `posix_spawn` 同一 `md.history_cli`（不链接 Arrow / Thost）。改动后需重启 `./start.sh` |
 
 冒烟：
 
@@ -129,7 +130,6 @@ cd api && PYTHONPATH=. python3 -m md.history_cli symbol=RB2701 period=1m from=20
 
 **延期**
 
-- C++ `server_api` 内嵌 history（Arrow C++ 或管道调 Python）  
 - SQLite 热点写穿缓存、无限历史 `next` 游标分页  
 - 主连换月 marker、缺口 whitespace、郑商所三位代码特殊映射表全覆盖  
 - 全量 tick 年跨度一次拉齐（必须按日分页）

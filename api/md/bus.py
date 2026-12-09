@@ -47,7 +47,15 @@ class TickBus:
             if instruments is None:
                 return list(self._latest.values())
             wanted = {i.strip() for i in instruments if i and i.strip()}
-            return [self._latest[i] for i in wanted if i in self._latest]
+            by_lower = {k.lower(): v for k, v in self._latest.items()}
+            out: List[Dict[str, Any]] = []
+            for inst in wanted:
+                hit = self._latest.get(inst)
+                if hit is None:
+                    hit = by_lower.get(inst.lower())
+                if hit is not None:
+                    out.append(hit)
+            return out
 
     def subscribe(self, maxsize: int = 256) -> queue.Queue:
         q: queue.Queue = queue.Queue(maxsize=maxsize)

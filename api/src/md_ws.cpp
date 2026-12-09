@@ -63,6 +63,11 @@ void MdWsController::handleNewConnection(
 
   ConnState st;
   st.instruments = instruments;
+  std::unordered_set<std::string> lower_instruments;
+  lower_instruments.reserve(instruments.size());
+  for (const auto& inst : instruments) {
+    lower_instruments.insert(md::AsciiLower(inst));
+  }
 
   // Snapshot + hello first.
   {
@@ -85,13 +90,13 @@ void MdWsController::handleNewConnection(
 
   const auto weak = std::weak_ptr(conn);
   st.sub_id = rt.bus.subscribe(
-      [weak, instruments](const Json::Value& tick) {
+      [weak, lower_instruments](const Json::Value& tick) {
         auto c = weak.lock();
         if (!c || !c->connected()) {
           return;
         }
         const auto inst = tick.get("inst", "").asString();
-        if (instruments.count(inst) == 0) {
+        if (lower_instruments.count(md::AsciiLower(inst)) == 0) {
           return;
         }
         const auto seq = tick.get("seq", 0).asUInt64();

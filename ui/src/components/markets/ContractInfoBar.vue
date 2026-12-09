@@ -6,7 +6,8 @@ import {
   formatPrice,
   formatSigned,
   formatVol,
-  sessionChange,
+  preferPrice,
+  quoteChange,
 } from "../../lib/format";
 
 const props = defineProps<{
@@ -19,9 +20,9 @@ const props = defineProps<{
   stale?: boolean;
 }>();
 
-const chg = computed(() =>
-  sessionChange(props.quote?.last, props.sessionBase),
-);
+const chg = computed(() => quoteChange(props.quote, props.sessionBase));
+const highPx = computed(() => preferPrice(props.quote?.high, props.sessionHigh));
+const lowPx = computed(() => preferPrice(props.quote?.low, props.sessionLow));
 
 const lastCls = computed(() => chg.value.dir);
 </script>
@@ -41,11 +42,11 @@ const lastCls = computed(() => chg.value.dir);
     </div>
     <div class="cib-item">
       <span class="cib-lbl">高</span>
-      <span class="cib-val up">{{ formatPrice(sessionHigh) }}</span>
+      <span class="cib-val up">{{ formatPrice(highPx) }}</span>
     </div>
     <div class="cib-item">
       <span class="cib-lbl">低</span>
-      <span class="cib-val dn">{{ formatPrice(sessionLow) }}</span>
+      <span class="cib-val dn">{{ formatPrice(lowPx) }}</span>
     </div>
     <div class="cib-item">
       <span class="cib-lbl">成交</span>

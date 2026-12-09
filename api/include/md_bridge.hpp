@@ -35,9 +35,14 @@ class MdBridge {
 
  private:
   void start_mock_locked(const std::unordered_set<std::string>& instruments);
-  void start_ctp_locked(const std::unordered_set<std::string>& instruments);
+  // posix_spawn mystabx-md-feed. Safe to call off the main thread.
+  bool spawn_ctp_child(std::string* err);
+  void ctp_supervisor();
+  void reap_child();
+  void write_subscribe(const std::string& inst);
   void mock_loop();
-  void ctp_reader_loop();
+  // Returns true when at least one JSON line was published.
+  bool ctp_reader_loop();
 
   TickBus& bus_;
   Settings settings_;
@@ -50,7 +55,9 @@ class MdBridge {
   std::thread worker_;
   // pipe ends for md-feed child (posix).
   int child_stdout_fd_ = -1;
+  int child_stdin_fd_ = -1;
   pid_t child_pid_ = -1;
+  std::mutex write_mu_;
   std::unordered_set<std::string> instruments_;
 };
 
