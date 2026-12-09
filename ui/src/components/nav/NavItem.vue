@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { RouterLink } from "vue-router";
+import { RouterLink, useRoute } from "vue-router";
 import SideNavIcon from "./SideNavIcon.vue";
 import type { NavItemDef } from "./navConfig";
 import { useDocsCounts } from "../../composables/useDocsCounts";
@@ -10,6 +10,7 @@ const props = withDefaults(
   { showCount: true },
 );
 
+const route = useRoute();
 const { countFor } = useDocsCounts();
 
 const routeName = computed(() => props.item.routeName || props.item.slug);
@@ -18,6 +19,27 @@ const displayCount = computed(() => {
   // Badge items (e.g. Ebook / 规划中) keep the badge; counts are for Browse.
   if (props.item.badge) return undefined;
   return countFor(props.item.slug, props.item.count);
+});
+
+const linkTo = computed(() => {
+  const doc = props.item.defaultDoc;
+  if (doc) {
+    return {
+      name: "docs-article",
+      params: { slug: props.item.slug, name: doc },
+    };
+  }
+  return { name: routeName.value };
+});
+
+/** Keep sidebar highlight on category catalog or any article under the slug. */
+const slugSectionActive = computed(() => {
+  if (!props.item.defaultDoc) return false;
+  if (route.name === props.item.slug) return true;
+  return (
+    route.name === "docs-article" &&
+    String(route.params.slug || "") === props.item.slug
+  );
 });
 </script>
 
@@ -35,15 +57,21 @@ const displayCount = computed(() => {
   </span>
   <RouterLink
     v-else
-    class="side-a"
-    active-class="is-active"
-    exact-active-class="is-active"
-    draggable="false"
-    :to="{ name: routeName }"
+    v-slot="{ href, navigate, isActive }"
+    custom
+    :to="linkTo"
   >
-    <SideNavIcon :name="item.icon" />
-    <span class="side-label">{{ item.label }}</span>
-    <span v-if="displayCount != null" class="side-n">{{ displayCount }}</span>
-    <span v-else-if="item.badge" class="side-new">{{ item.badge }}</span>
+    <a
+      :href="href"
+      class="side-a"
+      :class="{ 'is-active': item.defaultDoc ? slugSectionActive : isActive }"
+      draggable="false"
+      @click="navigate"
+    >
+      <SideNavIcon :name="item.icon" />
+      <span class="side-label">{{ item.label }}</span>
+      <span v-if="displayCount != null" class="side-n">{{ displayCount }}</span>
+      <span v-else-if="item.badge" class="side-new">{{ item.badge }}</span>
+    </a>
   </RouterLink>
 </template>

@@ -17,8 +17,8 @@
 | 浏览 | 配置 | `config/` |
 | 浏览 | 接口约定 | `api/` |
 | 浏览 | 专题 | `topics/` |
-| 学习 | 系统学习 | `learn/` |
-| 学习 | 搭建手册 | `playbook/` |
+| 学习 | 系统学习 | `learn/`（默认文：`operations-manual.md` 操作手册） |
+| 学习 | 搭建手册 | `playbook/`（默认文：`architecture.md` 架构文档；≠ 操作手册） |
 
 ## 根目录保留
 
@@ -34,5 +34,8 @@
 - `GET /api/docs/{slug}` — 该目录 md 列表  
 - `GET /api/docs/{slug}/{name}` — 正文（markdown）  
 - 前端：`#/{slug}` 分类页（标题+计数、摘要、搜索/排序、卡片网格），`#/{slug}/{name}` 渲染  
+- 「系统学习」侧栏点击默认打开 `#/learn/operations-manual`；分类页仍为 `#/learn`。用户可见功能变更须同步操作手册，见 [guides/ops-manual-sync.md](guides/ops-manual-sync.md) 与根目录 `AGENTS.md`。  
+- 「搭建手册」侧栏点击默认打开 `#/playbook/architecture`；分类页仍为 `#/playbook`。  
+
 
 量化平台演示（后台）使用同一套壳层，侧栏为 **固定菜单**（见 [product-design.md](product-design.md) §12），**不**映射本目录子文件夹，与本约定无关。

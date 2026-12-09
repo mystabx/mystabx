@@ -13,6 +13,11 @@ export type NavItemDef = {
   routeName?: string;
   /** Hash path without `#` (e.g. `/backend/markets`). Defaults to `/{slug}`. */
   path?: string;
+  /**
+   * Portal docs: sidebar click opens this article stem first (still under `docs/<slug>/`).
+   * Catalog remains at `/{slug}`; breadcrumb can return there.
+   */
+  defaultDoc?: string;
 };
 
 export type NavGroupDef = {
@@ -37,9 +42,24 @@ export const browseNav: NavItemDef[] = [
 ];
 
 export const learnNav: NavItemDef[] = [
-  { label: "系统学习", slug: "learn", icon: "learn", path: "/learn" },
+  {
+    label: "系统学习",
+    slug: "learn",
+    icon: "learn",
+    path: "/learn/operations-manual",
+    /** 操作手册；≠ 搭建手册 playbook */
+    defaultDoc: "operations-manual",
+  },
   { label: "社区", slug: "community", icon: "community", later: true, badge: "规划中", path: "/community" },
-  { label: "搭建手册", slug: "playbook", icon: "playbook", badge: "Ebook", path: "/playbook" },
+  {
+    label: "搭建手册",
+    slug: "playbook",
+    icon: "playbook",
+    badge: "Ebook",
+    path: "/playbook/architecture",
+    /** 架构文档；≠ 系统学习操作手册 */
+    defaultDoc: "architecture",
+  },
 ];
 
 /** 量化平台演示（后台）侧栏首页 — 固定菜单，不读 docs/。 */

@@ -12,8 +12,8 @@ export const docsCategorySummary: Record<string, string> = {
   config: "仿真 / 实盘 profile、前置地址、端口与凭证存放约定（凭证不进仓库）。",
   api: "本站 REST / WebSocket / schemas 接口与消息约定目录。",
   topics: "编辑整理的有序专题合集：入门路径、仿真→实盘、策略与品种笔记。",
-  learn: "系统化学习路径：期货与 CTP 基础、参考实现架构、策略与风控概念。",
-  playbook: "从零搭建 → 本地跑通 → 仿真行情 / 交易 → 实盘前检查的操作手册。",
+  learn: "默认打开操作手册（量化平台演示用法）；另含系统化学习索引。与「搭建手册」分轨。",
+  playbook: "默认打开架构文档；从零搭建 → 本地跑通 → 仿真 → 实盘前检查（Ebook）。≠ 系统学习操作手册。",
 };
 
 export const docsCategoryGroup: Record<string, "browse" | "learn"> = {
