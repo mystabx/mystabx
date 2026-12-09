@@ -79,11 +79,11 @@ mystabx/
 
 ## 界面预览
 
-后台量化演示壳（侧栏含工作台 / 行情 / 自选入口）与行情页示意（本机仿真连接时截取；分时 / K 线历史 bar 仍为占位）：
+后台量化演示壳（侧栏含工作台 / 行情 / 自选入口）与行情页示意（**深色模式**；本机仿真连接时截取）：
 
-| 工作台壳层 | 行情三区 | 主力合约列表 |
+| 工作台壳层（深色） | 行情三区（深色） | 主连合约列表（深色） |
 | --- | --- | --- |
-| ![后台壳层：侧栏工作台与行情](docs/assets/screenshots/ui-backend-shell.png) | ![行情页：自选/主报价/盘口与 Tick](docs/assets/screenshots/ui-backend-markets.png) | ![主力合约列表与主报价区](docs/assets/screenshots/ui-markets-main-contracts.png) |
+| ![后台壳层：侧栏工作台与行情（深色模式）](docs/assets/screenshots/ui-backend-shell.png) | ![行情页：自选/主报价/盘口与 Tick（深色模式）](docs/assets/screenshots/ui-backend-markets.png) | ![主连合约列表与主报价区（深色模式）](docs/assets/screenshots/ui-markets-main-contracts.png) |
 
 更多截图目录：[docs/assets/screenshots/](docs/assets/screenshots/)。
 
