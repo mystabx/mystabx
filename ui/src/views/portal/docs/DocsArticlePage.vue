@@ -158,24 +158,40 @@ watch(
 
 <style scoped>
 .docs-article {
+  /* Crumb sticks under TopBar; headings offset for hash / ?s= scroll */
+  --docs-crumb-offset: calc(var(--head-h) + 48px);
   padding: 24px var(--gutter) 56px;
   max-width: 780px;
 }
 .docs-crumb {
+  position: sticky;
+  top: var(--head-h);
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   font-size: 13px;
   color: var(--muted);
-  margin-bottom: 16px;
+  margin: -8px calc(-1 * var(--gutter)) 16px;
+  padding: 10px var(--gutter);
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--rule) 55%, transparent);
 }
 .docs-crumb a {
   color: var(--accent);
   font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition:
+    color var(--motion-med, 180ms) var(--ease, ease),
+    text-decoration-color var(--motion-med, 180ms) var(--ease, ease);
 }
 .docs-crumb a:hover {
-  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 70%, transparent);
 }
 .docs-status {
   color: var(--muted);
@@ -196,7 +212,12 @@ watch(
   letter-spacing: -0.02em;
   margin: 1.25em 0 0.5em;
   line-height: 1.2;
-  scroll-margin-top: 72px;
+}
+.md-body :deep(h1),
+.md-body :deep(h2),
+.md-body :deep(h3),
+.md-body :deep(h4) {
+  scroll-margin-top: var(--docs-crumb-offset);
 }
 .md-body :deep(h1) {
   font-size: clamp(1.55rem, 2.3vw, 1.95rem);
@@ -220,7 +241,17 @@ watch(
 .md-body :deep(a) {
   color: var(--accent);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  transition:
+    color var(--motion-med, 180ms) var(--ease, ease),
+    text-decoration-color var(--motion-med, 180ms) var(--ease, ease),
+    text-underline-offset var(--motion-fast, 120ms) var(--ease, ease);
+}
+.md-body :deep(a:hover) {
+  text-decoration-color: var(--accent);
+  text-underline-offset: 4px;
 }
 .md-body :deep(code) {
   font-family: var(--font-code);
