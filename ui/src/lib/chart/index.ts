@@ -12,7 +12,12 @@ export {
   CHART_UP_VOL,
   CHART_WARN,
   candleColors,
+  chartColors,
+  chartOptionsFor,
   darkChartOptions,
+  lightChartOptions,
+  type ChartColorSet,
+  type ChartThemeMode,
 } from "./theme";
 export { mapHistoryToBars, mapHistoryToIntraday, liveTickChartTime } from "./mapBars";
 export { macdFromBars } from "./macd";

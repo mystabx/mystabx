@@ -12,6 +12,7 @@ import {
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { fetchMdHistory } from "../../api/market";
 import type { Tick } from "../../api/types";
+import { useTheme } from "../../composables/useTheme";
 import { formatPrice } from "../../lib/format";
 import { macdFromBars } from "../../lib/chart/macd";
 import { mapHistoryToBars, liveTickChartTime } from "../../lib/chart/mapBars";
@@ -21,11 +22,13 @@ import {
   CHART_UP_VOL,
   CHART_WARN,
   candleColors,
-  darkChartOptions,
+  chartOptionsFor,
 } from "../../lib/chart/theme";
 import type { BarData } from "../../lib/chart/types";
 import { upsertBar } from "../../lib/chart/upsert";
 import { timeframeMs, type TimeframeId } from "../../lib/chart/timeframes";
+
+const { theme } = useTheme();
 
 const props = withDefaults(
   defineProps<{
@@ -123,11 +126,12 @@ function create() {
   if (!host.value) return;
   destroyChart();
   const conflate = useConflation();
+  const skin = chartOptionsFor(theme.value);
   const chart = createChart(host.value, {
-    ...darkChartOptions,
+    ...skin,
     height: props.height,
     timeScale: {
-      ...darkChartOptions.timeScale,
+      ...skin.timeScale,
       timeVisible: !isDaily.value,
       enableConflation: conflate,
       precomputeConflationOnInit: conflate,
@@ -462,6 +466,21 @@ watch(
   },
 );
 
+watch(theme, (mode) => {
+  const skin = chartOptionsFor(mode);
+  chartRef.value?.applyOptions({
+    layout: skin.layout,
+    grid: skin.grid,
+    rightPriceScale: skin.rightPriceScale,
+    timeScale: {
+      ...skin.timeScale,
+      timeVisible: !isDaily.value,
+      enableConflation: useConflation(),
+      precomputeConflationOnInit: useConflation(),
+    },
+  });
+});
+
 watch(
   () => props.quote?.last,
   () => scheduleLiveTick(),
@@ -504,8 +523,8 @@ watch(
   flex-direction: column;
   min-height: 0;
   flex: 1;
-  border: 1px solid color-mix(in srgb, var(--mx-border, var(--rule)) 75%, transparent);
-  background: var(--mx-bg);
+  border: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+  background: var(--surface);
   overflow: hidden;
   contain: layout paint;
 }
@@ -530,23 +549,23 @@ watch(
 }
 
 .kc-ohlc {
-  color: var(--mx-text);
+  color: var(--ink);
 }
 
 .kc-status {
-  color: var(--mx-muted, var(--muted));
+  color: var(--muted);
 }
 
 .kc-status.err {
-  color: var(--mx-warn, var(--warn));
+  color: var(--warn);
 }
 
 .kc-retry {
   pointer-events: auto;
   appearance: none;
-  border: 1px solid var(--mx-border, var(--rule));
-  background: var(--mx-panel, var(--surface));
-  color: var(--mx-text, var(--ink));
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--ink);
   border-radius: 4px;
   padding: 1px 8px;
   font: inherit;
@@ -556,12 +575,12 @@ watch(
 }
 
 .kc-retry:focus-visible {
-  outline: 2px solid var(--mx-accent);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
 .kc-src {
-  color: var(--mx-muted, var(--faint));
+  color: var(--faint);
   font-weight: 550;
 }
 </style>

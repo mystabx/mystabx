@@ -12,6 +12,7 @@ import {
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { fetchMdHistory } from "../../api/market";
 import type { Tick } from "../../api/types";
+import { useTheme } from "../../composables/useTheme";
 import { formatPrice } from "../../lib/format";
 import { liveTickChartTime, mapHistoryToIntraday } from "../../lib/chart/mapBars";
 import {
@@ -20,9 +21,12 @@ import {
   CHART_UP,
   CHART_UP_VOL,
   CHART_WARN,
-  darkChartOptions,
+  chartColors,
+  chartOptionsFor,
 } from "../../lib/chart/theme";
 import type { IntradayPoint } from "../../lib/chart/types";
+
+const { theme } = useTheme();
 
 const props = withDefaults(
   defineProps<{
@@ -99,11 +103,13 @@ function create() {
   if (!host.value) return;
   destroyChart();
   const base = baselinePrice() || 1;
+  const skin = chartOptionsFor(theme.value);
+  const colors = chartColors(theme.value);
   const chart = createChart(host.value, {
-    ...darkChartOptions,
+    ...skin,
     height: props.height,
     timeScale: {
-      ...darkChartOptions.timeScale,
+      ...skin.timeScale,
       timeVisible: true,
       secondsVisible: true,
     },
@@ -152,7 +158,7 @@ function create() {
   if (props.preClose != null && props.preClose > 0) {
     preCloseLine = price.createPriceLine({
       price: props.preClose,
-      color: "rgba(201,209,217,.55)",
+      color: colors.preCloseLine,
       lineWidth: 1,
       lineStyle: 2,
       axisLabelVisible: true,
@@ -347,6 +353,38 @@ watch(
   },
 );
 
+watch(theme, (mode) => {
+  const skin = chartOptionsFor(mode);
+  chartRef.value?.applyOptions({
+    layout: skin.layout,
+    grid: skin.grid,
+    rightPriceScale: skin.rightPriceScale,
+    timeScale: {
+      ...skin.timeScale,
+      timeVisible: true,
+      secondsVisible: true,
+    },
+  });
+  const v = props.preClose;
+  if (v != null && v > 0 && priceRef.value) {
+    if (preCloseLine) {
+      try {
+        priceRef.value.removePriceLine(preCloseLine);
+      } catch {
+        /* ignore */
+      }
+    }
+    preCloseLine = priceRef.value.createPriceLine({
+      price: v,
+      color: chartColors(mode).preCloseLine,
+      lineWidth: 1,
+      lineStyle: 2,
+      axisLabelVisible: true,
+      title: "昨收",
+    });
+  }
+});
+
 watch(
   () => props.preClose,
   (v) => {
@@ -361,7 +399,7 @@ watch(
       }
       preCloseLine = priceRef.value.createPriceLine({
         price: v,
-        color: "rgba(201,209,217,.55)",
+        color: chartColors(theme.value).preCloseLine,
         lineWidth: 1,
         lineStyle: 2,
         axisLabelVisible: true,
@@ -417,8 +455,8 @@ watch(
   flex-direction: column;
   min-height: 0;
   flex: 1;
-  border: 1px solid color-mix(in srgb, var(--mx-border, var(--rule)) 75%, transparent);
-  background: var(--mx-bg);
+  border: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+  background: var(--surface);
   overflow: hidden;
 }
 
@@ -442,23 +480,23 @@ watch(
 
 .ic-tip {
   font-family: var(--font-code);
-  color: var(--mx-text);
+  color: var(--ink);
 }
 
 .ic-status {
-  color: var(--mx-muted, var(--muted));
+  color: var(--muted);
 }
 
 .ic-status.err {
-  color: var(--mx-warn, var(--warn));
+  color: var(--warn);
 }
 
 .ic-retry {
   pointer-events: auto;
   appearance: none;
-  border: 1px solid var(--mx-border, var(--rule));
-  background: var(--mx-panel, var(--surface));
-  color: var(--mx-text, var(--ink));
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--ink);
   border-radius: 4px;
   padding: 1px 8px;
   font: inherit;
@@ -468,7 +506,7 @@ watch(
 }
 
 .ic-retry:focus-visible {
-  outline: 2px solid var(--mx-accent);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
