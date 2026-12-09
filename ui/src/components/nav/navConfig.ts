@@ -13,6 +13,8 @@ export type NavItemDef = {
   routeName?: string;
   /** Hash path without `#` (e.g. `/backend/markets`). Defaults to `/{slug}`. */
   path?: string;
+  /** Nested backend items (e.g. 设置 → 环境管理 / 数据配置). */
+  children?: NavItemDef[];
   /**
    * Portal docs: sidebar click opens this article stem first (still under `docs/<slug>/`).
    * Catalog remains at `/{slug}`; breadcrumb can return there.
@@ -151,6 +153,22 @@ export const backendNavGroups: NavGroupDef[] = [
         icon: "config",
         routeName: "backend-settings",
         path: "/backend/settings",
+        children: [
+          {
+            label: "环境管理",
+            slug: "backend-settings-environments",
+            icon: "brokers",
+            routeName: "backend-settings-environments",
+            path: "/backend/settings/environments",
+          },
+          {
+            label: "数据配置",
+            slug: "backend-settings-data",
+            icon: "marketdata",
+            routeName: "backend-settings-data",
+            path: "/backend/settings/data-sources",
+          },
+        ],
       },
       {
         label: "个人资料",
@@ -179,8 +197,12 @@ export const docsSlugs: string[] = [
   ...learnNav.filter((n) => !n.later).map((n) => n.slug),
 ];
 
+function withChildren(items: NavItemDef[]): NavItemDef[] {
+  return items.flatMap((item) => [item, ...(item.children ?? [])]);
+}
+
 export const iaLabels: Record<string, string> = Object.fromEntries(
-  [homeNav, ...browseNav, ...learnNav, backendHomeNav, ...backendNav].map((n) => [
+  withChildren([homeNav, ...browseNav, ...learnNav, backendHomeNav, ...backendNav]).map((n) => [
     n.slug,
     n.label,
   ]),

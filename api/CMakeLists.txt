@@ -28,6 +28,7 @@ add_executable(server_api
   src/md_bridge.cpp
   src/md_history.cpp
   src/md_ws.cpp
+  src/settings_api.cpp
 )
 
 target_compile_features(server_api PRIVATE cxx_std_20)

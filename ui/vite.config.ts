@@ -4,6 +4,7 @@ import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { mystabxDocsMiddleware } from "./vite-docs-middleware";
 import { mystabxMdHistoryMiddleware } from "./vite-md-history-middleware";
+import { mystabxSettingsMiddleware } from "./vite-settings-middleware";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -11,11 +12,13 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 // /api/docs* is served from repo docs/ in Vite so the portal docs browser
 // works even when the running server_api binary predates those routes.
 // /api/md/history via Python md.history_cli (Parquet + SQLite/CSV) until C++ exposes it.
+// /api/settings/* via api/settings_catalog.py so the page works before server_api is rebuilt.
 export default defineConfig({
   plugins: [
     vue(),
     mystabxDocsMiddleware(repoRoot),
     mystabxMdHistoryMiddleware(repoRoot),
+    mystabxSettingsMiddleware(repoRoot),
   ],
   build: {
     rollupOptions: {

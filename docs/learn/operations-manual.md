@@ -81,7 +81,7 @@ access: all
 
 ## 5. 交易台与其他模块（壳）
 
-下列侧栏项目前为**占位壳**（`BackendStubPage`），规格见产品设计 §12.7–§12.14；实现后须回写本节与对应小节。
+下列侧栏项里，**设置**已有环境管理与数据配置（见 §5.1）。其余仍是占位壳（`BackendStubPage`），规格见产品设计 §12.7–§12.14；实现后须回写本节。
 
 | 侧栏 | 路径 | 现状 |
 | --- | --- | --- |
@@ -91,10 +91,65 @@ access: all
 | 回测 | `#/backend/backtest` | 壳 |
 | 策略 | `#/backend/algo` | 壳 |
 | 分析 | `#/backend/analytics` | 壳 |
-| 设置 | `#/backend/settings` | 壳 |
+| 设置 | `#/backend/settings` | 进入环境管理；子页见 §5.1 |
 | 个人资料 | `#/backend/profile` | 壳（退出等可复用用户菜单） |
 
-行情页「去交易台」会跳到 `#/backend/trading?inst=<合约>`。
+行情页「去交易台」会跳到 `#/backend/trading?inst=<合约>`。后台用户菜单「设置」进入环境管理。门户里同一菜单项仍是提示，不跳后台。
+
+---
+
+## 5.1 设置：环境管理与数据配置
+
+侧栏「系统 → 设置」下有两项，页内页签相同：
+
+| 子页 | 路径 |
+| --- | --- |
+| 环境管理 | `#/backend/settings/environments` |
+| 数据配置 | `#/backend/settings/data-sources` |
+
+打开 `#/backend/settings` 会进环境管理。
+
+状态三种：
+
+| 标记 | 含义 |
+| --- | --- |
+| 已对接 | 已有配置模板、代码路径，或数据清单能对上 |
+| 可对接 | 目录已留，客户端或独立 profile 还没接上运行链路 |
+| 规划中 | 架构预留，没有配置槽，开关不可用 |
+
+卡片上的**启用 / 停用**只写在这台浏览器（`localStorage`）。它不改 `*.local.toml`，也不切换正在跑的 CTP 或数据进程。要让柜台配置生效，仍是改本地配置后重启 API。口令、Token、AppID、认证码不会出现在页面上。
+
+### 环境管理
+
+| 环境 | 现在 | 页面上看到什么 |
+| --- | --- | --- |
+| Simnow 仿真 | 可对接 | 前置是占位。交易通道当前不走 SimNow。若本机有 `data/history_db/simnow.db`，只说明历史归档文件名 |
+| 宏源 CTP 仿真 | 已对接 | 公开前置来自 `deploy/config/hongyuan.toml.example`；有 `hongyuan.local.toml` 时用其中的公开前置覆盖。账号只显示末两位掩码 |
+| 宏源 CTP 实盘 | 规划中 | 不把仿真前置填进这张卡。只有本地配置明确是 `env_mode=live` 才标已对接 |
+| 其他经纪商 / 平台 | 规划中 | 以后按同一列表加一条 |
+
+环境卡会再读 `/api/health`：宏源仿真且行情是 CTP、环境不是 live 时显示「行情 CTP · 仿真」；行情仍是 mock 时显示「行情 mock」。
+
+### 数据配置
+
+| 数据源 | 现在 | 页面上看到什么 |
+| --- | --- | --- |
+| 米筐 Ricequant | 可对接 | 没有客户端。License 只看 `MYSTABX_RQ_LICENSE`、`MYSTABX_RQDATA_KEY` 或 `RQDATAC_CONF` 在不在 |
+| AkShare | 已对接或可对接 | `data/manifest.json` 开头抽样有 `source=akshare` 则标已对接（日线入库痕迹）。页面不向外网拉数，也不需要 Token |
+| Tushare | 可对接 | 没有客户端。Token 看 `TUSHARE_TOKEN` 或 `MYSTABX_TUSHARE_TOKEN` |
+| 其他数据源 | 规划中 | 扩展位 |
+
+### 接口（只读）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/settings/catalog` | 环境 + 数据源 |
+| GET | `/api/settings/environments` | 仅环境 |
+| GET | `/api/settings/data-sources` | 仅数据源 |
+
+开发页 `http://127.0.0.1:5173/api/settings/...` 由 Vite 先跑 `api/settings_catalog.py`，不必为了这个目录重编译 `server_api`。Python 桥和重新编译后的 `server_api` 挂同一路径。绕过 Vite、直接打尚未重编译的 `8080` 时，页面用内置占位并提示目录接口不可用。
+
+外观、涨跌色、快捷键（产品设计 §12.13）这次没有做。
 
 ---
 

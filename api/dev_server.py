@@ -34,6 +34,7 @@ import docs_lib  # noqa: E402
 from md.bus import parse_inst_query  # noqa: E402
 from md.history import history_payload  # noqa: E402
 from md.service import MdService  # noqa: E402
+from settings_catalog import response_for  # noqa: E402
 from md.ws_util import (  # noqa: E402
     accept_key,
     encode_close,
@@ -118,6 +119,16 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(200, health_payload())
             return
 
+        if path == "/api/settings/catalog":
+            self._send_json(200, response_for("catalog"))
+            return
+        if path == "/api/settings/environments":
+            self._send_json(200, response_for("environments"))
+            return
+        if path == "/api/settings/data-sources":
+            self._send_json(200, response_for("data-sources"))
+            return
+
         if path in ("/api/md/sse", "/md/sse"):
             self._stream_sse(qs)
             return
@@ -163,6 +174,7 @@ class Handler(BaseHTTPRequestHandler):
                     "service": "mystabx-api",
                     "impl": "python-dev",
                     "health": "/api/health",
+                    "settings": "/api/settings/catalog",
                     "docs": "/api/docs",
                     "md_ws": "/ws/md?inst=" + MD.settings.corn_main,
                 },

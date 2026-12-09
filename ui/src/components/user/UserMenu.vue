@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import {
   checkInToday,
   ensureRegisteredStub,
@@ -17,6 +17,7 @@ import { useUserMenu } from "../../composables/useUserMenu";
 const open = defineModel<boolean>("open", { default: false });
 
 const route = useRoute();
+const router = useRouter();
 const { user, signOut } = useAuth();
 const {
   pointsBalance,
@@ -121,6 +122,15 @@ function onMessages() {
 
 function onStub(label: string) {
   stubNote.value = `${label} · 即将接入（stub）`;
+}
+
+function onSettings() {
+  if (isBackend.value) {
+    dismiss();
+    void router.push({ name: "backend-settings-environments" });
+    return;
+  }
+  stubNote.value = "设置 · 即将接入（stub）";
 }
 
 function toggleThemeSubmenu() {
@@ -316,7 +326,7 @@ onUnmounted(() => {
           </ul>
         </li>
         <li>
-          <button type="button" role="menuitem" @click="onStub('设置')">设置</button>
+          <button type="button" role="menuitem" @click="onSettings">设置</button>
         </li>
       </ul>
 

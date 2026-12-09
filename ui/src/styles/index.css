@@ -306,6 +306,21 @@ p {
   color: var(--muted);
 }
 
+.side-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0 4px 4px 22px;
+  padding-left: 8px;
+  border-left: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+}
+
+.side-a.is-sub {
+  padding: 5px 8px;
+  font-size: 12.5px;
+  border-radius: 7px;
+}
+
 .side-book {
   border-radius: var(--r-md);
   background: var(--surface);

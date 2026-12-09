@@ -12,6 +12,8 @@ import { useAuth } from "../composables/useAuth";
 const BackendHomePage = () => import("../views/backend/home/BackendHomePage.vue");
 const MarketsPage = () => import("../views/backend/markets/MarketsPage.vue");
 const WatchlistPage = () => import("../views/backend/watchlist/WatchlistPage.vue");
+const SettingsLayout = () => import("../views/backend/settings/SettingsLayout.vue");
+const SettingsSectionPage = () => import("../views/backend/settings/SettingsSectionPage.vue");
 const BackendStubPage = () => import("../views/backend/BackendStubPage.vue");
 const DocsArticlePage = () => import("../views/portal/docs/DocsArticlePage.vue");
 const DocsCatalogPage = () => import("../views/portal/docs/DocsCatalogPage.vue");
@@ -30,7 +32,9 @@ const backendPageByRoute: Record<string, () => Promise<unknown>> = {
 };
 
 /** Fixed backend menus (§12) — paths from navConfig, never docs/<slug>. */
-const backendStubRoutes = backendNav.map((item) => {
+const backendStubRoutes = backendNav
+  .filter((item) => (item.routeName || item.slug) !== "backend-settings")
+  .map((item) => {
   const name = item.routeName || item.slug;
   return {
     path: item.path || `/backend/${item.slug.replace(/^backend-/, "")}`,
@@ -64,6 +68,37 @@ export const router = createRouter({
     {
       path: "/backend/data",
       redirect: { name: "backend-markets" },
+    },
+    {
+      path: "/backend/settings",
+      name: "backend-settings",
+      component: SettingsLayout,
+      meta: { title: "设置", shell: "backend", requiresAuth: true },
+      children: [
+        { path: "", redirect: { name: "backend-settings-environments" } },
+        {
+          path: "environments",
+          name: "backend-settings-environments",
+          component: SettingsSectionPage,
+          meta: {
+            title: "环境管理",
+            shell: "backend",
+            requiresAuth: true,
+            settingsSection: "environments",
+          },
+        },
+        {
+          path: "data-sources",
+          name: "backend-settings-data",
+          component: SettingsSectionPage,
+          meta: {
+            title: "数据配置",
+            shell: "backend",
+            requiresAuth: true,
+            settingsSection: "data_sources",
+          },
+        },
+      ],
     },
     ...backendStubRoutes,
     ...portalDocRoutes,

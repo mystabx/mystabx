@@ -6,8 +6,8 @@ import type { NavItemDef } from "./navConfig";
 import { useDocsCounts } from "../../composables/useDocsCounts";
 
 const props = withDefaults(
-  defineProps<{ item: NavItemDef; showCount?: boolean }>(),
-  { showCount: true },
+  defineProps<{ item: NavItemDef; showCount?: boolean; sub?: boolean }>(),
+  { showCount: true, sub: false },
 );
 
 const route = useRoute();
@@ -33,6 +33,12 @@ const linkTo = computed(() => {
 });
 
 /** Keep sidebar highlight on category catalog or any article under the slug. */
+const sectionActive = computed(() => {
+  const base = props.item.path;
+  if (!base || !props.item.children?.length) return false;
+  return route.path === base || route.path.startsWith(`${base}/`);
+});
+
 const slugSectionActive = computed(() => {
   if (!props.item.defaultDoc) return false;
   if (route.name === props.item.slug) return true;
@@ -64,7 +70,10 @@ const slugSectionActive = computed(() => {
     <a
       :href="href"
       class="side-a"
-      :class="{ 'is-active': item.defaultDoc ? slugSectionActive : isActive }"
+      :class="{
+        'is-active': item.defaultDoc ? slugSectionActive : isActive || sectionActive,
+        'is-sub': sub,
+      }"
       draggable="false"
       @click="navigate"
     >
@@ -74,4 +83,13 @@ const slugSectionActive = computed(() => {
       <span v-else-if="item.badge" class="side-new">{{ item.badge }}</span>
     </a>
   </RouterLink>
+  <div v-if="item.children?.length" class="side-sub">
+    <NavItem
+      v-for="child in item.children"
+      :key="child.slug"
+      :item="child"
+      :show-count="false"
+      sub
+    />
+  </div>
 </template>

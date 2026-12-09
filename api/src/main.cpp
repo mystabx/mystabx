@@ -5,6 +5,7 @@
 #include "md_bridge.hpp"
 #include "md_history.hpp"
 #include "md_ws.hpp"
+#include "settings_api.hpp"
 
 #include <drogon/drogon.h>
 
@@ -98,9 +99,10 @@ int main(int argc, char** argv) {
   runtime.bridge = std::make_unique<mystabx::md::MdBridge>(runtime.bus);
   runtime.bridge->start();
   mystabx::SetMdRuntime(&runtime);
-  mystabx::md::RegisterMdHistoryRoutes(
-      runtime.bridge ? runtime.bridge->settings().repo_root
-                     : std::filesystem::path{});
+  const auto repo_root = runtime.bridge ? runtime.bridge->settings().repo_root
+                                        : std::filesystem::path{};
+  mystabx::md::RegisterMdHistoryRoutes(repo_root);
+  mystabx::RegisterSettingsRoutes(repo_root);
 
   drogon::app().setLogLevel(trantor::Logger::kWarn);
   drogon::app().addListener(host, static_cast<uint16_t>(port));
@@ -218,6 +220,7 @@ int main(int argc, char** argv) {
         j["service"] = "mystabx-api";
         j["impl"] = "server_api";
         j["health"] = "/api/health";
+        j["settings"] = "/api/settings/catalog";
         const auto corn =
             runtime.bridge ? runtime.bridge->settings().corn_main : "c2705";
         j["md_ws"] = "/ws/md?inst=" + corn;
