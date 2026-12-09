@@ -158,15 +158,16 @@ onUnmounted(() => {
 
 <template>
   <Teleport to="body">
-    <div
-      v-if="open"
-      class="auth-overlay"
-      role="presentation"
-      @pointerdown="onBackdropPointerDown"
-      @pointerup="onBackdropPointerUp"
-      @pointercancel="onBackdropPointerCancel"
-    >
-      <div class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <Transition name="modal-fade">
+      <div
+        v-if="open"
+        class="auth-overlay"
+        role="presentation"
+        @pointerdown="onBackdropPointerDown"
+        @pointerup="onBackdropPointerUp"
+        @pointercancel="onBackdropPointerCancel"
+      >
+        <div class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <header class="auth-head">
           <div class="auth-brand">
             <img class="auth-wordmark" :src="wordmark" alt="mystabx" height="28" draggable="false" />
@@ -351,7 +352,8 @@ onUnmounted(() => {
           邮箱验证码与第三方登录目前为本地演示，正式发信与 OAuth 将后续接入。
           <span class="auth-hint-ref">对接入口见 authMail 模块。</span>
         </p>
+        </div>
       </div>
-    </div>
+    </Transition>
   </Teleport>
 </template>

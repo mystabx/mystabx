@@ -42,6 +42,12 @@
   --head-h: 58px;
   --gutter: clamp(16px, 3.2vw, 32px);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Shell motion (route / chrome / overlays); keep short — see motion.css */
+  --motion-fast: 120ms;
+  --motion-med: 180ms;
+  --motion-page: 200ms;
+  --motion-enter: 220ms;
   /* Markets / trading terminal (红涨绿跌); charts & quote panels */
   --mx-bg: #0d1117;
   --mx-panel: #11161d;

@@ -135,20 +135,21 @@ onUnmounted(() => {
 
 <template>
   <Teleport to="body">
-    <div
-      v-if="open"
-      class="mem-overlay"
-      role="presentation"
-      @pointerdown="onBackdropPointerDown"
-      @pointerup="onBackdropPointerUp"
-      @pointercancel="onBackdropPointerCancel"
-    >
+    <Transition name="modal-fade">
       <div
-        class="mem-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="mem-title"
+        v-if="open"
+        class="mem-overlay"
+        role="presentation"
+        @pointerdown="onBackdropPointerDown"
+        @pointerup="onBackdropPointerUp"
+        @pointercancel="onBackdropPointerCancel"
       >
+        <div
+          class="mem-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mem-title"
+        >
         <header class="mem-head">
           <div class="mem-head-copy">
             <p class="mem-kicker">Membership</p>
@@ -302,7 +303,8 @@ onUnmounted(() => {
             <p v-if="payNote" class="mem-note" role="status">{{ payNote }}</p>
           </section>
         </div>
+        </div>
       </div>
-    </div>
+    </Transition>
   </Teleport>
 </template>

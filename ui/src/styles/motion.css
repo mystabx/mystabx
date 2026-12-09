@@ -1,0 +1,165 @@
+/* Shared shell motion: route, chrome hover, overlays. Prefer transform/opacity. */
+
+/* —— Route / page —— */
+.route-fade-enter-active,
+.route-fade-leave-active {
+  transition:
+    opacity var(--motion-page) var(--ease),
+    transform var(--motion-page) var(--ease);
+}
+
+.route-fade-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.route-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.route-fade-enter-active {
+  transition-timing-function: var(--ease-out);
+}
+
+/* Keep backend/main column from collapsing during out-in swap */
+.app-shell .main > .route-fade-leave-active,
+.app-shell .main > .route-fade-enter-active {
+  width: 100%;
+}
+
+/* —— Modal / overlay (Auth, Membership) —— */
+.modal-fade-enter-active,
+.modal-fade-leave-active {
+  transition: opacity var(--motion-med) var(--ease);
+}
+
+.modal-fade-enter-from,
+.modal-fade-leave-to {
+  opacity: 0;
+}
+
+.modal-fade-enter-active .auth-dialog,
+.modal-fade-enter-active .mem-dialog,
+.modal-fade-leave-active .auth-dialog,
+.modal-fade-leave-active .mem-dialog {
+  transition:
+    opacity var(--motion-enter) var(--ease-out),
+    transform var(--motion-enter) var(--ease-out);
+}
+
+.modal-fade-enter-from .auth-dialog,
+.modal-fade-enter-from .mem-dialog {
+  opacity: 0;
+  transform: translateY(10px) scale(0.985);
+}
+
+.modal-fade-leave-to .auth-dialog,
+.modal-fade-leave-to .mem-dialog {
+  opacity: 0;
+  transform: translateY(6px) scale(0.99);
+}
+
+/* —— User menu popover —— */
+.popover-fade-enter-active,
+.popover-fade-leave-active {
+  transition:
+    opacity var(--motion-fast) var(--ease),
+    transform var(--motion-fast) var(--ease);
+}
+
+.popover-fade-enter-from,
+.popover-fade-leave-to {
+  opacity: 0;
+  transform: translateY(6px) scale(0.98);
+}
+
+/* —— Content cards (portal / backend home; not markets tick tables) —— */
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.card,
+.paid-card,
+.bh-card {
+  animation: motion-rise var(--motion-enter) var(--ease-out) both;
+}
+
+/* Stagger a few cards without JS */
+.grid-4 > .card:nth-child(1),
+.grid-3 > .card:nth-child(1) {
+  animation-delay: 0ms;
+}
+.grid-4 > .card:nth-child(2),
+.grid-3 > .card:nth-child(2) {
+  animation-delay: 40ms;
+}
+.grid-4 > .card:nth-child(3),
+.grid-3 > .card:nth-child(3) {
+  animation-delay: 80ms;
+}
+.grid-4 > .card:nth-child(4),
+.grid-3 > .card:nth-child(4) {
+  animation-delay: 120ms;
+}
+.grid-4 > .card:nth-child(n + 5) {
+  animation-delay: 140ms;
+}
+
+.bh-home > .bh-card:nth-child(2) {
+  animation-delay: 50ms;
+}
+
+/* —— Reduced motion —— */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-med: 0ms;
+    --motion-page: 0ms;
+    --motion-enter: 0ms;
+  }
+
+  .route-fade-enter-active,
+  .route-fade-leave-active,
+  .modal-fade-enter-active,
+  .modal-fade-leave-active,
+  .popover-fade-enter-active,
+  .popover-fade-leave-active,
+  .modal-fade-enter-active .auth-dialog,
+  .modal-fade-enter-active .mem-dialog,
+  .modal-fade-leave-active .auth-dialog,
+  .modal-fade-leave-active .mem-dialog {
+    transition: none !important;
+  }
+
+  .route-fade-enter-from,
+  .route-fade-leave-to,
+  .modal-fade-enter-from,
+  .modal-fade-leave-to,
+  .popover-fade-enter-from,
+  .popover-fade-leave-to,
+  .modal-fade-enter-from .auth-dialog,
+  .modal-fade-enter-from .mem-dialog,
+  .modal-fade-leave-to .auth-dialog,
+  .modal-fade-leave-to .mem-dialog {
+    opacity: 1;
+    transform: none;
+  }
+
+  .card,
+  .paid-card,
+  .bh-card,
+  .auth-dialog,
+  .mem-dialog,
+  .mem-overlay,
+  .user-menu {
+    animation: none !important;
+  }
+}

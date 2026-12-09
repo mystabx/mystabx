@@ -1,4 +1,5 @@
 @import "./tokens.css";
+@import "./motion.css";
 
 *,
 *::before,
@@ -188,11 +189,31 @@ p {
   padding: 8px 12px;
   font-size: 13.5px;
   line-height: 1.25;
-  transition: background 0.16s var(--ease), color 0.16s var(--ease),
-    box-shadow 0.16s var(--ease), transform 0.16s var(--ease);
+  transition:
+    background var(--motion-med) var(--ease),
+    color var(--motion-med) var(--ease),
+    box-shadow var(--motion-med) var(--ease),
+    transform var(--motion-fast) var(--ease);
   display: flex;
   text-decoration: none;
   position: relative;
+}
+
+.side-a::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  width: 3px;
+  height: 0;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: translateY(-50%);
+  opacity: 0;
+  transition:
+    height var(--motion-med) var(--ease-out),
+    opacity var(--motion-med) var(--ease);
+  pointer-events: none;
 }
 
 .side-a .side-label {
@@ -204,7 +225,7 @@ p {
   color: var(--muted);
   font-size: 16px;
   overflow: visible;
-  transition: color 0.16s var(--ease);
+  transition: color var(--motion-med) var(--ease), transform var(--motion-fast) var(--ease);
 }
 
 .side-a:hover {
@@ -216,6 +237,10 @@ p {
   color: var(--accent);
 }
 
+.side-a:active:not(.is-later) {
+  transform: scale(0.985);
+}
+
 .side-a.is-active,
 .side-a.router-link-active,
 .side-a[aria-current="page"] {
@@ -223,6 +248,13 @@ p {
   color: var(--ink);
   box-shadow: none;
   font-weight: 600;
+}
+
+.side-a.is-active::before,
+.side-a.router-link-active::before,
+.side-a[aria-current="page"]::before {
+  height: 56%;
+  opacity: 1;
 }
 
 .side-a.is-active .icon,
@@ -411,12 +443,21 @@ p {
   gap: 8px;
   padding: 0 10px 0 12px;
   font-size: 13.5px;
-  transition: border-color 0.15s;
+  transition:
+    border-color var(--motion-med) var(--ease),
+    box-shadow var(--motion-med) var(--ease),
+    background var(--motion-med) var(--ease);
   display: flex;
 }
 
 .search-btn:hover {
   border-color: var(--rule-strong);
+}
+
+.search-btn:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--rule));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-soft) 80%, transparent);
 }
 
 .search-btn .icon {
@@ -598,7 +639,13 @@ p {
   background: var(--surface);
   height: 40px;
   color: var(--ink);
-  transition: transform 0.15s var(--ease), background 0.15s, border-color 0.15s;
+  transition:
+    transform var(--motion-fast) var(--ease),
+    background var(--motion-med) var(--ease),
+    border-color var(--motion-med) var(--ease),
+    box-shadow var(--motion-med) var(--ease),
+    filter var(--motion-med) var(--ease),
+    opacity var(--motion-med) var(--ease);
   white-space: nowrap;
   border-radius: 999px;
   justify-content: center;
@@ -612,6 +659,10 @@ p {
 
 .btn:hover {
   border-color: var(--ink-2);
+}
+
+.btn:active {
+  transform: translateY(1px) scale(0.98);
 }
 
 .btn-primary {
@@ -921,18 +972,7 @@ html[data-theme="dark"] .user-tier-badge[data-tier="ultra"] {
     );
   box-shadow: var(--shadow-3);
   color: var(--ink);
-  animation: um-rise 0.16s var(--ease);
-}
-
-@keyframes um-rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  transform-origin: top right;
 }
 
 .um-head {
@@ -1310,12 +1350,22 @@ html[data-theme="dark"] .user-tier-badge[data-tier="ultra"] {
   box-shadow: var(--shadow-1);
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    border-color var(--motion-med) var(--ease),
+    background var(--motion-med) var(--ease),
+    color var(--motion-med) var(--ease),
+    box-shadow var(--motion-med) var(--ease),
+    transform var(--motion-fast) var(--ease);
 }
 
 .demo-pill:hover {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--rule-strong));
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+.demo-pill:active {
+  transform: translateY(1px) scale(0.98);
 }
 
 .gh-pill {
@@ -1331,11 +1381,19 @@ html[data-theme="dark"] .user-tier-badge[data-tier="ultra"] {
   font-weight: 600;
   display: inline-flex;
   box-shadow: var(--shadow-1);
+  transition:
+    border-color var(--motion-med) var(--ease),
+    background var(--motion-med) var(--ease),
+    transform var(--motion-fast) var(--ease);
 }
 
 .gh-pill:hover {
   border-color: var(--rule-strong);
   background: var(--surface-2);
+}
+
+.gh-pill:active {
+  transform: translateY(1px) scale(0.98);
 }
 
 .gh-pill .av {
@@ -1369,12 +1427,21 @@ html[data-theme="dark"] .user-tier-badge[data-tier="ultra"] {
   justify-content: center;
   line-height: 0;
   cursor: pointer;
+  transition:
+    border-color var(--motion-med) var(--ease),
+    background var(--motion-med) var(--ease),
+    color var(--motion-med) var(--ease),
+    transform var(--motion-fast) var(--ease);
 }
 
 .theme-btn:hover {
   border-color: var(--rule-strong);
   background: var(--surface-2);
   color: var(--ink);
+}
+
+.theme-btn:active {
+  transform: scale(0.96);
 }
 
 .theme-btn .theme-icon {
@@ -2233,20 +2300,10 @@ html[data-theme="dark"] .user-tier-badge[data-tier="ultra"] {
   align-items: center;
   justify-content: center;
   padding: 28px 18px;
-  animation: mem-fade 0.18s var(--ease);
 }
 
 html[data-theme="dark"] .mem-overlay {
   background: color-mix(in srgb, #000 68%, transparent);
-}
-
-@keyframes mem-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 .mem-dialog {
@@ -2265,18 +2322,6 @@ html[data-theme="dark"] .mem-overlay {
   border-radius: calc(var(--r-lg) + 4px);
   box-shadow: var(--shadow-3);
   padding: 26px 28px 28px;
-  animation: mem-rise 0.22s var(--ease);
-}
-
-@keyframes mem-rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 .mem-head {
@@ -2793,7 +2838,6 @@ html[data-theme="dark"] .auth-overlay {
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-3);
   padding: 22px 24px 24px;
-  animation: mem-rise 0.22s var(--ease);
 }
 
 .auth-head {

@@ -37,7 +37,11 @@ const { menuOpen } = useUserMenu();
     <SideBar />
     <div class="main">
       <TopBar v-if="!isBackend" />
-      <RouterView />
+      <RouterView v-slot="{ Component, route: r }">
+        <Transition name="route-fade" mode="out-in">
+          <component :is="Component" :key="r.path" />
+        </Transition>
+      </RouterView>
       <SiteFooter v-if="!isBackend" />
     </div>
     <MembershipModal v-model:open="upgradeOpen" />

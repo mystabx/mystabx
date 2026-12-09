@@ -165,13 +165,14 @@ onUnmounted(() => {
 
 <template>
   <Teleport to="body">
-    <div
-      v-if="open"
-      class="user-menu"
-      role="menu"
-      aria-label="用户菜单"
-      :style="panelStyle"
-    >
+    <Transition name="popover-fade">
+      <div
+        v-if="open"
+        class="user-menu"
+        role="menu"
+        aria-label="用户菜单"
+        :style="panelStyle"
+      >
       <header class="um-head">
         <div class="um-avatar-wrap" aria-hidden="true">
           <img
@@ -290,6 +291,7 @@ onUnmounted(() => {
           退出登录
         </button>
       </div>
-    </div>
+      </div>
+    </Transition>
   </Teleport>
 </template>
