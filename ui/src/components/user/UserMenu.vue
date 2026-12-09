@@ -60,7 +60,7 @@ const panelStyle = computed(() => {
   if (!a) {
     return { top: "72px", right: "16px" } as Record<string, string>;
   }
-  const width = 288;
+  const width = 300;
   const gap = 8;
   const left = Math.min(
     Math.max(12, a.right - width),
@@ -199,8 +199,8 @@ onUnmounted(() => {
             v-if="user?.avatarUrl"
             class="um-av"
             :src="user.avatarUrl"
-            width="40"
-            height="40"
+            width="44"
+            height="44"
             alt=""
           />
           <span v-else class="um-av um-av-fallback" :class="{ wide: avatarWide }">{{
@@ -220,12 +220,13 @@ onUnmounted(() => {
             <span class="um-pts">积分 {{ pointsBalance }}</span>
             <span v-if="checkinFlash" class="um-flash">{{ checkinFlash }}</span>
           </div>
-          <div v-if="user?.email" class="um-email">{{ user.email }}</div>
+          <div v-if="user?.email" class="um-email" :title="user.email">{{ user.email }}</div>
         </div>
         <div class="um-head-actions">
           <button
             type="button"
             class="um-checkin-text"
+            :class="{ 'is-done': checkedIn }"
             role="menuitem"
             :disabled="checkedIn"
             :title="checkedIn ? '今日已签到' : '每日签到 +10 积分'"
