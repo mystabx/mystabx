@@ -163,14 +163,14 @@ watch(
       </template>
       <template v-else>
         <header class="docs-article-head">
-          <h1 class="docs-article-title-stack">
-            <span class="docs-article-title">{{ title || name }}</span>
+          <h1 class="docs-article-title">{{ title || name }}</h1>
+          <div class="docs-article-meta" aria-label="文档元信息">
             <span
-              class="pill pill-access docs-access-corner"
+              class="pill pill-access"
               :class="`pill-access-${accessTier}`"
               :title="`开放范围：${accessLabel}`"
             >{{ accessLabel }}</span>
-          </h1>
+          </div>
         </header>
         <article
           ref="articleEl"
@@ -245,24 +245,26 @@ watch(
   color: var(--danger, #b42318);
 }
 .docs-article-head {
-  margin: 0 0 10px;
-}
-.docs-article-title-stack {
-  position: relative;
-  display: inline-block;
-  max-width: calc(100% - 4.5em);
-  margin: 0;
-  padding-top: 0.35em;
-  scroll-margin-top: var(--docs-crumb-offset);
+  margin: 0 0 14px;
 }
 .docs-article-title {
   font-family: var(--font-display);
   font-size: clamp(1.55rem, 2.3vw, 1.95rem);
   letter-spacing: -0.02em;
+  margin: 0;
   line-height: 1.2;
   font-weight: 700;
+  scroll-margin-top: var(--docs-crumb-offset);
 }
-/* Title + corner badge live in the header; hide duplicate markdown H1. */
+/* Meta row mirrors catalog card footer pills (本站 / 只读 / access). */
+.docs-article-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+/* Title lives in the header; hide duplicate markdown H1. */
 .docs-article-body :deep(> h1:first-child) {
   display: none;
 }

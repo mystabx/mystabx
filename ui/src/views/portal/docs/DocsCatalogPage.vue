@@ -159,14 +159,7 @@ watch(
         >
           <div class="docs-cat-card-top">
             <div class="docs-cat-card-heading">
-              <div class="docs-cat-title-stack">
-                <div class="card-name">{{ f.title }}</div>
-                <span
-                  class="pill pill-access docs-access-corner"
-                  :class="`pill-access-${f.accessTier}`"
-                  :title="`开放范围：${f.accessLabel}`"
-                >{{ f.accessLabel }}</span>
-              </div>
+              <div class="card-name">{{ f.title }}</div>
             </div>
             <span class="docs-cat-file">{{ f.file }}</span>
           </div>
@@ -174,6 +167,11 @@ watch(
           <div class="card-foot">
             <span class="pill pill-official">本站</span>
             <span class="pill pill-read">只读</span>
+            <span
+              class="pill pill-access"
+              :class="`pill-access-${f.accessTier}`"
+              :title="`开放范围：${f.accessLabel}`"
+            >{{ f.accessLabel }}</span>
             <span
               class="card-stars"
               :title="`收藏 ${f.favorites}（占位）`"
@@ -349,15 +347,6 @@ watch(
 .docs-cat-card-heading {
   min-width: 0;
   flex: 1;
-}
-
-/* Title shrink-wraps; access pill sits as a corner tag at its trailing edge. */
-.docs-cat-title-stack {
-  position: relative;
-  display: inline-block;
-  max-width: calc(100% - 4.5em);
-  padding-top: 0.35em;
-  vertical-align: top;
 }
 
 .docs-cat-card .card-name {

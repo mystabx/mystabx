@@ -106,7 +106,7 @@ access: all
 
 ## 6.1 文档开放范围徽章
 
-浏览分类页（如「搭建指南」）的卡片标题**右上角标**会显示开放范围：`全部用户` / `Lite` / `Pro` / `Ultra`（与会员档位对应，当前为标注，不做正文拦截）。文章页标题同样以角标展示。等级写在文档 YAML frontmatter 的 `access:`（缺省 `all`），目录重建见 `tools/gen_docs_catalog.py`。
+浏览分类页（如「搭建指南」）的卡片底部 meta 行（「本站」「只读」旁）会显示开放范围：`全部用户` / `Lite` / `Pro` / `Ultra`（与会员档位对应，当前为标注，不做正文拦截）。文章页标题下方 meta 行同样展示。等级写在文档 YAML frontmatter 的 `access:`（缺省 `all`），目录重建见 `tools/gen_docs_catalog.py`。
 
 ---
 

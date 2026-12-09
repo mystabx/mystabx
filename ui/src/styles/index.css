@@ -1889,26 +1889,6 @@ html[data-theme="dark"] .pill-access-ultra {
   background: #3a2e14;
 }
 
-/* Corner / superscript tag flush after the title’s trailing edge */
-.docs-access-corner {
-  position: absolute;
-  top: 0;
-  left: 100%;
-  margin-left: 4px;
-  display: inline-flex;
-  align-items: center;
-  height: 15px;
-  padding: 0 5px;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  border-radius: 999px;
-  transform: translateY(-10%);
-  box-shadow: 0 1px 2px color-mix(in srgb, #15201b 10%, transparent);
-  white-space: nowrap;
-}
-
 .tab.soon small {
   margin-left: 6px;
   font-size: 10px;
