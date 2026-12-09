@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import type { ServerResponse } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import type { Plugin } from "vite";
 
@@ -20,6 +20,16 @@ const DOC_SLUGS = [
 ] as const;
 
 const slugSet = new Set<string>(DOC_SLUGS);
+
+const STATIC_MIME: Record<string, string> = {
+  ".svg": "image/svg+xml; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+};
 
 function docsRoot(repoRoot: string) {
   return path.join(repoRoot, "docs");
@@ -50,17 +60,73 @@ function safeStem(name: string): string | null {
   return raw;
 }
 
-/** Dev-only: serve /api/docs* from repo docs/ before proxy (portal docs browser). */
+/** Only allow image-like assets under docs/ (containment-checked). */
+function tryServeDocsStatic(
+  req: IncomingMessage,
+  res: ServerResponse,
+  repoRoot: string,
+  pathname: string,
+): boolean {
+  if (!pathname.startsWith("/docs/")) return false;
+  if (req.method !== "GET" && req.method !== "HEAD") return false;
+
+  const rel = decodeURIComponent(pathname.slice("/docs/".length));
+  if (!rel || rel.includes("\0") || path.isAbsolute(rel)) {
+    res.statusCode = 400;
+    res.end();
+    return true;
+  }
+  const segments = rel.split("/").filter(Boolean);
+  if (!segments.length || segments.some((s) => s === ".." || s === ".")) {
+    res.statusCode = 400;
+    res.end();
+    return true;
+  }
+
+  const ext = path.extname(segments[segments.length - 1] || "").toLowerCase();
+  const mime = STATIC_MIME[ext];
+  if (!mime) return false;
+
+  const root = path.resolve(docsRoot(repoRoot));
+  const full = path.resolve(path.join(root, ...segments));
+  if (full !== root && !full.startsWith(root + path.sep)) {
+    res.statusCode = 403;
+    res.end();
+    return true;
+  }
+  if (!fs.existsSync(full) || !fs.statSync(full).isFile()) {
+    res.statusCode = 404;
+    res.end("not found");
+    return true;
+  }
+
+  const body = fs.readFileSync(full);
+  res.statusCode = 200;
+  res.setHeader("Content-Type", mime);
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Content-Length", String(body.length));
+  if (req.method === "HEAD") {
+    res.end();
+  } else {
+    res.end(body);
+  }
+  return true;
+}
+
+/** Dev-only: serve /api/docs* + /docs/* assets from repo docs/ before proxy. */
 export function mystabxDocsMiddleware(repoRoot: string): Plugin {
   return {
     name: "mystabx-docs-middleware",
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const url = req.url || "";
+        const pathname = url.split("?", 1)[0];
+
+        if (tryServeDocsStatic(req, res, repoRoot, pathname)) return;
+
         if (!url.startsWith("/api/docs")) return next();
         if (req.method !== "GET" && req.method !== "HEAD") return next();
 
-        const pathname = url.split("?", 1)[0];
         const parts = pathname.split("/").filter(Boolean); // api, docs, ...
         const root = docsRoot(repoRoot);
 

@@ -25,7 +25,9 @@ async function load() {
     error.value = "文档不存在或 API 未就绪。";
   } else {
     title.value = data.title || data.name;
-    html.value = renderMarkdown(data.content || "");
+    html.value = renderMarkdown(data.content || "", {
+      basePath: `/docs/${slug.value}`,
+    });
   }
   loading.value = false;
 }
