@@ -24,7 +24,7 @@ const MOCK_MESSAGES: AppMessage[] = [
   {
     id: "m1",
     title: "欢迎使用 mystabx",
-    body: "顶栏消息铃铛与用户菜单「消息」可查看站内通知；后续将接入真实推送。",
+    body: "顶栏消息信封与用户菜单「消息」可查看站内通知；后续将接入真实推送。",
     timeLabel: "刚刚",
     createdAt: Date.now() - 5 * 60_000,
     read: false,

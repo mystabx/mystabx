@@ -63,8 +63,8 @@ function onDemoPlatform() {
           stroke-linejoin="round"
           aria-hidden="true"
         >
-          <path d="M7.1 9.7a4.9 4.9 0 0 1 9.8 0c0 3.55 1.35 4.55 1.35 4.55H5.75s1.35-1 1.35-4.55Z" />
-          <path d="M10.15 18.35a1.9 1.9 0 0 0 3.7 0" />
+          <path d="M4.5 7.25h15a1.25 1.25 0 0 1 1.25 1.25v8.5A1.25 1.25 0 0 1 19.5 18.25h-15A1.25 1.25 0 0 1 3.25 17V8.5A1.25 1.25 0 0 1 4.5 7.25Z" />
+          <path d="m4.1 8.1 7.2 5.1a1.2 1.2 0 0 0 1.4 0l7.2-5.1" />
         </svg>
         <span v-if="hasUnread" class="msg-unread-dot" aria-hidden="true" />
       </button>
