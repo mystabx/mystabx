@@ -1,3 +1,7 @@
+---
+access: lite
+---
+
 # 期货 K 线与分时图：Lightweight Charts 对接
 
 | 项 | 值 |

@@ -15,6 +15,8 @@ export type DocsFileMeta = {
   name: string;
   file: string;
   title: string;
+  /** Open scope: all | lite | pro | ultra */
+  access?: string;
 };
 
 export type DocsListResponse = {
@@ -30,6 +32,7 @@ export type DocsArticleResponse = {
   name: string;
   file: string;
   title: string;
+  access?: string;
   content: string;
 };
 
@@ -39,6 +42,7 @@ function fallbackList(slug: string): DocsListResponse {
     name: a.name,
     file: a.file,
     title: a.title,
+    access: a.access || "all",
   }));
   files.sort((a, b) => a.name.localeCompare(b.name));
   return { ok: true, slug, files, count: files.length };
@@ -48,7 +52,15 @@ function fallbackArticle(slug: string, name: string): DocsArticleResponse | null
   const stem = name.endsWith(".md") ? name.slice(0, -3) : name;
   const a = DOCS_ARTICLES[slug]?.[stem];
   if (!a) return null;
-  return { ok: true, slug, name: a.name, file: a.file, title: a.title, content: a.content };
+  return {
+    ok: true,
+    slug,
+    name: a.name,
+    file: a.file,
+    title: a.title,
+    access: a.access || "all",
+    content: a.content,
+  };
 }
 
 export async function fetchDocsCounts(): Promise<DocsDirCount[]> {

@@ -5,6 +5,12 @@ import { fetchDocsArticle } from "../../../api/docs";
 import { iaLabels } from "../../../components/nav/navConfig";
 import { useChromeGlass } from "../../../composables/useChromeGlass";
 import {
+  docAccessLabel,
+  resolveDocAccess,
+  stripDocFrontmatter,
+  type DocAccess,
+} from "../../../data/docs-catalog-meta";
+import {
   DOC_SECTION_QUERY,
   renderMarkdown,
 } from "../../../lib/renderMarkdown";
@@ -20,6 +26,8 @@ const loading = ref(true);
 const error = ref("");
 const title = ref("");
 const html = ref("");
+const accessTier = ref<DocAccess>("all");
+const accessLabel = computed(() => docAccessLabel(accessTier.value));
 const articleEl = ref<HTMLElement | null>(null);
 
 /** Root-aliased articles keep relative links as if written under docs/. */
@@ -38,13 +46,15 @@ async function load() {
   loading.value = true;
   error.value = "";
   html.value = "";
+  accessTier.value = "all";
   const data = await fetchDocsArticle(slug.value, name.value);
   if (!data) {
     title.value = name.value;
     error.value = "文档不存在或 API 未就绪。";
   } else {
     title.value = data.title || data.name;
-    html.value = renderMarkdown(data.content || "", {
+    accessTier.value = resolveDocAccess(slug.value, name.value, data.access);
+    html.value = renderMarkdown(stripDocFrontmatter(data.content || ""), {
       basePath: articleBasePath(),
       articlePath: `/${slug.value}/${name.value}`,
     });
@@ -151,13 +161,21 @@ watch(
         <h1>{{ title || name }}</h1>
         <p class="docs-status is-err">{{ error }}</p>
       </template>
-      <article
-        v-else
-        ref="articleEl"
-        class="md-body"
-        v-html="html"
-        @click="onArticleClick"
-      />
+      <template v-else>
+        <header class="docs-article-head">
+          <span
+            class="pill"
+            :class="`pill-access pill-access-${accessTier}`"
+            :title="`开放范围：${accessLabel}`"
+          >{{ accessLabel }}</span>
+        </header>
+        <article
+          ref="articleEl"
+          class="md-body"
+          v-html="html"
+          @click="onArticleClick"
+        />
+      </template>
     </main>
   </div>
 </template>
@@ -222,6 +240,12 @@ watch(
 }
 .docs-status.is-err {
   color: var(--danger, #b42318);
+}
+.docs-article-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
 }
 .md-body {
   font-size: 14.5px;

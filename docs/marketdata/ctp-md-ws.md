@@ -1,3 +1,7 @@
+---
+access: lite
+---
+
 # CTP 行情 WebSocket
 
 | 项 | 值 |

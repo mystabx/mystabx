@@ -60,8 +60,48 @@ def normalize_doc_name(name: str) -> Optional[str]:
     return raw
 
 
+_ACCESS_VALUES = frozenset({"all", "lite", "pro", "ultra"})
+
+
+def _parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
+    """Parse optional YAML-like frontmatter (`---` … `---`). Returns (meta, body)."""
+    if not text.startswith("---"):
+        # Allow BOM / leading blank lines
+        stripped = text.lstrip("\ufeff")
+        if not stripped.startswith("---"):
+            return {}, text
+        text = stripped
+    lines = text.splitlines(keepends=True)
+    if not lines or lines[0].strip() != "---":
+        return {}, text
+    meta: dict[str, str] = {}
+    i = 1
+    while i < len(lines):
+        raw = lines[i]
+        if raw.strip() == "---":
+            body = "".join(lines[i + 1 :])
+            if body.startswith("\n"):
+                body = body[1:]
+            return meta, body
+        line = raw.strip()
+        if line and not line.startswith("#") and ":" in line:
+            key, _, val = line.partition(":")
+            meta[key.strip().lower()] = val.strip().strip("\"'")
+        i += 1
+    return {}, text
+
+
+def _access_from_md(text: str) -> str:
+    meta, _ = _parse_frontmatter(text)
+    raw = (meta.get("access") or "").strip().lower()
+    if raw in _ACCESS_VALUES:
+        return raw
+    return "all"
+
+
 def _title_from_md(text: str, fallback: str) -> str:
-    for line in text.splitlines():
+    _, body = _parse_frontmatter(text)
+    for line in body.splitlines():
         s = line.strip()
         if s.startswith("# "):
             return s[2:].strip() or fallback
@@ -106,6 +146,7 @@ def list_files(slug: str) -> Optional[dict]:
                     "name": name,
                     "file": p.name,
                     "title": _title_from_md(text, name),
+                    "access": _access_from_md(text),
                 }
             )
     root = docs_root()
@@ -124,6 +165,7 @@ def list_files(slug: str) -> Optional[dict]:
                 "name": stem,
                 "file": filename,
                 "title": _title_from_md(text, stem),
+                "access": _access_from_md(text),
             }
         )
     files.sort(key=lambda row: str(row["name"]).lower())
@@ -162,5 +204,6 @@ def read_file(slug: str, name: str) -> Optional[dict]:
         "name": stem,
         "file": path.name,
         "title": _title_from_md(content, stem),
+        "access": _access_from_md(content),
         "content": content,
     }

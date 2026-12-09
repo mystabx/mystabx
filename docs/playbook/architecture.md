@@ -1,3 +1,7 @@
+---
+access: lite
+---
+
 # 架构文档
 
 > 搭建手册默认入口。与仓库根权威稿 [architecture.md](../architecture.md) 同步；改架构请先改根文档，再同步本页。

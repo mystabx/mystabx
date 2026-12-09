@@ -1,3 +1,7 @@
+---
+access: pro
+---
+
 # 多任务并行提交防冲突与防丢改
 
 并行 / 多 Agent 在同一仓库工作时，必须以**不覆盖他人未提交改动、不回滚他人已提交意图**为第一原则。本文件为权威细则；入口见根目录 [`AGENTS.md`](../../AGENTS.md)。双远程推送见 [`.cursor/rules/dual-remote-push.mdc`](../../.cursor/rules/dual-remote-push.mdc)（本地规则，可能被 gitignore）与下文「推送」。

@@ -44,8 +44,41 @@ function docsRoot(repoRoot: string) {
   return path.join(repoRoot, "docs");
 }
 
+const ACCESS_VALUES = new Set(["all", "lite", "pro", "ultra"]);
+
+function parseFrontmatter(text: string): {
+  meta: Record<string, string>;
+  body: string;
+} {
+  const src = text.replace(/^\uFEFF/, "");
+  if (!src.startsWith("---")) return { meta: {}, body: text };
+  const lines = src.split(/\r?\n/);
+  if (lines[0].trim() !== "---") return { meta: {}, body: text };
+  const meta: Record<string, string> = {};
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.trim() === "---") {
+      return { meta, body: lines.slice(i + 1).join("\n").replace(/^\n/, "") };
+    }
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#") || !trimmed.includes(":")) continue;
+    const idx = trimmed.indexOf(":");
+    const key = trimmed.slice(0, idx).trim().toLowerCase();
+    const val = trimmed.slice(idx + 1).trim().replace(/^["']|["']$/g, "");
+    meta[key] = val;
+  }
+  return { meta: {}, body: text };
+}
+
+function accessFromMd(text: string): string {
+  const { meta } = parseFrontmatter(text);
+  const raw = (meta.access || "").trim().toLowerCase();
+  return ACCESS_VALUES.has(raw) ? raw : "all";
+}
+
 function titleFromMd(text: string, fallback: string) {
-  for (const line of text.split(/\r?\n/)) {
+  const { body } = parseFrontmatter(text);
+  for (const line of body.split(/\r?\n/)) {
     const s = line.trim();
     if (s.startsWith("# ")) return s.slice(2).trim() || fallback;
   }
@@ -172,7 +205,12 @@ export function mystabxDocsMiddleware(repoRoot: string): Plugin {
             return;
           }
           const dir = path.join(root, slug);
-          const files: { name: string; file: string; title: string }[] = [];
+          const files: {
+            name: string;
+            file: string;
+            title: string;
+            access: string;
+          }[] = [];
           const seen = new Set<string>();
           try {
             for (const f of fs
@@ -184,7 +222,12 @@ export function mystabxDocsMiddleware(repoRoot: string): Plugin {
               const text = fs.readFileSync(full, "utf8");
               const name = f.slice(0, -3);
               seen.add(name);
-              files.push({ name, file: f, title: titleFromMd(text, name) });
+              files.push({
+                name,
+                file: f,
+                title: titleFromMd(text, name),
+                access: accessFromMd(text),
+              });
             }
           } catch {
             /* empty */
@@ -195,7 +238,12 @@ export function mystabxDocsMiddleware(repoRoot: string): Plugin {
             const full = path.join(root, file);
             if (!fs.existsSync(full) || !fs.statSync(full).isFile()) continue;
             const text = fs.readFileSync(full, "utf8");
-            files.push({ name: stem, file, title: titleFromMd(text, stem) });
+            files.push({
+              name: stem,
+              file,
+              title: titleFromMd(text, stem),
+              access: accessFromMd(text),
+            });
           }
           files.sort((a, b) => a.name.localeCompare(b.name));
           sendJson(res, 200, { ok: true, slug, files, count: files.length });
@@ -233,6 +281,7 @@ export function mystabxDocsMiddleware(repoRoot: string): Plugin {
             name: stem,
             file: aliasFile || `${stem}.md`,
             title: titleFromMd(content, stem),
+            access: accessFromMd(content),
             content,
           });
           return;

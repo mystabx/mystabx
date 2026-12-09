@@ -1,3 +1,7 @@
+---
+access: lite
+---
+
 # CTP 行情 SSE（遗留）
 
 > **v0.6.6 起首页与主路径改为 WebSocket。** 请阅读 [ctp-md-ws.md](ctp-md-ws.md)。

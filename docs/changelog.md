@@ -2,9 +2,13 @@
 
 产品版本格式见 [versioning.md](versioning.md)。本文件记录 **每一次 `x.y.z` 的 z 级**功能与文档变化。README「版本记录」只保留 x/y 总结。
 
-当前版本：**v0.6.61**（2026-12-09，Asia/Shanghai）
+当前版本：**v0.6.62**（2026-12-09，Asia/Shanghai）
 
 ---
+
+## v0.6.62 — 2026-12-09
+
+- 门户文档目录卡与文章页标题上方标注开放范围（`全部用户` / `Lite` / `Pro` / `Ultra`）；md frontmatter `access:` + `docs-catalog-meta` 回退；`tools/gen_docs_catalog.py` 重建 generated。搭建指南按重要程度初分档。操作手册 §6.1。
 
 ## v0.6.61 — 2026-12-09
 

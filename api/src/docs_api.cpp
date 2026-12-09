@@ -75,8 +75,60 @@ std::string StemFromParam(std::string name) {
   return name;
 }
 
+/** Strip optional YAML frontmatter; fill access out-param when present. */
+std::string BodyAfterFrontmatter(const std::string& text, std::string* access_out) {
+  if (access_out) *access_out = "all";
+  std::string_view src = text;
+  if (!src.empty() && static_cast<unsigned char>(src[0]) == 0xEF) {
+    // UTF-8 BOM
+    if (src.size() >= 3) src.remove_prefix(3);
+  }
+  if (!src.starts_with("---")) return text;
+  std::istringstream in{std::string(src)};
+  std::string line;
+  if (!std::getline(in, line)) return text;
+  auto trim = [](std::string s) {
+    auto a = s.find_first_not_of(" \t\r");
+    if (a == std::string::npos) return std::string{};
+    auto b = s.find_last_not_of(" \t\r");
+    return s.substr(a, b - a + 1);
+  };
+  if (trim(line) != "---") return text;
+  std::string access = "all";
+  while (std::getline(in, line)) {
+    auto t = trim(line);
+    if (t == "---") {
+      std::string body;
+      std::string rest;
+      while (std::getline(in, rest)) {
+        body.append(rest);
+        body.push_back('\n');
+      }
+      if (access_out) *access_out = access;
+      return body;
+    }
+    if (t.empty() || t[0] == '#') continue;
+    auto colon = t.find(':');
+    if (colon == std::string::npos) continue;
+    auto key = trim(t.substr(0, colon));
+    auto val = trim(t.substr(colon + 1));
+    if (!val.empty() && (val.front() == '"' || val.front() == '\'')) {
+      val = val.substr(1);
+      if (!val.empty() && (val.back() == '"' || val.back() == '\'')) val.pop_back();
+    }
+    if (key == "access") {
+      if (val == "all" || val == "lite" || val == "pro" || val == "ultra") {
+        access = val;
+      }
+    }
+  }
+  return text;
+}
+
 std::string TitleFromMd(const std::string& text, const std::string& fallback) {
-  std::istringstream in(text);
+  std::string access;
+  const auto body = BodyAfterFrontmatter(text, &access);
+  std::istringstream in(body);
   std::string line;
   while (std::getline(in, line)) {
     auto start = line.find_first_not_of(" \t");
@@ -89,6 +141,12 @@ std::string TitleFromMd(const std::string& text, const std::string& fallback) {
     }
   }
   return fallback;
+}
+
+std::string AccessFromMd(const std::string& text) {
+  std::string access = "all";
+  BodyAfterFrontmatter(text, &access);
+  return access;
 }
 
 std::string ReadAll(const fs::path& p) {
@@ -179,6 +237,7 @@ std::optional<Json::Value> ListFilesJson(const std::string& slug) {
     row["name"] = stem;
     row["file"] = p.filename().string();
     row["title"] = TitleFromMd(text, stem);
+    row["access"] = AccessFromMd(text);
     files.append(row);
   }
   const fs::path docs_base(DocsRoot());
@@ -192,6 +251,7 @@ std::optional<Json::Value> ListFilesJson(const std::string& slug) {
     row["name"] = a.stem;
     row["file"] = a.file;
     row["title"] = TitleFromMd(text, a.stem);
+    row["access"] = AccessFromMd(text);
     files.append(row);
   }
   root["files"] = files;
@@ -241,6 +301,7 @@ std::optional<Json::Value> ReadFileJson(const std::string& slug,
   root["name"] = stem;
   root["file"] = file.filename().string();
   root["title"] = TitleFromMd(content, stem);
+  root["access"] = AccessFromMd(content);
   root["content"] = content;
   return root;
 }

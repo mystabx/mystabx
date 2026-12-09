@@ -1853,6 +1853,42 @@ html[data-theme="dark"] .user-tier-badge[data-tier="ultra"] {
   color: var(--up);
 }
 
+/* Docs open-scope badges (全部用户 / Lite / Pro / Ultra) */
+.pill-access-all {
+  background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface-2));
+  color: var(--accent);
+}
+
+.pill-access-lite {
+  color: #5b6570;
+  background: #eef1f4;
+}
+
+.pill-access-pro {
+  color: #1f3fad;
+  background: #e4eaff;
+}
+
+.pill-access-ultra {
+  color: #8a5a00;
+  background: #fff1cc;
+}
+
+html[data-theme="dark"] .pill-access-lite {
+  color: #b7c0c8;
+  background: #2a3238;
+}
+
+html[data-theme="dark"] .pill-access-pro {
+  color: #b4c2ff;
+  background: #243056;
+}
+
+html[data-theme="dark"] .pill-access-ultra {
+  color: #ffd978;
+  background: #3a2e14;
+}
+
 .tab.soon small {
   margin-left: 6px;
   font-size: 10px;

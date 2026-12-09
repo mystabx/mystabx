@@ -5,14 +5,22 @@ import { fetchDocsList, type DocsFileMeta } from "../../../api/docs";
 import { iaLabels } from "../../../components/nav/navConfig";
 import { DOCS_ARTICLES } from "../../../data/docs-catalog.generated";
 import {
+  docAccessLabel,
   docsCategoryGroup,
   docsCategorySummary,
   excerptFromMarkdown,
   formatFavorites,
+  resolveDocAccess,
   stubFavorites,
+  type DocAccess,
 } from "../../../data/docs-catalog-meta";
 
-type CatalogCard = DocsFileMeta & { desc: string; favorites: number };
+type CatalogCard = DocsFileMeta & {
+  desc: string;
+  favorites: number;
+  accessTier: DocAccess;
+  accessLabel: string;
+};
 
 const route = useRoute();
 const slug = computed(() => String(route.params.slug || route.name || ""));
@@ -34,11 +42,19 @@ const sort = ref<"name" | "title">("title");
 
 function enrich(list: DocsFileMeta[]): CatalogCard[] {
   return list.map((f) => {
-    const content = DOCS_ARTICLES[slug.value]?.[f.name]?.content || "";
+    const generated = DOCS_ARTICLES[slug.value]?.[f.name];
+    const content = generated?.content || "";
+    const accessTier = resolveDocAccess(
+      slug.value,
+      f.name,
+      f.access || generated?.access,
+    );
     return {
       ...f,
       desc: content ? excerptFromMarkdown(content, 240) : "点击查看全文。",
       favorites: stubFavorites(slug.value, f.name),
+      accessTier,
+      accessLabel: docAccessLabel(accessTier),
     };
   });
 }
@@ -142,7 +158,14 @@ watch(
           :to="{ name: 'docs-article', params: { slug, name: f.name } }"
         >
           <div class="docs-cat-card-top">
-            <div class="card-name">{{ f.title }}</div>
+            <div class="docs-cat-card-heading">
+              <span
+                class="pill"
+                :class="`pill-access pill-access-${f.accessTier}`"
+                :title="`开放范围：${f.accessLabel}`"
+              >{{ f.accessLabel }}</span>
+              <div class="card-name">{{ f.title }}</div>
+            </div>
             <span class="docs-cat-file">{{ f.file }}</span>
           </div>
           <p class="card-desc docs-cat-desc">{{ f.desc }}</p>
@@ -316,9 +339,18 @@ watch(
 
 .docs-cat-card-top {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+}
+
+.docs-cat-card-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
 }
 
 .docs-cat-card .card-name {
@@ -330,6 +362,10 @@ watch(
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.docs-cat-card-heading .pill {
+  flex: none;
 }
 
 .docs-cat-desc {

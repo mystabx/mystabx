@@ -1,3 +1,7 @@
+---
+access: lite
+---
+
 # 操作手册同步约定
 
 ## 权威正文
@@ -23,8 +27,9 @@ Agent / 贡献者规则入口：[AGENTS.md](../../AGENTS.md)。
 
 1. 编辑 `docs/learn/operations-manual.md` 对应章节（现状表、步骤、易混对照）。  
 2. 若新增学习类 md，仍放在 `docs/learn/`；**不要**改 `learn` 的 `defaultDoc`，除非产品明确更换默认落地。  
-3. 前端静态目录：`ui/src/data/docs-catalog.generated.ts` 需与 `docs/<slug>/*.md` 同步（开发期 Vite middleware 读磁盘；构建 / 无 API 时用 generated）。  
-4. 同任务 commit 一并带上手册（及必要的 generated / 摘要）改动。
+3. 前端静态目录：`ui/src/data/docs-catalog.generated.ts` 需与 `docs/<slug>/*.md` 同步（开发期 Vite middleware 读磁盘；构建 / 无 API 时用 generated）。改文档后可跑 `python3 tools/gen_docs_catalog.py`。  
+4. 文档开放范围：在 md 顶部 YAML frontmatter 写 `access: all|lite|pro|ultra`（卡片标题上方徽章）；缺省 `all`。FE 回退映射见 `ui/src/data/docs-catalog-meta.ts` 的 `DOC_ACCESS`。  
+5. 同任务 commit 一并带上手册（及必要的 generated / 摘要）改动。
 
 ## 验收自检
 
