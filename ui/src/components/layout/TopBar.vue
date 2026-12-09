@@ -4,12 +4,14 @@ import { useRoute } from "vue-router";
 import { openOrFocusPortalTab } from "../../api/shellTabs";
 import { useAuth } from "../../composables/useAuth";
 import { useChromeGlass } from "../../composables/useChromeGlass";
+import { useMessages } from "../../composables/useMessages";
 import { useTheme } from "../../composables/useTheme";
 
 const route = useRoute();
 const { chromeGlass } = useChromeGlass();
 const { theme, toggleTheme } = useTheme();
 const { isGuest, openAuth, openBackendInNewTab } = useAuth();
+const { hasUnread, inboxOpen, toggleInbox } = useMessages();
 
 const isBackend = computed(
   () => route.meta.shell === "backend" || String(route.path).startsWith("/backend"),
@@ -42,6 +44,31 @@ function onDemoPlatform() {
     </button>
 
     <div class="head-end">
+      <button
+        class="theme-btn msg-inbox-btn"
+        type="button"
+        draggable="false"
+        aria-label="消息"
+        :aria-expanded="inboxOpen"
+        :aria-haspopup="true"
+        @click="toggleInbox"
+      >
+        <svg
+          class="theme-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M7.1 9.7a4.9 4.9 0 0 1 9.8 0c0 3.55 1.35 4.55 1.35 4.55H5.75s1.35-1 1.35-4.55Z" />
+          <path d="M10.15 18.35a1.9 1.9 0 0 0 3.7 0" />
+        </svg>
+        <span v-if="hasUnread" class="msg-unread-dot" aria-hidden="true" />
+      </button>
+
       <button
         class="theme-btn"
         type="button"

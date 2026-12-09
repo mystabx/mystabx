@@ -3,6 +3,7 @@ import { computed, watchEffect } from "vue";
 import { useRoute } from "vue-router";
 import AuthModal from "../auth/AuthModal.vue";
 import MembershipModal from "../membership/MembershipModal.vue";
+import MessagesPopover from "../user/MessagesPopover.vue";
 import UserMenu from "../user/UserMenu.vue";
 import { bindShellTabRole } from "../../api/shellTabs";
 import { useAuth } from "../../composables/useAuth";
@@ -47,5 +48,6 @@ const { menuOpen } = useUserMenu();
     <MembershipModal v-model:open="upgradeOpen" />
     <AuthModal v-model:open="authOpen" />
     <UserMenu v-model:open="menuOpen" />
+    <MessagesPopover />
   </div>
 </template>

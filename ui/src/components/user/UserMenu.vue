@@ -10,6 +10,7 @@ import { openOrFocusPortalTab } from "../../api/shellTabs";
 import { userAvatarLabel } from "../../api/userDisplay";
 import { useAuth } from "../../composables/useAuth";
 import { useMembership } from "../../composables/useMembership";
+import { useMessages } from "../../composables/useMessages";
 import { useTheme, type ThemePreference } from "../../composables/useTheme";
 import { useUserMenu } from "../../composables/useUserMenu";
 
@@ -27,6 +28,7 @@ const {
 } = useMembership();
 const { themePreference, setThemePreference } = useTheme();
 const { anchor, preferUp, closeUserMenu } = useUserMenu();
+const { hasUnread, openInbox } = useMessages();
 
 const isBackend = computed(
   () => route.meta.shell === "backend" || String(route.path).startsWith("/backend"),
@@ -110,6 +112,11 @@ function onCheckIn() {
 
 function onInvite() {
   stubNote.value = "邀请好友即将推出（stub）";
+}
+
+function onMessages() {
+  dismiss();
+  openInbox();
 }
 
 function onStub(label: string) {
@@ -266,7 +273,10 @@ onUnmounted(() => {
           <button type="button" role="menuitem" @click="onStub('我的账户')">我的账户</button>
         </li>
         <li>
-          <button type="button" role="menuitem" @click="onStub('消息')">消息</button>
+          <button type="button" role="menuitem" class="um-msg-row" @click="onMessages">
+            消息
+            <span v-if="hasUnread" class="msg-unread-dot um-msg-dot" aria-label="有未读消息" />
+          </button>
         </li>
         <li>
           <button type="button" role="menuitem" @click="onStub('语言')">
