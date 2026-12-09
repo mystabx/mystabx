@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { fetchDocsArticle } from "../../../api/docs";
 import { iaLabels } from "../../../components/nav/navConfig";
+import { useChromeGlass } from "../../../composables/useChromeGlass";
 import {
   DOC_SECTION_QUERY,
   renderMarkdown,
@@ -10,6 +11,7 @@ import {
 
 const route = useRoute();
 const router = useRouter();
+const { chromeGlass } = useChromeGlass();
 const slug = computed(() => String(route.params.slug || ""));
 const name = computed(() => String(route.params.name || ""));
 const section = computed(() => iaLabels[slug.value] || slug.value);
@@ -134,7 +136,11 @@ watch(
 <template>
   <div class="page">
     <main class="content docs-article">
-      <nav class="docs-crumb" aria-label="面包屑">
+      <nav
+        class="docs-crumb"
+        :class="{ 'is-stuck': chromeGlass }"
+        aria-label="面包屑"
+      >
         <RouterLink :to="{ name: slug }">{{ section }}</RouterLink>
         <span aria-hidden="true">/</span>
         <span>{{ title || name }}</span>
@@ -159,7 +165,7 @@ watch(
 <style scoped>
 .docs-article {
   /* Crumb sticks under TopBar; headings offset for hash / ?s= scroll */
-  --docs-crumb-offset: calc(var(--head-h) + 48px);
+  --docs-crumb-offset: calc(var(--head-h) + 56px);
   padding: 24px var(--gutter) 56px;
   max-width: 780px;
 }
@@ -173,12 +179,29 @@ watch(
   align-items: center;
   font-size: 13px;
   color: var(--muted);
-  margin: -8px calc(-1 * var(--gutter)) 16px;
-  padding: 10px var(--gutter);
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px);
-  backdrop-filter: saturate(1.4) blur(14px);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--rule) 55%, transparent);
+  /* Bleed to column edges; extra bottom padding so text isn’t cramped vs article */
+  margin: -4px calc(-1 * var(--gutter)) 8px;
+  padding: 14px var(--gutter) 20px;
+  /* At rest: no discrete bar — sit on page paper */
+  background: transparent;
+  box-shadow: none;
+  transition:
+    background var(--motion-med, 180ms) var(--ease, ease),
+    box-shadow var(--motion-med, 180ms) var(--ease, ease),
+    backdrop-filter var(--motion-med, 180ms) var(--ease, ease),
+    -webkit-backdrop-filter var(--motion-med, 180ms) var(--ease, ease);
+}
+/* Soft veil only while stuck under TopBar (same scroll cue as chrome glass) */
+.docs-crumb.is-stuck {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--paper-3, var(--paper)) 94%, transparent) 0%,
+    color-mix(in srgb, var(--paper) 72%, transparent) 58%,
+    color-mix(in srgb, var(--paper) 0%, transparent) 100%
+  );
+  -webkit-backdrop-filter: saturate(1.2) blur(10px);
+  backdrop-filter: saturate(1.2) blur(10px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--rule) 28%, transparent);
 }
 .docs-crumb a {
   color: var(--accent);
